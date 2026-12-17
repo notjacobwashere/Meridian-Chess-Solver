@@ -1,0 +1,48 @@
+PASS numeric version order
+PASS stable versions only
+PASS official HTTPS hosts
+PASS reject other destinations
+PASS no private Logic feed in the app
+PASS signed catalog read
+PASS wrong product
+PASS incorrect publisher
+PASS modified signed metadata
+PASS incompatible protocol
+PASS invalid package path ../file
+PASS invalid package path C:/file
+PASS invalid package path a\b
+PASS invalid package path /rooted
+PASS invalid package path a//b
+PASS invalid package path sample.
+PASS invalid package path NUL.txt
+PASS case-insensitive duplicate
+PASS automatic first install
+PASS current version avoids reinstallation
+PASS modified download rejected
+PASS bad download preserves active version
+PASS failed startup probe
+PASS startup failure leaves current release intact
+PASS cancel before activation
+PASS app and embedded Logic advance together with independent versions
+PASS previous release retained
+PASS app update may carry unchanged Logic
+PASS rollback includes the engine
+PASS no automatic downgrade
+PASS no repair downgrade
+PASS missing built-in engine detected
+PASS repair missing files
+PASS explicit repair
+PASS concurrent installation excluded
+PASS damaged state leaves recoverable backup
+PASS offline startup defaults
+PASS settings display embedded Logic version without network
+PASS optional startup check uses only Solver
+PASS daily check limit
+PASS turning off checks disables automatic installation
+PASS opt out of startup requests
+PASS manual check does not install
+PASS in-app install preserves current session
+PASS explicit restart
+PASS restore and pin
+PASS automatic update on startup
+47 checks passed

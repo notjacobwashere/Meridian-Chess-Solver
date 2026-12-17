@@ -1,0 +1,313 @@
+#settings {
+  position: relative;
+}
+#settings.updateBadge::after,
+#updatesTab.hasNews::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  top: 4px;
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 0 0 2px var(--panel);
+  background: var(--green);
+}
+#modal:has(#settingsPage) {
+  width: min(548px, 95vw);
+  padding: 22px 26px 24px;
+  max-height: calc(100dvh - 32px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+#settingsPage {
+  font-size: 14px;
+}
+#settingsPage [hidden] {
+  display: none !important;
+}
+#settingsTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 12px;
+  background: var(--paper);
+  padding: 4px;
+  margin: 0 0 18px;
+}
+#settingsTabs button {
+  color: var(--muted);
+  flex: 1;
+  position: relative;
+  border-radius: 9px;
+  min-width: 0;
+  justify-content: center;
+  padding: 8px;
+  font-size: 14px;
+  font-weight: 500;
+}
+#settingsTabs button[aria-selected='true'] {
+  background: var(--field);
+  color: var(--text);
+  box-shadow: 0 1px 4px #0001;
+}
+#settingsTabs button:hover {
+  color: var(--text);
+}
+#settingsPage .preference,
+.engineTitle,
+.versions div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+#settingsPage .preference {
+  padding: 13px 0;
+  border-top: 1px solid var(--stroke);
+  font-weight: 500;
+  line-height: 1.35;
+}
+#settingsPage small,
+.engineTitle span {
+  display: block;
+  font-weight: 400;
+  line-height: 1.4;
+  font-size: 13px;
+  color: var(--muted);
+}
+#settingsPage small {
+  margin-top: 3px;
+}
+#settingsPage .preference b {
+  font-weight: 550;
+  color: var(--green);
+}
+#settingsPage .preference button {
+  flex-shrink: 0;
+  background: var(--field);
+  font-size: 13px;
+  padding: 8px 10px;
+}
+#settingsPage .preference button:hover {
+  background: var(--hover);
+}
+#settingsPage input[role='switch'] {
+  appearance: none;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 20px;
+  padding: 3px;
+  margin: 0;
+  background: var(--track);
+  cursor: pointer;
+  border-radius: 20px;
+  transition: background 0.14s;
+}
+#settingsPage input[role='switch']::before {
+  content: '';
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px #0002;
+  transition: transform 0.14s;
+}
+#settingsPage input[role='switch']:checked {
+  background: #38875e;
+}
+#settingsPage input[role='switch']:checked::before {
+  transform: translateX(14px);
+}
+#settingsPage input[role='switch']:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#saveSettings {
+  min-width: 90px;
+  justify-content: center;
+}
+#settingsActions {
+  margin-top: 8px;
+}
+.engineTitle {
+  margin: 22px 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+}
+#settingsPage .versions {
+  padding-bottom: 14px;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--stroke);
+}
+.versions div {
+  gap: 7px;
+}
+.versions div + div {
+  margin-top: 9px;
+}
+.versions b {
+  font-weight: 550;
+  margin-right: auto;
+}
+.versions span {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.versions span:last-child {
+  color: var(--green);
+}
+.versions span:empty {
+  display: none;
+}
+#updatePanel {
+  background: color-mix(in srgb, var(--field) 70%, var(--panel));
+  border-radius: 14px;
+  padding: 16px 18px;
+  margin: 0 0 16px;
+}
+#updatesPage .preference:first-of-type {
+  border-top: 0;
+  padding-top: 3px;
+}
+#updateHeading {
+  font-weight: 600;
+  font-size: 15px;
+}
+#updatePanel[data-phase='current'] #updateHeading {
+  color: var(--green);
+}
+#updatePanel[data-phase='error'] #updateHeading {
+  color: var(--danger);
+}
+#updateDetails {
+  overflow-wrap: anywhere;
+}
+#updateMeter {
+  width: 100%;
+  height: 5px;
+  border: 0;
+  accent-color: var(--green);
+  margin-top: 9px;
+}
+#updateButtons,
+#updateConfirmation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 13px;
+}
+#updateButtons button,
+#updateConfirmation button {
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: 20px;
+}
+#updatePanel button.primary {
+  background: var(--cta);
+  color: var(--cta-ink);
+}
+#updatePanel button.primary:hover {
+  opacity: 0.9;
+}
+#updatePanel button:not(.primary) {
+  color: var(--muted);
+}
+#updatePanel button:not(.primary):hover {
+  color: var(--text);
+  background: var(--hover);
+}
+#confirmDetails {
+  width: 100%;
+  margin-bottom: 5px;
+}
+#settingsPage #checkedAt {
+  border-top: 1px solid var(--stroke);
+  padding: 11px 0 0;
+  font-size: 12px;
+}
+@media (max-width: 500px) {
+  #modal:has(#settingsPage) {
+    padding: 17px 16px;
+  }
+  #settingsPage .formgrid {
+    gap: 12px 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #settingsPage .formgrid select {
+    font-size: 13px;
+    padding: 9px 6px;
+  }
+  #settingsPage .pieceSelect {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #settingsPage .pieceSelect button {
+    padding: 7px 8px;
+  }
+  #updatePanel {
+    padding: 13px;
+  }
+  .versions b {
+    font-size: 13px;
+  }
+  #settingsPage .preference {
+    gap: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #settingsPage input[role='switch'],
+  #settingsPage input[role='switch']::before {
+    transition: none;
+  }
+}
+
+#settingsPage #poweredInfo {
+  margin: 0 auto 0 0;
+  font-size: 12px;
+}
+.engineTitle > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.engineTitle img {
+  width: 34px;
+  height: 34px;
+}
+#settingsPage .engineTitle b,
+#settingsPage .engineTitle b span {
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 600;
+}
+.engineTitle b {
+  display: block;
+}
+#settingsPage .engineTitle b span {
+  display: inline;
+  white-space: nowrap;
+}
+#settingsPage .engineTitle {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#settingsPage .versions .powered {
+  justify-content: flex-start;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 5px;
+}
+#settingsPage .versions .powered span {
+  color: var(--muted);
+}
+#settingsPage .versions div:first-child b {
+  font-size: 16px;
+}
+#settingsPage .versions div:first-child #solverVersion {
+  color: var(--text);
+  font-size: 14px;
+}

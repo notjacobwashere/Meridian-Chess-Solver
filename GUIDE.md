@@ -1,0 +1,125 @@
+# Meridian Chess Solver v1.0
+
+## Run it
+
+Download [Meridian-Chess-Solver.exe](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/latest/download/Meridian-Chess-Solver.exe) from the Solver release. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
+
+The download contains Meridian Logic, the Stockfish 19 engine, the Python runtime, a local opening library and endgame data. Setup and analysis both work without internet access. The app uses .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) normally included in Windows 11. For a startup failure, check WebView2 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+
+The executable has no Windows Authenticode certificate. Compare its SHA-256 digest with the release checksums. To prepare the app without opening the main window, run the executable with `--install-only`. A successful run exits with code 0.
+
+On a fresh profile, the Italian Game example opens with Balanced analysis. On subsequent starts, the app restores the last study for your Windows user. Export a PGN before replacing a study you want to keep.
+
+## Settings
+
+- **General** controls appearance, pieces, move arrows, analysis side, automatic analysis and saved study data. **Apply** saves board and engine controls.
+- **Engine** shows **Powered by Meridian Logic** and the version reported by the local chess service. The bundled Logic version can differ from the Solver version. This page also controls CPU threads and hash memory and shows available tablebases.
+- **Updates** shows the app version and the built-in Logic version. **Check for updates** checks only the public Solver release. **Install update** downloads one complete application, with its engine. Choose **Restart now** or finish the session and reopen from the shortcut. A restart ends sharing, practice and ongoing analysis. Save board edits first.
+
+![Update settings and embedded engine version](benchmarks/settings.png)
+
+Setup and update switches save immediately. **Automatic setup** restores missing files at launch from the local executable. **Check at startup** and **Install updates automatically** default off. When both are on, a startup check can install a newer version for your next launch. Manual checks still let you decide. **Repair app** unpacks a fresh copy from your local executable. **Restore previous** appears after an update and turns off automatic installation. See [update details](UPDATES.md).
+
+## Appearance and pieces
+
+Meridian opens in dark mode. To switch, open **Settings → General → Appearance**, choose Light or Dark, then **Apply**. Board colors are independent. New profiles start with Garden. Saved board colors are retained on upgrade. Move animations respect reduced motion.
+
+The default Meridian pieces are original SVGs. To use your own set, go to **Settings → General → Import PNGs** and select all 12 square PNGs together. Use `wK.png`, `wQ.png`, `wR.png`, `wB.png`, `wN.png`, `wP.png` for White and the same names starting with `b` for Black. Transparent backgrounds work best. Each file must be 2 MB or smaller and at most 2048 pixels per side. Check the knight preview, then **Apply**. The app saves resized copies locally. **Reset** followed by **Apply** restores the built-in set.
+
+## Study a position
+
+- Click a piece and a destination, or drag the piece. Dots and rings identify legal moves. Choose your piece after moving a pawn to the last rank. The gold arrow is the leading suggestion. Hover over a candidate to preview its arrow. Settings can show one, all three or no arrows.
+- Drag the **Reasoning** slider or click one of its three labels. Choose **Light** for 700 ms of engine time, **Balanced** for 3 seconds, or **Maximum** for 1 to 86,400 seconds or an unlimited search. All use full-strength NNUE. Stop keeps the latest result. An unlimited search can also end if Stockfish reaches its internal limit. Starting the program or reallocating the hash table takes extra time. Searches longer than 60 seconds and unlimited searches do not automatically restart when the app reopens.
+- Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. On the other side’s turn the app stops the search, clears suggestions and blocks manual analysis. With Auto on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
+- **Auto** starts analysis after a move. When revisiting an identical position and move history, it can instantly display a completed result labeled **Saved result**. Use **Analyze again** for a fresh calculation. The cache holds up to 96 entries in this session, excludes practice and unlimited searches, and resets on a new game or import.
+- **3 lines** compares up to three choices. For more depth on the leading choice, switch to **Focus · 1 line** in the Best moves panel. Depth is shown beside each move. An inequality marks a search bound. Stockfish chooses the recommendation, even if a partial score from a different depth looks higher. Positive values favor White, negative values favor Black, regardless of orientation. Units are approximate pawn equivalents. M3 means White can force mate in three, and −M3 means Black can. Hover over a line for its depth and continuation. The bar's white portion grows with White's advantage. It is a visual scale, not a win percentage.
+- Click the candidate move to play it. Click the arrow **at the right of the row** to step through the continuation, then choose **Add to study** to keep the displayed portion as a variation.
+- Use the transport buttons, an entry in **Moves**, or Left, Right, Home and End. A move made from an earlier position creates a variation. Use the branch button to switch lines. The pencil adds a PGN comment to the current position. **F** flips the board. With a board square focused, arrows move keyboard focus and Enter or Space selects a square.
+- Click the book beside the position title to search by opening name or ECO code. It returns up to 50 matches. Select a result to load the complete move sequence. Opening names are for reference. Stockfish always evaluates the board independently.
+- **Import** accepts a complete six-field FEN or a single standard PGN game. Paste text or open a UTF-8 file up to 1 MB. **Export** copies or saves the current FEN or the PGN game tree with headers, notes and alternatives. PGN preserves the original mainline. Export a FEN when you need only the exact board displayed.
+- **Board editor** allows free placement. Click a palette piece, then squares, or drag from the palette. Click it again to return to moving existing pieces. Right-click removes a piece. Set the turn, castling rights, en passant target square, halfmove clock and fullmove number. Use the square crossed by the pawn for en passant. Undo and redo work inside the editor. **Use position** creates a new study after validation.
+- **Practice** starts from the current position or a new game, as either color. The engine uses one principal variation at full strength with a finite time per move. Unlimited mode switches to the configured seconds in practice. Pause the engine before navigating if desired. Use **Review in analysis** to see the evaluation again. Practice is untimed for the human.
+- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. For a dedicated session, 22 threads processed more nodes per second in the [paired tests](BENCHMARKS.md). The longer tests found the same number of reference moves at both settings. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
+
+The application is for learning, offline practice and post-game review. Use it only where outside assistance is permitted.
+
+## Share a Chess.com window with Meridian
+
+Use this for a computer opponent or a completed game. [Chess.com’s Fair Play rules](https://support.chess.com/en/articles/8568369-what-do-i-need-to-know-about-fair-play-on-chess-com) prohibit engine help during games against people, including Daily games. The app cannot tell which kind of game you are viewing.
+
+1. Keep a complete, flat 2D board visible in its own browser window. Use contrasting pieces. Export any study you want to keep before replacing it.
+2. In **Analysis**, select **Share window** → **Choose window**, then select the browser window. Meridian requests video only. Switching tabs inside a shared window can expose other content. Choose **Preview only** for a reference without tracking.
+3. Check the outline. Use **Find board** or drag over the 64 squares if necessary. Leave **Bottom color** on **Auto**, **Match with** on **Auto match**, and **Analyze** on **Bottom player**. The labels show the detected color when a position matches.
+4. Confirm that the listed moves and side are correct, then select **Follow moves**. Turn **Auto** on to get suggestions when the player at the bottom is to move. **White only**, **Black only** and **Both sides** override automatic color selection. A manual flip in Meridian only changes the local view.
+
+| Match with | When to use it |
+| --- | --- |
+| Auto match | Start here. Meridian tries the current position, the loaded line, recent moves and the start of the study. It shows a proposed correction before connecting. |
+| New game | Begin at the standard starting layout. This replaces the current study when you confirm. |
+| Current position | Follow the active position or correct a nearby mismatch. For a game already in progress, use **Import** inside the sharing dialog to load its FEN. |
+| Study replay | Import the matching PGN. Navigate in the other window to move forward, backward or skip through positions on the loaded line. |
+
+### When the boards disagree
+
+- **Waiting for drop** means the primary mouse button is down. Meridian waits for release and a stable position. A drag elsewhere on your PC can briefly hold tracking too.
+- **Checking move** means Meridian is comparing the layout with legal continuations. A quick bot reply can be applied together with your move. A mistaken recent move can be corrected by returning to an earlier position and adding a variation. Existing branches and notes stay available.
+- **Retrying** means the image does not match. Meridian clears stale suggestions and keeps trying. Make the board fully visible. The tracker can find it again after a move or resize. Keep last-move highlighting on for better recovery.
+- **Multiple matches** means the image could fit different legal histories. In a promotion, complete the promotion manually in Meridian, then resume. If recovery remains ambiguous, use the preview to import the matching FEN or PGN. Repeated positions in replay can also require selecting a turn in **Moves**.
+
+The detector uses piece colors, empty squares and visible last-move highlights. It cannot identify every piece type, reconstruct unseen castling rights or recover an arbitrary game from a single screenshot. Check the pieces and side to move. Angled 3D views, cropped boards and overlays can prevent recognition.
+
+**Pause** holds tracking until **Resume**. **Stop sharing** releases the stream. Switching to Practice or Board editor also ends sharing. Select the window again after restarting.
+
+The video stays in the local preview. While tracking a changed layout, the Windows app checks whether the primary mouse button is held. Meridian records no cursor path or keystrokes, requests no audio, does not upload video and never plays browser moves. Matched moves become part of your locally saved study.
+
+## Endings and local data
+
+Meridian Logic includes 35 WDL and 35 DTZ files for three- and four-piece endgames. To add the optional five-piece expansion, close Solver and run the following in Windows PowerShell. It downloads about 980 MB from the Lichess mirror and checks pinned SHA-256 values. Updates preserve the separate Tables folder.
+
+```powershell
+$homeFolder = Join-Path $env:LOCALAPPDATA 'MeridianChess'
+$install = Join-Path $homeFolder 'Install'
+$app = Get-Content -LiteralPath (Join-Path $install 'standalone.json') -Raw | ConvertFrom-Json
+$logic = Join-Path $install ($app.id + '\files\logic')
+$tables = Join-Path $homeFolder 'Tables'
+& "$logic\runtime\python.exe" -B "$logic\tools\tables.py" $tables
+& "$logic\runtime\python.exe" -B "$logic\tools\tables.py" --verify $tables
+```
+
+A full installation supplies 145 WDL and 145 DTZ tables. See [endgame interpretation](BENCHMARKS.md#endgames). The updater uses HTTPS for release checks and downloads. Chess analysis, position recognition, saved games and custom pieces remain local. See [update details](UPDATES.md).
+
+To uninstall, exit Meridian, remove the desktop shortcut and remove `%LOCALAPPDATA%\MeridianChess\Install`. Keep `%LOCALAPPDATA%\MeridianChess\Profile` to preserve settings and studies. Delete the profile and the optional `Tables` folder only if you no longer need them. A developer build in another folder is independent.
+
+## Verification
+
+Build the desktop app using the [public rebuild instructions](README.md#build-and-verify). Run `.\tests\run.ps1` for isolated update tests with synthetic data and an ephemeral signing key. Add `-Packages C:\path\to\release` for the signed application and JSON descriptor or `-Online` for the public release. These additional checks use a fresh temporary installation and the real engine without changing the active installation. See the [updater test log](benchmarks/updater-tests.txt).
+
+The [interface test](benchmarks/ui-tests.txt) runs in Edge with the real chess service, generated board video and simulated update events. It tests the settings, engine version, board tracking, drag and drop, practice, variations, special moves, validation, import and export. Run these commands from a built checkout.
+
+```powershell
+$folder = Get-Content .\.cache\logic-input.txt -Raw
+$logic = Join-Path $PWD.Path ('.cache\' + $folder + '\logic')
+& "$logic\tests\run.ps1"
+python -m venv .qa
+.\.qa\Scripts\python.exe -m pip install playwright==1.66.0
+.\.qa\Scripts\python.exe -B -X utf8 tests\ui_flow.py .qa\screenshots $logic
+```
+
+The native check runs in an isolated WebView2 profile and discards one mouse-button sample. The following uses the current per-user installation. A successful check returns zero and writes a screenshot and text in the new temporary directory.
+
+```powershell
+$install = Join-Path $env:LOCALAPPDATA 'MeridianChess\Install'
+$active = Get-Content -LiteralPath (Join-Path $install 'standalone.json') -Raw | ConvertFrom-Json
+$hostExe = Join-Path $install ($active.id + '\files\Meridian Chess Solver.exe')
+$check = Join-Path $env:TEMP ("Meridian-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Path $check | Out-Null
+$run = Start-Process -FilePath $hostExe -ArgumentList '--verify' -WorkingDirectory $check -WindowStyle Hidden -PassThru -Wait
+$run.ExitCode
+Get-ChildItem (Join-Path $check 'verify-profile')
+```
+
+## Rebuild
+
+A first build fetches pinned WebView2 and Roslyn dependencies and verifies their SHA-256 digests. `-Cache C:\path\to\cache` selects a previously populated cache for offline builds. The public rebuild uses the exact signed inputs exported from a release. A publisher build obtains the latest signed Logic release. Neither process puts GitHub credentials in the application. The desktop payload has sorted entries and fixed timestamps. Use a clean checkout and the pinned compiler and runtime for a byte-for-byte comparison.
+
+[Releasing builds](UPDATES.md#publishing-a-release) · [Licenses](LICENSE.md)

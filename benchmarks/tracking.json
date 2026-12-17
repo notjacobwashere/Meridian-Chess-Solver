@@ -1,0 +1,38 @@
+{
+  "seed": 13700,
+  "highlights": true,
+  "games": 32,
+  "maximum_plies": 80,
+  "counts": {
+    "single": {
+      "exact": 2544,
+      "ambiguous": 7
+    },
+    "pair": {
+      "exact": 2512,
+      "ambiguous": 7
+    },
+    "wrong_hover_then_reply": {
+      "exact": 2195,
+      "ambiguous": 6
+    }
+  },
+  "milliseconds": {
+    "single": {
+      "median": 0.8457,
+      "p95": 1.4407,
+      "maximum": 15.3754
+    },
+    "pair": {
+      "median": 0.6654,
+      "p95": 1.1629,
+      "maximum": 27.1069
+    },
+    "wrong_hover_then_reply": {
+      "median": 0.7687,
+      "p95": 1.3358,
+      "maximum": 7.8239
+    }
+  },
+  "examples_of_incorrect_commits": []
+}

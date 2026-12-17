@@ -1,0 +1,4 @@
+# Preserve original source bytes and reproducible ZIP checksums on Windows.
+* -text
+*.png binary
+*.ico binary

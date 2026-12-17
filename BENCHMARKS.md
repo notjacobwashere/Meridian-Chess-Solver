@@ -1,0 +1,78 @@
+# Meridian Chess Solver measurements
+
+17 December 2026 · Windows 11 Home x64 · Intel Core i7-13700KF (16 cores, 24 logical processors) · 32 GB RAM · NVIDIA GeForce RTX 4070 Ti SUPER (16,376 MiB reported), driver 610.88.
+
+## Release verification
+
+All [51 tests](benchmarks/tests.txt) passed with the optional five-piece expansion, including the stand-alone service protocol and real Stockfish tests. The compact download skips the five-piece test. The legal matcher and engine measurements below were collected during development on the same PC with the same search implementation. Timing will vary. New packaging and version labels do not imply a change in playing strength.
+
+The [installer and updater tests](benchmarks/updater-tests.txt) cover signature checks, offline launch, independent version labels, cancellation, failed downloads, local repair and rollback. The [Edge interface tests](benchmarks/ui-tests.txt) use a real engine and generated board video. No tests use the contents of a personal game window.
+
+## Recovering a tracked position
+
+The following runs tested the legal matcher with exact square colors, randomly flipped orientation and known move histories. Each case was scored against the entire move sequence and orientation. **Ambiguous** means Meridian declined to commit. The two runs use different seeds and game lengths.
+
+| Inputs | Single move correct | Two moves correct | Wrong destination then reply corrected | Ambiguous | Wrong commits |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| [With last-move highlights](benchmarks/tracking.json) | 2,544 / 2,551 | 2,512 / 2,519 | 2,195 / 2,201 | 20 | 0 |
+| [Without highlights](benchmarks/tracking-no-highlights.json) | 9,058 / 9,453 | 8,952 / 9,357 | 5,325 / 8,208 | 3,683 | 0 |
+
+These counts describe synthetic legal histories. They exclude screen capture, image recognition, animations and network delays. Identical square colors can correspond to different positions. Leave last-move highlighting enabled when possible. To reproduce these runs from the embedded `files/logic` directory, use the bundled interpreter.
+
+```powershell
+.\runtime\python.exe -B tools\tracker_bench.py
+.\runtime\python.exe -B tools\tracker_bench.py --no-highlights
+```
+
+The [image comparison](benchmarks/window-detection.csv) includes a development set of 11 complete two-dimensional boards and two unsuitable views at three scales. The detector matched the 33 complete square-color layouts and rejected the six unsuitable views. These still images cannot establish accuracy on unseen themes or live animations.
+
+## Standalone engines
+
+The answers below are counts of accepted first moves on [Arasan Testsuite 2026](https://arasanchess.org/testsuite.shtml). The suite has 196 best-move entries and four avoid-move entries. For an avoid-move entry any legal move outside the avoid list is accepted. Alternate moves can be sound even when absent from the key.
+
+| UCI limit | Positions | Stockfish 19, CPU | Lc0 BT4, GPU | Lc0 BT4, full budget |
+|---|---:|---:|---:|---:|
+| 700 ms | 200 | 170 (85%) | 138 (69%) | 146 (73%) |
+| 3 s | 50 | 50 (100%) | 42 (84%) | 42 (84%) |
+| 10 s | 20 | 19 (95%) | 17 (85%) | 17 (85%) |
+
+| UCI limit | Mean CPU search | Mean GPU search | Mean full-budget GPU search | Median CPU / full-budget GPU wall time |
+|---|---:|---:|---:|---:|
+| 700 ms | 701 ms | 454 ms | 706 ms | 744 / 736 ms |
+| 3 s | 3,001 ms | 1,558 ms | 3,007 ms | 3,046 / 3,049 ms |
+| 10 s | 10,002 ms | 4,812 ms | 10,007 ms | 10,045 / 10,049 ms |
+
+The engines received identical FENs and UCI movetime limits, MultiPV 3 and no tablebase or opening book. Stockfish used 16 threads with 512 MiB hash. Leela 0.32.1 used the official Windows CUDA 12 build, cuda-fp16 backend, BT4-it332 network and automatic CPU helper count. MoveOverheadMs was set to zero. Both were warmed up. The first comparison alternated order and requested a fresh game for every case. Leela's smart pruning frequently returned early. The second GPU pass set SmartPruningFactor to zero and used the same position order. Times include the small overshoot inherent in checking a search clock. Wall time includes UCI handling and new-game preparation.
+
+The 700 ms set used all 200 entries. Three seconds used entries 1, 5, 9, …, 197. Ten seconds used entries 1, 11, 21, …, 191. Both longer sets are subsamples. Do not compare percentages across different sets to infer how accuracy scales with time. In the 700 ms control comparison the two engines agreed on 148 moves. Stockfish alone matched the answer on 35 entries and Leela alone on 11. At 10 seconds the corresponding counts were 16 agreements, three CPU-only hits and one GPU-only hit. The Smyslov study at index 41 illustrates the limits of a timed search. Stockfish found f6 at 3 seconds and preferred c7 in the independent 10-second run. Leela found f6 in both.
+
+## Concurrent CPU and GPU
+
+Running both engines at once with the same three-second budget on the same 50 positions yielded 49 CPU hits and 40 GPU hits. They agreed on 39 moves. A policy that only answered on agreement would leave 11 cases unresolved. Choosing Stockfish on every disagreement would get 49. Choosing Leela would get 40. Median Stockfish throughput was 4.53 million nodes/s concurrent and 4.75 million solo. This experiment tests simultaneous independent analysis. It does not establish the behavior of a jointly trained evaluator or rule out other hybrid designs.
+
+Neither reported node counts nor depths are comparable across the two search algorithms. The application uses CPU evaluation. The GPU remains available for other work.
+
+[CPU and GPU trials](benchmarks/native.csv) · [Full-budget GPU trial](benchmarks/fixed.csv)
+
+## CPU settings
+
+The [paired worker test](benchmarks/thread-pairs.csv) ran the ranking fix before the final display timer change. It compared two warm processes with independent 512 MiB hashes, local Syzygy files, three lines and identical position order. Only one process searched at a time. The first process alternated on successive positions. Each retained its own search history. Each row below uses the same Arasan indices as the earlier worker test. Times include formatting the final response and a JSON round trip. Each returned line was replayed to verify its legality.
+
+| Mode | Threads | Reference hits | Median depth | Median nodes/s | Median total | Slowest total |
+|---|---:|---:|---:|---:|---:|---:|
+| Light | 16 | 34/40 | 16 | 14.53 M | 703.42 ms | 766.61 ms |
+| Light | 22 | 36/40 | 16 | 17.97 M | 703.58 ms | 805.83 ms |
+| Balanced | 16 | 9/10 | 19.5 | 14.76 M | 3.004 s | 3.006 s |
+| Balanced | 22 | 9/10 | 20 | 18.39 M | 3.004 s | 3.006 s |
+| Maximum, 10 s | 16 | 4/5 | 23 | 14.49 M | 10.005 s | 10.005 s |
+| Maximum, 10 s | 22 | 4/5 | 22 | 17.58 M | 10.005 s | 10.005 s |
+
+The extra threads increased median throughput by 21–25% for these trials. Both settings missed the study at index 41 in Maximum. The small samples and varying search depths do not establish a consistent accuracy advantage. The default remains 16 threads to leave room for other applications. Choose 22 in Settings for more throughput on a dedicated session. The two processes were never used together to choose a move.
+
+## Endgames
+
+The embedded service probes Syzygy WDL and DTZ tables. WDL is the outcome for the side to move with a reset clock. DTZ is the distance to a zeroing move or mate under the table convention. Castling rights, the actual 50-move clock and previous repetitions can affect what a player may claim. Stockfish receives both the built-in tables and any optional user-installed expansion.
+
+## Reproduction
+
+The release includes the benchmark scripts, pinned dependency references and full reproduction instructions in `files/logic`. The desktop project’s [rebuild guide](README.md#build-and-verify) explains how to extract the exact signed dependency. See [installation and integration testing](GUIDE.md#verification) for measuring the app itself.

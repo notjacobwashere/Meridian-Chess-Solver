@@ -1,0 +1,275 @@
+// MIT. Native shell for the offline UI and the private JSON pipe.
+using System;
+using Meridian;
+using System.IO;
+using System.Diagnostics;
+using System.Drawing;
+using System.Text;
+using System.Runtime.InteropServices;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+[assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
+[assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
+[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
+
+sealed class Host : Form {
+    readonly string root = AppDomain.CurrentDomain.BaseDirectory;
+    readonly WebView2 view = new WebView2 { Dock = DockStyle.Fill };
+    readonly UTF8Encoding utf8 = new UTF8Encoding(false);
+    const string origin = "https://meridian.invalid/";
+    Process worker;
+    bool closing;
+    IntPtr job;
+    static bool verify, probe, managed, verifyUpdates;
+    static string logic;
+    static Installation site;
+    static Slot running;
+    Updates updates;
+    bool closeRequested;
+    bool relaunch;
+    static string profile;
+    static int status = 0;
+
+    [DllImport("kernel32.dll")] static extern IntPtr CreateJobObject(IntPtr attributes,string name);
+    [DllImport("kernel32.dll")] static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
+    [DllImport("kernel32.dll")] static extern bool SetInformationJobObject(IntPtr job,int type,IntPtr data,uint length);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr handle,int attribute,ref int value,int size);
+    void Appearance(bool dark) {
+        int flag=dark?1:0;
+        DwmSetWindowAttribute(Handle,20,ref flag,sizeof(int));
+        BackColor=dark?Color.FromArgb(21,22,23):Color.FromArgb(248,249,248);
+        view.DefaultBackgroundColor=BackColor;
+    }
+
+    Host() {
+        Text="Meridian Chess Solver";
+        Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        BackColor=Color.FromArgb(21,22,23);
+        view.DefaultBackgroundColor=BackColor;
+        HandleCreated+=(s,e)=>Appearance(true);
+        StartPosition=FormStartPosition.CenterScreen;
+        var bounds=Screen.PrimaryScreen.WorkingArea;
+        var scale=DeviceDpi/96.0;
+        Size=new Size(Math.Min((int)(1340*scale),bounds.Width),Math.Min((int)(938*scale),bounds.Height));
+        MinimumSize=new Size(680,580);
+        if (bounds.Height<860*scale) WindowState=FormWindowState.Maximized;
+        if (verify) {
+            ShowInTaskbar=false;
+            Opacity=0;
+        }
+        Controls.Add(view);
+        Shown+=async (sender,e)=>await Init();
+    }
+
+    void StartWorker() {
+        var info=new ProcessStartInfo(Path.Combine(logic,"runtime","python.exe"),"-B -u -X utf8 src/main.py") {
+            WorkingDirectory=logic,UseShellExecute=false,CreateNoWindow=true,
+            RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
+            StandardOutputEncoding=utf8,StandardErrorEncoding=utf8
+        };
+        info.EnvironmentVariables["MERIDIAN_TABLES"] = Path.Combine(Installation.AppData,"Tables");
+        worker=new Process {StartInfo=info};
+        worker.OutputDataReceived+=(s,e)=>{
+            if(e.Data==null || closing || !IsHandleCreated) return;
+            try { BeginInvoke((Action)(()=>{
+                if(!closing && view.Source!=null && view.Source.AbsoluteUri.StartsWith(origin))
+                    view.CoreWebView2.PostWebMessageAsJson(e.Data);
+            })); } catch(InvalidOperationException) {}
+        };
+        worker.ErrorDataReceived+=(s,e)=>{if(verify && e.Data!=null) File.AppendAllText(Path.Combine(profile,"errors.txt"),e.Data+"\n");};
+        worker.EnableRaisingEvents=true;
+        worker.Exited+=(s,e)=>{
+            if (!closing && IsHandleCreated) BeginInvoke((Action)(()=>{
+                if (!closing) Fail("Chess service exited. Reopen Meridian Chess Solver to restart it.");
+            }));
+        };
+        worker.Start();
+        // x64 JOBOBJECT_EXTENDED_LIMIT_INFORMATION, KILL_ON_JOB_CLOSE.
+        job=CreateJobObject(IntPtr.Zero,null);
+        if(job!=IntPtr.Zero) {
+            IntPtr data=Marshal.AllocHGlobal(144);
+            try {
+                Marshal.Copy(new byte[144],0,data,144);
+                Marshal.WriteInt32(data,16,0x2000);
+                if(SetInformationJobObject(job,9,data,144)) AssignProcessToJobObject(job,worker.Handle);
+            } finally {Marshal.FreeHGlobal(data);}
+        }
+        worker.BeginOutputReadLine();
+        worker.BeginErrorReadLine();
+    }
+
+    async Task Init() {
+        try {
+            var env=await CoreWebView2Environment.CreateAsync(null,profile);
+            await view.EnsureCoreWebView2Async(env);
+            var web=view.CoreWebView2;
+            web.Settings.AreDevToolsEnabled=false;
+            web.Settings.AreDefaultContextMenusEnabled=false;
+            web.Settings.IsStatusBarEnabled=false;
+            web.Settings.AreHostObjectsAllowed=false;
+            web.Settings.IsZoomControlEnabled=true;
+            web.SetVirtualHostNameToFolderMapping("meridian.invalid",Path.Combine(root,"ui"),CoreWebView2HostResourceAccessKind.DenyCors);
+            web.NavigationStarting+=(s,e)=>{if(e.Uri!=origin+"index.html")e.Cancel=true;};
+            web.NewWindowRequested+=(s,e)=>e.Handled=true;
+            web.WebMessageReceived+=Receive;
+            updates = new Updates(site, running, json => {
+                if (!closing && !IsDisposed && web.Source == origin+"index.html") web.PostWebMessageAsJson(json);
+            }, () => { relaunch=true; Close(); }, managed && (!verify || verifyUpdates));
+            if (probe) await web.AddScriptToExecuteOnDocumentCreatedAsync(
+                "localStorage.setItem('prefs',JSON.stringify({mode:'light',threads:1,memory:64}));");
+            StartWorker();
+            web.Navigate(origin+"index.html");
+            if(verify) await Verify();
+        } catch(Exception e) {Fail("Could not open Meridian Chess Solver. Check the WebView2 Runtime and app files.\n"+e.Message);}
+    }
+
+    async Task Verify() {
+        for(int i=0;i<200;i++) {
+            await Task.Delay(200);
+            if(await view.ExecuteScriptAsync("document.querySelectorAll('.line').length===3 && !document.querySelector('#run').classList.contains('busy')")=="true") {
+                var supported = await view.ExecuteScriptAsync("typeof navigator.mediaDevices?.getDisplayMedia==='function' && typeof window.sharingSession?.stop==='function' && document.getElementById('reasoning').type==='range'");
+                if(supported!="true") {
+                    Fail("Sharing or reasoning controls unavailable in this runtime.");
+                    return;
+                }
+                // Exercise the same request and response used by the tracker.
+                // Check only the response format. Never store the button state.
+                await view.ExecuteScriptAsync(@"window.chrome.webview.addEventListener('message',({data})=>{
+                    if(data.type==='primary' && data.sample===0 && typeof data.down==='boolean')
+                        window.primaryBridgeOK=true;
+                }); window.chrome.webview.postMessage('primary:0');");
+                for(int n=0;n<15;n++){
+                    await Task.Delay(100);
+                    if(await view.ExecuteScriptAsync("window.primaryBridgeOK===true")=="true")break;
+                    if(n==14){Fail("Mouse-button check did not respond.");return;}
+                }
+                await Task.Delay(200);
+                var engineLabel = await view.ExecuteScriptAsync("window.logicVersion || ''");
+                if(engineLabel!="\""+running.logic+"\"") { Fail("Meridian Logic version did not match the bundled engine."); return; }
+                if (verifyUpdates) {
+                    await view.ExecuteScriptAsync("document.querySelector('#settings').click(); document.querySelector('#updatesTab').click();");
+                    for(int attempt=0;attempt<300;attempt++){
+                        await Task.Delay(150);
+                        if(await view.ExecuteScriptAsync("!document.querySelector('#checkUpdates').disabled")=="true") break;
+                    }
+                    await view.ExecuteScriptAsync("document.querySelector('#checkUpdates').click();");
+                    for(int attempt=0;attempt<400;attempt++){
+                        await Task.Delay(150);
+                        if(await view.ExecuteScriptAsync("document.querySelector('#updatePanel').dataset.phase==='current'")=="true") break;
+                        if(attempt==399) { Fail("GitHub check failed. "+await view.ExecuteScriptAsync("document.querySelector('#updatePanel').innerText")); return; }
+                    }
+                    await Task.Delay(250);
+                }
+                if (!probe)
+                using(var image=File.Create(Path.Combine(profile,"verify.png")))
+                    await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
+                File.WriteAllText(Path.Combine(profile,"result.txt"),await view.ExecuteScriptAsync("document.body.innerText"));
+                Close();
+                return;
+            }
+        }
+        Fail("Timed out waiting for three live recommendations.");
+    }
+
+    // During a shared-board change the local UI asks whether a drag is in
+    // progress. Read the physical primary mouse button only. No event hooks,
+    // cursor coordinates, keyboard polling, recording or focus changes.
+    [DllImport("user32.dll")] static extern short GetAsyncKeyState(int virtualKey);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int metric);
+    static bool PrimaryDown() {
+        const int SM_SWAPBUTTON=23, VK_LBUTTON=1, VK_RBUTTON=2;
+        int primary=GetSystemMetrics(SM_SWAPBUTTON)!=0 ? VK_RBUTTON : VK_LBUTTON;
+        return GetAsyncKeyState(primary)<0;
+    }
+
+    async void Receive(object sender,CoreWebView2WebMessageReceivedEventArgs e) {
+        if(closing || e.Source!=origin+"index.html") return;
+        try {
+            string raw=e.TryGetWebMessageAsString();
+            if (raw.StartsWith("updates:",StringComparison.Ordinal)) {
+                if (raw.Length<=48) await updates.Handle(raw.Substring(8));
+                if (closeRequested && !closing && !updates.Busy) Close();
+                return;
+            }
+            uint sample;
+            if(raw.StartsWith("primary:",StringComparison.Ordinal) && uint.TryParse(raw.Substring(8),out sample)) {
+                view.CoreWebView2.PostWebMessageAsJson(
+                    "{\"type\":\"primary\",\"sample\":"+sample+",\"down\":"+(PrimaryDown()?"true":"false")+"}");
+                return;
+            }
+            if(raw=="appearance:dark" || raw=="appearance:light") { Appearance(raw=="appearance:dark"); return; }
+            if (raw.StartsWith("save-pgn:") || raw.StartsWith("save-fen:")) {
+                var ext=raw.Substring(5,3);
+                using(var d=new SaveFileDialog {FileName="Meridian Chess Solver."+ext,DefaultExt=ext,Filter=ext.ToUpper()+" files|*."+ext}) {
+                    if(d.ShowDialog(this)==DialogResult.OK && Path.GetExtension(d.FileName).ToLowerInvariant()=="."+ext)
+                        File.WriteAllText(d.FileName,raw.Substring(9),utf8);
+                }
+                return;
+            }
+            if(raw.Contains("\n") || raw.Contains("\r")) return;
+            var bytes=utf8.GetBytes(raw+"\n");
+            worker.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
+            worker.StandardInput.BaseStream.Flush();
+        } catch(Exception ex) {
+            if(!closing) MessageBox.Show(this,ex.Message,"Meridian Chess Solver");
+        }
+    }
+
+    void Fail(string message) {
+        status=1;
+        if(verify) File.WriteAllText(Path.Combine(profile,"failed.txt"),message);
+        else MessageBox.Show(this,message,"Meridian Chess Solver",MessageBoxButtons.OK,MessageBoxIcon.Error);
+        Close();
+    }
+    protected override void OnFormClosing(FormClosingEventArgs e) {
+        if (updates != null && updates.Busy && e.CloseReason == CloseReason.UserClosing) {
+            closeRequested=true;
+            updates.Cancel();
+            e.Cancel=true;
+            return;
+        }
+        closing=true;
+        if(worker!=null) {
+            try { worker.StandardInput.Close(); if(!worker.WaitForExit(1200)) worker.Kill(); }
+            catch(InvalidOperationException) {}
+        }
+        if(job!=IntPtr.Zero) CloseHandle(job);
+        base.OnFormClosing(e);
+    }
+    [STAThread] static int Main(string[] args) {
+        probe=args.Length==1 && args[0]=="--probe";
+        verifyUpdates=args.Length==1 && args[0]=="--verify-updates";
+        verify=probe || verifyUpdates || (args.Length==1 && args[0]=="--verify");
+        if(args.Length>0 && !verify) return 2;
+        string root=Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
+        site=new Installation(Installation.StandardRoot);
+        running=probe ? null : site.Active();
+        managed=running!=null && String.Equals(site.Files(running),root,StringComparison.OrdinalIgnoreCase);
+        if (verifyUpdates && !managed) return 2;
+        logic=Path.Combine(root,"logic");
+        if (!File.Exists(Path.Combine(logic,"runtime","python.exe")) || !File.Exists(Path.Combine(logic,"VERSION"))) {
+            if (!verify) MessageBox.Show("Open the standalone Meridian Chess Solver executable to restore its bundled engine.","Meridian Chess Solver");
+            return 2;
+        }
+        string actual="v"+File.ReadAllText(Path.Combine(logic,"VERSION")).Trim();
+        if (!managed) {
+            running=new Slot {id="development",tag="v"+File.ReadAllText(Path.Combine(root,"VERSION")).Trim(),logic=actual};
+        } else if (running.logic != actual) return 2;
+        profile=verify ? Path.Combine(Environment.CurrentDirectory,"verify-profile") :
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MeridianChess","Profile");
+        Directory.CreateDirectory(profile);
+        Application.EnableVisualStyles();
+        Application.SetCompatibleTextRenderingDefault(false);
+        using(var host=new Host()) {
+            Application.Run(host);
+            if(host.relaunch && managed && !verify) {
+                Process.Start(new ProcessStartInfo(site.Launcher){UseShellExecute=false,WorkingDirectory=site.root});
+            }
+        }
+        return status;
+    }
+}

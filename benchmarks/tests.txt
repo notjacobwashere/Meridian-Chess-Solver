@@ -1,0 +1,56 @@
+test_endgame_wdl (test_engine.Integration.test_endgame_wdl) ... ok
+test_focus_and_switch_back (test_engine.Integration.test_focus_and_switch_back) ... ok
+test_modes (test_engine.Integration.test_modes) ... ok
+test_one_legal_response (test_engine.Integration.test_one_legal_response) ... ok
+test_practice_single_line (test_engine.Integration.test_practice_single_line) ... ok
+test_puzzles (test_engine.Integration.test_puzzles) ... ok
+test_rapid_replacements (test_engine.Integration.test_rapid_replacements) ... ok
+test_terminal_rejection (test_engine.Integration.test_terminal_rejection) ... ok
+test_unlimited_and_stop (test_engine.Integration.test_unlimited_and_stop) ... ok
+test_worker_recovers (test_engine.Integration.test_worker_recovers) ... ok
+test_bounds_and_partial_cycle (test_engine.RankingTests.test_bounds_and_partial_cycle) ... ok
+test_private_pipe (test_protocol.Protocol.test_private_pipe) ... ok
+test_product (test_protocol.Protocol.test_product) ... ok
+test_shared_tables (test_protocol.Protocol.test_shared_tables) ... ok
+test_annotation_and_branch (test_study.Rules.test_annotation_and_branch) ... ok
+test_bad_pgn (test_study.Rules.test_bad_pgn) ... ok
+test_cached_history_and_note (test_study.Rules.test_cached_history_and_note) ... ok
+test_castle_through_check (test_study.Rules.test_castle_through_check) ... ok
+test_castling (test_study.Rules.test_castling) ... ok
+test_checkmate_and_no_move (test_study.Rules.test_checkmate_and_no_move) ... ok
+test_dead_position (test_study.Rules.test_dead_position) ... ok
+test_draw_claim (test_study.Rules.test_draw_claim) ... ok
+test_en_passant_and_pin (test_study.Rules.test_en_passant_and_pin) ... ok
+test_fen_pgn_roundtrip (test_study.Rules.test_fen_pgn_roundtrip) ... ok
+test_five_man (test_study.Rules.test_five_man) ... ok
+test_illegal (test_study.Rules.test_illegal) ... ok
+test_kiwipete_perft (test_study.Rules.test_kiwipete_perft) ... ok
+test_library (test_study.Rules.test_library) ... ok
+test_opening (test_study.Rules.test_opening) ... ok
+test_pgn_delimiters_and_result (test_study.Rules.test_pgn_delimiters_and_result) ... ok
+test_promotions (test_study.Rules.test_promotions) ... ok
+test_stalemate (test_study.Rules.test_stalemate) ... ok
+test_start_perft (test_study.Rules.test_start_perft) ... ok
+test_tablebase (test_study.Rules.test_tablebase) ... ok
+test_variation (test_study.Rules.test_variation) ... ok
+test_ambiguous_and_special_moves (test_sync.WindowSync.test_ambiguous_and_special_moves) ... ok
+test_ambiguous_en_passant_reply (test_sync.WindowSync.test_ambiguous_en_passant_reply) ... ok
+test_ambiguous_promotion_and_non_pairs (test_sync.WindowSync.test_ambiguous_promotion_and_non_pairs) ... ok
+test_capture_and_en_passant_can_have_the_same_highlight (test_sync.WindowSync.test_capture_and_en_passant_can_have_the_same_highlight) ... ok
+test_catch_up_with_three_plies (test_sync.WindowSync.test_catch_up_with_three_plies) ... ok
+test_drag_correction_without_reply (test_sync.WindowSync.test_drag_correction_without_reply) ... ok
+test_drag_wrong_square_with_immediate_reply (test_sync.WindowSync.test_drag_wrong_square_with_immediate_reply) ... ok
+test_join_from_unrelated_sample (test_sync.WindowSync.test_join_from_unrelated_sample) ... ok
+test_legal_pairs (test_sync.WindowSync.test_legal_pairs) ... ok
+test_proposals_read_only_and_versioned (test_sync.WindowSync.test_proposals_read_only_and_versioned) ... ok
+test_returning_knights_and_takeback_look_alike (test_sync.WindowSync.test_returning_knights_and_takeback_look_alike) ... ok
+test_reverse_orientations_and_takeback (test_sync.WindowSync.test_reverse_orientations_and_takeback) ... ok
+test_square_order_and_input (test_sync.WindowSync.test_square_order_and_input) ... ok
+test_bad_side_and_practice (test_turn_filter.TurnFilter.test_bad_side_and_practice) ... ok
+test_black_only (test_turn_filter.TurnFilter.test_black_only) ... ok
+test_white_only (test_turn_filter.TurnFilter.test_white_only) ... ok
+
+----------------------------------------------------------------------
+Ran 51 tests in 26.787s
+
+OK

@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+    />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Meridian Chess Solver</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="settings.css" />
+    <script defer src="art.js"></script>
+    <script defer src="app.js"></script>
+    <script defer src="share.js"></script>
+    <script defer src="settings.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="top">
+        <div class="brand">
+          <img src="mark.svg" alt="" /><span>Meridian <small>Chess Solver</small></span>
+        </div>
+        <nav>
+          <button id="study" class="active" data-icon="study">Analysis</button>
+          <button id="practice" data-icon="practice">Practice</button>
+          <button id="edit" data-icon="edit">Board editor</button>
+        </nav>
+        <div class="files">
+          <button id="share" data-icon="share" title="Share a window with Meridian" aria-label="Share window">
+            Share window
+          </button>
+          <button id="import" data-icon="import" title="Import FEN or PGN">Import</button>
+          <button id="export" data-icon="export" title="Export FEN or PGN">Export</button>
+          <button id="settings" data-icon="settings" title="Settings" aria-label="Settings"></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section id="workspace">
+        <div id="sharing" hidden>
+          <button id="expandShare" title="View shared window or set up board tracking">
+            <video muted autoplay playsinline id="capture"></video
+            ><span id="shareStatus" role="status">Window preview</span>
+          </button>
+          <button id="holdShare" hidden>Pause</button
+          ><button id="endShare" title="Stop sharing">Stop sharing</button>
+        </div>
+        <div id="context">
+          <div id="heading">
+            <span id="eco"></span>
+            <h1 id="title">Chess Solver</h1>
+            <button data-icon="book" id="book" aria-label="Browse openings" title="Browse openings"></button>
+          </div>
+          <span id="turn"></span>
+        </div>
+        <div id="position">
+          <div class="gauge" title="Evaluation from White’s perspective">
+            <div id="bar"></div>
+            <span id="score">–</span>
+          </div>
+          <div id="board" aria-label="Chessboard">
+            <div id="squares"></div>
+            <svg id="arrows" viewBox="0 0 800 800"></svg>
+          </div>
+        </div>
+        <div class="toolbar">
+          <button id="new" data-icon="plus">New game</button>
+          <div class="transport">
+            <button
+              id="first"
+              data-icon="first"
+              title="First position (Home)"
+              aria-label="First position"
+            ></button>
+            <button id="prev" data-icon="prev" title="Undo (Left)" aria-label="Undo"></button>
+            <button id="next" data-icon="next" title="Redo (Right)" aria-label="Redo"></button>
+            <button
+              id="last"
+              data-icon="last"
+              title="Last position (End)"
+              aria-label="Last position"
+            ></button>
+          </div>
+          <button id="flip" data-icon="flip" title="Flip board (F)">Flip board</button>
+        </div>
+      </section>
+      <aside>
+        <div id="normal">
+          <section class="card engine">
+            <div class="row">
+              <h2><label for="reasoning">Reasoning</label></h2>
+              <div class="engine-state">
+                <label id="autoLabel" title="Automatically analyze after each move"
+                  ><input id="quickAuto" type="checkbox" />Auto</label
+                ><span id="status" role="status">Starting</span>
+              </div>
+            </div>
+            <div class="effort">
+              <input type="range" id="reasoning" min="0" max="2" step="1" value="1" />
+              <div class="stops">
+                <button data-mode="light" title="0.7 seconds">Light</button>
+                <button data-mode="balanced" title="3 seconds">Balanced</button>
+                <button data-mode="maximum" id="maxLabel">Maximum</button>
+              </div>
+            </div>
+            <div id="limits" hidden>
+              <label for="duration">Time limit</label>
+              <input id="duration" type="number" min="1" max="86400" value="15" aria-label="Seconds" /><span
+                >sec</span
+              >
+              <label><input type="checkbox" id="infinite" /> Unlimited</label>
+            </div>
+            <div class="runrow">
+              <label id="sideLabel" title="Choose which side gets analysis"
+                >Analyze
+                <select id="analyzeSide" aria-label="Analyze moves for">
+                  <option value="both">Both sides</option>
+                  <option value="w">White only</option>
+                  <option value="b">Black only</option>
+                </select>
+              </label>
+              <button id="run" class="primary wide" disabled>Start analysis</button>
+            </div>
+            <div class="stats" title="Stockfish 19 · NNUE">
+              <div><span>Depth</span><strong id="depth">–</strong></div>
+              <div title="Nodes per second"><span>Nodes/sec</span><strong id="nps">–</strong></div>
+              <div><span>Elapsed</span><strong id="time">0.0s</strong></div>
+            </div>
+          </section>
+          <section class="card candidates">
+            <div class="row">
+              <h2 id="candTitle">Best moves</h2>
+              <select
+                id="widthChoice"
+                aria-label="Analysis lines"
+                title="Compare three moves or focus on one for deeper search"
+              >
+                <option value="3">3 lines</option>
+                <option value="1">Focus · 1 line</option>
+              </select>
+            </div>
+            <div id="rows"></div>
+            <div id="tb" hidden></div>
+          </section>
+          <section class="card history">
+            <div class="row">
+              <h2>Moves</h2>
+              <div class="label">
+                <span class="sub" id="count"></span
+                ><button
+                  data-icon="pen"
+                  id="note"
+                  title="Edit position note"
+                  aria-label="Edit position note"
+                ></button>
+              </div>
+            </div>
+            <div id="moves"></div>
+            <div id="comment" hidden></div>
+          </section>
+        </div>
+        <section class="card setup" id="editor" hidden>
+          <div class="row">
+            <h2>Board editor</h2>
+            <button id="cancelEdit" data-icon="close" aria-label="Close editor"></button>
+          </div>
+          <p>Select a piece and click a square, or drag pieces onto the board. Right-click to remove.</p>
+          <div id="palette"></div>
+          <div class="row">
+            <button id="erase" data-icon="trash">Erase</button><button id="clear">Clear</button
+            ><button id="initial">Starting position</button>
+          </div>
+          <div class="row editBack">
+            <button id="back" data-icon="undo">Undo</button
+            ><button id="forward" data-icon="redo">Redo</button>
+          </div>
+          <div class="formgrid">
+            <label
+              >Side to move<select id="side">
+                <option value="w">White</option>
+                <option value="b">Black</option>
+              </select></label
+            >
+            <label
+              >En passant<select id="ep">
+                <option value="-">None</option>
+              </select></label
+            >
+            <label>Halfmove clock<input id="half" type="number" min="0" /></label>
+            <label>Move number<input id="full" type="number" min="1" /></label>
+          </div>
+          <h3>Castling rights</h3>
+          <div class="rights">
+            <span>White</span><label><input type="checkbox" id="K" /> O-O</label
+            ><label><input type="checkbox" id="Q" /> O-O-O</label> <span>Black</span
+            ><label><input type="checkbox" id="k" /> O-O</label
+            ><label><input type="checkbox" id="q" /> O-O-O</label>
+          </div>
+          <div id="validation" role="status"></div>
+          <button class="primary wide" id="apply">Use position</button>
+        </section>
+      </aside>
+    </main>
+    <dialog id="modal" aria-labelledby="modalTitle">
+      <div class="row">
+        <h2 id="modalTitle"></h2>
+        <button id="close" data-icon="close" aria-label="Close"></button>
+      </div>
+      <div id="body"></div>
+      <div id="err" role="alert"></div>
+    </dialog>
+    <dialog id="shareDialog" aria-labelledby="shareHead">
+      <div class="row">
+        <h2 id="shareHead">Share a window</h2>
+        <button
+          id="shareClose"
+          data-icon="close"
+          title="Close preview"
+          aria-label="Close window preview"
+        ></button>
+      </div>
+      <div id="shareIntro">
+        <p>
+          Choose a Chess.com window for bot practice or a completed game. Keep the board visible in its own
+          window.
+        </p>
+        <div class="privacy">
+          Video stays on this PC. Meridian checks whether the mouse button is down to ignore drags. No audio
+          or recording.
+        </div>
+        <p>Chess.com prohibits engine assistance in ongoing games against people.</p>
+        <div class="actions">
+          <button class="primary wide" id="chooseShare" data-icon="share">Choose window</button>
+        </div>
+      </div>
+      <div id="shareSetup" hidden>
+        <div class="row shareHelp">
+          <p>Check the outline. Drag over the board to adjust it.</p>
+          <button id="findBoard" class="outline">Find board</button>
+        </div>
+        <div id="frame">
+          <canvas id="surface"></canvas>
+          <div id="crop" hidden></div>
+        </div>
+        <div class="shareControls">
+          <label
+            >Bottom color<select id="orientation">
+              <option value="auto">Auto</option>
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select></label
+          >
+          <label
+            >Match with<select id="syncStart">
+              <option value="auto">Auto match</option>
+              <option value="current">Current position</option>
+              <option value="new">New game</option>
+              <option value="review">Study replay</option>
+            </select></label
+          >
+          <label
+            >Analyze<select id="shareSide">
+              <option value="auto">Bottom player</option>
+              <option value="both">Both sides</option>
+              <option value="w">White only</option>
+              <option value="b">Black only</option>
+            </select></label
+          >
+        </div>
+        <div id="matchHint" role="status"></div>
+        <div class="actions">
+          <button id="importShared" title="Load a FEN or PGN while keeping this window shared">Import</button>
+          <button id="stopCapture">Stop sharing</button><button id="previewOnly">Preview only</button
+          ><button class="primary" id="follow" disabled>Follow moves</button>
+        </div>
+      </div>
+      <p id="shareError" role="alert" hidden></p>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <template id="settingsTemplate">
+      <div id="settingsPage">
+        <div role="tablist" aria-label="Preferences" id="settingsTabs">
+          <button role="tab" id="generalTab" aria-controls="generalPage">General</button>
+          <button role="tab" id="engineTab" aria-controls="enginePage">Engine</button>
+          <button role="tab" id="updatesTab" aria-controls="updatesPage">Updates</button>
+        </div>
+        <section id="generalPage" role="tabpanel" aria-labelledby="generalTab">
+          <div class="formgrid">
+            <label
+              >Appearance<select id="appearance">
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+              </select></label
+            >
+            <label
+              >Board colors<select id="theme">
+                <option value="garden">Garden</option>
+                <option value="sage">Sage</option>
+                <option value="walnut">Walnut</option>
+                <option value="slate">Slate</option>
+              </select></label
+            >
+            <label
+              >Move arrows<select id="arrowsPref">
+                <option value="one">Best move</option>
+                <option value="three">Top three</option>
+                <option value="none">Off</option>
+              </select></label
+            >
+            <label>Analyze moves for<select id="sidePref"></select></label>
+          </div>
+          <div class="pieceSelect">
+            <span id="pieceSample"></span><span id="pieceName"></span
+            ><button id="pieceLoad">Import PNGs</button><button id="pieceReset">Reset</button
+            ><input type="file" hidden multiple accept="image/png" id="pieceFiles" />
+          </div>
+          <p id="pieceHint" hidden>
+            Select 12 square PNGs named wK, wQ, wR, wB, wN, wP and the same with b for Black.
+          </p>
+          <label class="preference"
+            ><span>Analyze after every move</span><input type="checkbox" role="switch" id="auto"
+          /></label>
+          <div class="preference">
+            <span>Saved study<small>Moves and notes stay on this PC.</small></span
+            ><button id="forget">Clear saved study</button>
+          </div>
+        </section>
+        <section id="enginePage" role="tabpanel" aria-labelledby="engineTab" hidden>
+          <div class="engineTitle">
+            <div>
+              <img src="mark.svg" alt="" /><span
+                >Powered by <b>Meridian Logic <span data-logic-version></span></b
+              ></span>
+            </div>
+            <small id="engineName">Stockfish · NNUE</small>
+          </div>
+          <div class="formgrid">
+            <label>CPU threads<select id="threads"></select></label>
+            <label>Hash memory<select id="memory"></select></label>
+          </div>
+          <div class="preference">
+            <span>Offline endgames<small>Syzygy tables available on this PC.</small></span
+            ><b id="endingSize"></b>
+          </div>
+          <div class="preference">
+            <span
+              >Search time<small
+                >Light uses 0.7 seconds and Balanced uses 3 seconds. Set a time limit or choose an unlimited
+                search in Maximum.</small
+              ></span
+            >
+          </div>
+          <p>All levels use full strength. Only use analysis where outside help is allowed.</p>
+        </section>
+        <section id="updatesPage" role="tabpanel" aria-labelledby="updatesTab" hidden>
+          <div id="updatePanel" data-phase="idle">
+            <div class="versions">
+              <div>
+                <b>Meridian Chess Solver</b><span id="solverVersion"></span><span id="solverNew"></span>
+              </div>
+              <div class="powered">
+                Powered by Meridian Logic <span id="logicVersion" data-logic-version></span>
+              </div>
+            </div>
+            <div id="updateStatus" role="status" aria-live="polite">
+              <strong id="updateHeading">Software updates</strong>
+              <small id="updateDetails">Checking your installation…</small>
+            </div>
+            <progress id="updateMeter" max="100" hidden></progress>
+            <div id="updateButtons">
+              <button id="checkUpdates" class="primary" disabled>Check for updates</button>
+              <button id="installUpdates" class="primary" hidden>Install update</button>
+              <button id="restartUpdates" class="primary" hidden>Restart now</button>
+              <button id="cancelUpdate" hidden>Cancel</button>
+              <button id="repairUpdate" hidden>Repair app</button>
+              <button id="restoreUpdate" hidden>Restore previous</button>
+            </div>
+            <div id="updateConfirmation" hidden>
+              <small id="confirmDetails"></small>
+              <button id="confirmUpdate" class="primary"></button><button id="backUpdate">Cancel</button>
+            </div>
+          </div>
+          <label class="preference"
+            ><span
+              >Automatic setup<small
+                >Set up the app on first launch and restore missing files offline.</small
+              ></span
+            ><input id="autoSetup" type="checkbox" role="switch" disabled
+          /></label>
+          <label class="preference"
+            ><span>Check at startup<small>Check GitHub once a day when Meridian opens.</small></span
+            ><input id="checkOnStart" type="checkbox" role="switch" disabled
+          /></label>
+          <label class="preference"
+            ><span
+              >Install updates automatically<small>Apply verified downloads on your next launch.</small></span
+            ><input id="autoInstall" type="checkbox" role="switch" disabled
+          /></label>
+          <small id="checkedAt"></small>
+        </section>
+        <div class="actions" id="settingsActions">
+          <small id="poweredInfo">Powered by Meridian Logic <span data-logic-version></span></small
+          ><button id="saveSettings" class="primary">Apply</button>
+        </div>
+      </div>
+    </template>
+  </body>
+</html>
