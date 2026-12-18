@@ -1,0 +1,100 @@
+run,exit_service_s,exit_engine_s,game,mode,ply,version,fen,path,resources,pause,edge,move,cp,depth,nodes,book,engine,request_ms,total_ms,controller_s,engine_s,cpu_s,peak_engine_mib,peak_service_mib
+0,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,efficient,1.35,0,e2e4,18,35,0,1,0,5.807,221.006,0.25,0.0,0.25,0.0,33.9
+0,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,efficient,1.35,0,e7e5,12,36,0,1,0,1.49,2.085,0.25,0.0,0.0,0.0,33.9
+0,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,efficient,1.35,0,g1f3,20,34,0,1,0,1.351,1.927,0.26562,0.0,0.01562,0.0,33.9
+0,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,efficient,1.35,0,b8c6,20,33,0,1,0,1.874,2.417,0.26562,0.0,0.0,0.0,33.9
+0,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,efficient,1.35,0,f1b5,18,33,0,1,0,1.385,2.005,0.26562,0.0,0.0,0.0,33.9
+0,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,efficient,1.35,0,g8f6,21,32,0,1,0,1.72,2.406,0.28125,0.0,0.01562,0.0,33.9
+0,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,efficient,1.35,1,c2c3,18,33,0,1,0,1.39,2.146,0.28125,0.0,0.0,0.0,33.9
+0,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,efficient,1.35,1,g8f6,19,30,0,1,0,1.403,1.965,0.28125,0.0,0.0,0.0,33.9
+0,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,efficient,1.35,0,d2d3,17,33,0,1,0,1.516,2.31,0.29688,0.0,0.01562,0.0,33.9
+0,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,efficient,1.35,1,a7a5,12,31,0,1,0,1.679,2.389,0.29688,0.0,0.0,0.0,33.9
+0,0.328125,11.59375,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,efficient,1.35,0,e1g1,14,20,9298557,0,1,1350.965,1351.694,0.29688,11.54688,11.54688,1076.7,35.1
+0,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,adaptive,1.35,0,e2e4,18,35,0,1,0,5.933,213.045,0.20312,0.0,0.20312,0.0,33.8
+0,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,adaptive,1.35,0,e7e5,12,36,0,1,0,1.6,2.206,0.20312,0.0,0.0,0.0,33.8
+0,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,adaptive,1.35,0,g1f3,20,34,0,1,0,1.42,1.991,0.20312,0.0,0.0,0.0,33.8
+0,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,adaptive,1.35,0,b8c6,20,33,0,1,0,1.77,2.351,0.20312,0.0,0.0,0.0,33.8
+0,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,adaptive,1.35,0,f1b5,18,33,0,1,0,1.656,2.189,0.20312,0.0,0.0,0.0,33.8
+0,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,adaptive,1.35,0,g8f6,21,32,0,1,0,1.41,2.01,0.20312,0.0,0.0,0.0,33.8
+0,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,adaptive,1.35,1,c2c3,18,33,0,1,0,2.025,2.641,0.21875,0.0,0.01562,0.0,34.0
+0,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,adaptive,1.35,1,g8f6,19,30,0,1,1,1.548,2.263,0.21875,0.90625,0.90625,1063.0,34.3
+0,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,adaptive,1.35,0,d2d3,17,33,0,1,1,1.319,1.913,0.21875,0.90625,0.0,1063.0,34.3
+0,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,adaptive,1.35,1,a7a5,12,31,0,1,1,1.437,2.047,0.23438,0.90625,0.01562,1063.0,34.3
+0,0.28125,11.796875,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,adaptive,1.35,0,e1g1,22,20,9220571,0,1,702.063,702.704,0.25,11.71875,10.82812,1076.3,34.7
+0,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,performance,1.35,0,e2e4,18,35,0,1,0,5.822,223.14,0.1875,0.0,0.1875,0.0,34.0
+0,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,performance,1.35,0,e7e5,12,36,0,1,1,1.827,2.56,0.20312,1.04688,1.0625,1063.0,34.3
+0,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,performance,1.35,0,g1f3,20,34,0,1,1,1.629,2.269,0.21875,1.04688,0.01562,1063.0,34.3
+0,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,performance,1.35,0,b8c6,20,33,0,1,1,1.593,2.116,0.21875,1.04688,0.0,1063.0,34.3
+0,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,performance,1.35,0,f1b5,18,33,0,1,1,1.406,1.985,0.21875,1.04688,0.0,1063.0,34.3
+0,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,performance,1.35,0,g8f6,21,32,0,1,1,1.425,2.051,0.21875,1.04688,0.0,1063.0,34.3
+0,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,performance,1.35,1,c2c3,18,33,0,1,1,2.085,2.653,0.21875,1.04688,0.0,1063.0,34.3
+0,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,performance,1.35,1,g8f6,19,30,0,1,1,1.393,1.99,0.21875,1.04688,0.0,1063.0,34.3
+0,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,performance,1.35,0,d2d3,17,33,0,1,1,1.438,2.076,0.21875,1.04688,0.0,1063.0,34.3
+0,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,performance,1.35,1,a7a5,12,31,0,1,1,1.53,2.278,0.21875,1.04688,0.0,1063.0,34.3
+0,0.25,11.78125,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,performance,1.35,0,e1g1,19,19,8835990,0,1,702.611,703.203,0.23438,11.73438,10.70312,1076.4,34.8
+1,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,adaptive,1.35,0,e2e4,18,35,0,1,0,5.896,234.411,0.15625,0.0,0.15625,0.0,33.7
+1,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,adaptive,1.35,0,e7e5,12,36,0,1,0,1.398,1.986,0.15625,0.0,0.0,0.0,33.7
+1,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,adaptive,1.35,0,g1f3,20,34,0,1,0,1.426,1.988,0.15625,0.0,0.0,0.0,33.7
+1,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,adaptive,1.35,0,b8c6,20,33,0,1,0,1.408,2.06,0.15625,0.0,0.0,0.0,33.7
+1,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,adaptive,1.35,0,f1b5,18,33,0,1,0,1.85,2.509,0.15625,0.0,0.0,0.0,33.7
+1,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,adaptive,1.35,0,g8f6,21,32,0,1,0,1.607,2.23,0.15625,0.0,0.0,0.0,33.7
+1,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,adaptive,1.35,1,c2c3,18,33,0,1,0,1.376,1.952,0.15625,0.0,0.0,0.0,33.9
+1,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,adaptive,1.35,1,g8f6,19,30,0,1,1,1.912,2.844,0.1875,0.76562,0.79688,1063.0,34.2
+1,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,adaptive,1.35,0,d2d3,17,33,0,1,1,1.302,1.893,0.1875,0.76562,0.0,1063.0,34.2
+1,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,adaptive,1.35,1,a7a5,12,31,0,1,1,1.481,2.176,0.1875,0.76562,0.0,1063.0,34.2
+1,0.25,11.15625,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,adaptive,1.35,0,e1g1,17,19,8776370,0,1,702.935,703.568,0.23438,11.09375,10.375,1076.4,34.3
+1,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,performance,1.35,0,e2e4,18,35,0,1,0,6.62,248.062,0.21875,0.0,0.21875,0.0,34.0
+1,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,performance,1.35,0,e7e5,12,36,0,1,1,2.034,3.148,0.21875,0.90625,0.90625,1063.0,34.3
+1,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,performance,1.35,0,g1f3,20,34,0,1,1,1.671,2.656,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,performance,1.35,0,b8c6,20,33,0,1,1,1.46,2.138,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,performance,1.35,0,f1b5,18,33,0,1,1,1.392,1.939,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,performance,1.35,0,g8f6,21,32,0,1,1,1.556,2.132,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,performance,1.35,1,c2c3,18,33,0,1,1,1.456,2.14,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,performance,1.35,1,g8f6,19,30,0,1,1,1.511,2.362,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,performance,1.35,0,d2d3,17,33,0,1,1,1.366,2.008,0.21875,0.90625,0.0,1063.0,34.3
+1,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,performance,1.35,1,a7a5,12,31,0,1,1,1.41,1.989,0.21875,0.90625,0.0,1063.0,34.3
+1,0.25,11.875,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,performance,1.35,0,e1g1,22,20,8461590,0,1,702.664,703.308,0.21875,11.82812,10.92188,1076.7,34.7
+1,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,efficient,1.35,0,e2e4,18,35,0,1,0,5.722,228.67,0.21875,0.0,0.21875,0.0,33.7
+1,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,efficient,1.35,0,e7e5,12,36,0,1,0,1.744,2.417,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,efficient,1.35,0,g1f3,20,34,0,1,0,1.352,1.967,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,efficient,1.35,0,b8c6,20,33,0,1,0,1.505,2.042,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,efficient,1.35,0,f1b5,18,33,0,1,0,1.452,2.132,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,efficient,1.35,0,g8f6,21,32,0,1,0,1.365,1.934,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,efficient,1.35,1,c2c3,18,33,0,1,0,1.826,2.372,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,efficient,1.35,1,g8f6,19,30,0,1,0,1.474,2.313,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,efficient,1.35,0,d2d3,17,33,0,1,0,1.472,2.059,0.21875,0.0,0.0,0.0,33.7
+1,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,efficient,1.35,1,a7a5,12,31,0,1,0,1.496,2.2,0.21875,0.0,0.0,0.0,33.7
+1,0.28125,11.828125,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,efficient,1.35,0,e1g1,20,20,8951495,0,1,1349.857,1350.483,0.25,11.78125,11.8125,1076.2,34.8
+2,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,performance,1.35,0,e2e4,18,35,0,1,0,6.778,220.314,0.20312,0.0,0.20312,0.0,34.1
+2,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,performance,1.35,0,e7e5,12,36,0,1,1,1.64,2.268,0.20312,0.78125,0.78125,1063.0,34.4
+2,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,performance,1.35,0,g1f3,20,34,0,1,1,1.389,1.964,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,performance,1.35,0,b8c6,20,33,0,1,1,1.395,1.946,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,performance,1.35,0,f1b5,18,33,0,1,1,1.57,2.184,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,performance,1.35,0,g8f6,21,32,0,1,1,1.375,1.939,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,performance,1.35,1,c2c3,18,33,0,1,1,2.142,2.777,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,performance,1.35,1,g8f6,19,30,0,1,1,1.426,1.975,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,performance,1.35,0,d2d3,17,33,0,1,1,1.33,1.963,0.20312,0.78125,0.0,1063.0,34.4
+2,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,performance,1.35,1,a7a5,12,31,0,1,1,1.82,2.451,0.21875,0.78125,0.01562,1063.0,34.4
+2,0.28125,11.78125,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,performance,1.35,0,e1g1,18,19,8787658,0,1,702.007,702.597,0.25,11.71875,10.96875,1076.3,34.6
+2,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,efficient,1.35,0,e2e4,18,35,0,1,0,6.369,219.697,0.1875,0.0,0.1875,0.0,33.9
+2,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,efficient,1.35,0,e7e5,12,36,0,1,0,1.479,2.139,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,efficient,1.35,0,g1f3,20,34,0,1,0,1.388,1.942,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,efficient,1.35,0,b8c6,20,33,0,1,0,1.73,2.341,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,efficient,1.35,0,f1b5,18,33,0,1,0,1.414,1.947,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,efficient,1.35,0,g8f6,21,32,0,1,0,1.594,2.177,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,efficient,1.35,1,c2c3,18,33,0,1,0,1.388,2.047,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,efficient,1.35,1,g8f6,19,30,0,1,0,1.45,2.039,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,efficient,1.35,0,d2d3,17,33,0,1,0,1.459,2.148,0.1875,0.0,0.0,0.0,33.9
+2,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,efficient,1.35,1,a7a5,12,31,0,1,0,1.399,1.97,0.1875,0.0,0.0,0.0,33.9
+2,0.203125,12.0625,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,efficient,1.35,0,e1g1,16,19,8747153,0,1,1359.473,1360.314,0.1875,12.0,12.0,1076.9,35.1
+2,,,edge,light,0,2.2,rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1,,adaptive,1.35,0,e2e4,18,35,0,1,0,5.965,225.86,0.21875,0.0,0.21875,0.0,33.9
+2,,,edge,light,1,2.2,rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1,e2e4,adaptive,1.35,0,e7e5,12,36,0,1,0,1.928,2.527,0.21875,0.0,0.0,0.0,33.9
+2,,,edge,light,2,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2,e2e4 e7e5,adaptive,1.35,0,g1f3,20,34,0,1,0,1.723,2.285,0.21875,0.0,0.0,0.0,33.9
+2,,,edge,light,3,2.2,rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2,e2e4 e7e5 g1f3,adaptive,1.35,0,b8c6,20,33,0,1,0,1.451,2.057,0.21875,0.0,0.0,0.0,33.9
+2,,,edge,light,4,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3,e2e4 e7e5 g1f3 b8c6,adaptive,1.35,0,f1b5,18,33,0,1,0,1.542,2.125,0.21875,0.0,0.0,0.0,33.9
+2,,,edge,light,5,2.2,r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3,e2e4 e7e5 g1f3 b8c6 f1c4,adaptive,1.35,0,g8f6,21,32,0,1,0,1.385,2.249,0.21875,0.0,0.0,0.0,33.9
+2,,,edge,light,6,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5,adaptive,1.35,1,c2c3,18,33,0,1,0,1.551,2.234,0.21875,0.0,0.0,0.0,34.1
+2,,,edge,light,7,2.2,r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3,adaptive,1.35,1,g8f6,19,30,0,1,1,1.4,1.98,0.21875,1.0,1.0,1063.0,34.5
+2,,,edge,light,8,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6,adaptive,1.35,0,d2d3,17,33,0,1,1,1.775,2.642,0.23438,1.0,0.01562,1063.0,34.5
+2,,,edge,light,9,2.2,r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3,adaptive,1.35,1,a7a5,12,31,0,1,1,1.397,2.033,0.23438,1.0,0.0,1063.0,34.5
+2,0.265625,11.859375,edge,light,10,2.2,r1bqk2r/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R w KQkq - 0 6,e2e4 e7e5 g1f3 b8c6 f1c4 f8c5 c2c3 g8f6 d2d3 d7d6,adaptive,1.35,0,e1g1,17,20,8794375,0,1,702.582,703.237,0.25,11.8125,10.82812,1076.4,35.1

@@ -637,7 +637,7 @@ h2 span {
   gap: 13px;
   border-radius: 10px;
 }
-.line:first-child {
+.line.leading {
   background: var(--field);
 }
 .line:hover:enabled {
@@ -653,7 +653,7 @@ h2 span {
   font-weight: 650;
   padding: 6px 0;
 }
-.line:first-child .value {
+.line.leading .value {
   background: #176449;
   color: white;
 }
@@ -679,7 +679,7 @@ h2 span {
 .line svg {
   color: var(--muted);
 }
-.line:first-child svg {
+.line.leading svg {
   color: var(--green);
 }
 .line + .line {
@@ -1166,10 +1166,10 @@ h3 {
   font-size: 14px;
   color: var(--muted);
 }
-.line:first-child {
+.line.leading {
   background: var(--field);
 }
-.line:first-child .linebody strong {
+.line.leading .linebody strong {
   color: var(--green);
 }
 .inspect {
@@ -1655,10 +1655,10 @@ h2 {
 #rows .line {
   border-radius: 14px;
 }
-#rows .line:first-child {
+#rows .line.leading {
   background: var(--field);
 }
-#rows .line:first-child .value {
+#rows .line.leading .value {
   background: var(--selected);
 }
 #rows .inspect {
@@ -2040,13 +2040,13 @@ dialog::backdrop {
 dialog {
   box-shadow: 0 18px 65px #0004;
 }
-#rows .line:first-child {
+#rows .line.leading {
   background: var(--pale);
 }
 #rows .line:hover {
   background: var(--hover);
 }
-#rows .line:first-child .value {
+#rows .line.leading .value {
   color: var(--panel);
   background: var(--green);
 }
@@ -2192,7 +2192,131 @@ dialog {
     animation: markDestination 190ms ease-out;
   }
   @keyframes markDestination {
-    from { transform: scale(.74); opacity: .35; }
-    to { transform: scale(1); opacity: 1; }
+    from {
+      transform: scale(0.74);
+      opacity: 0.35;
+    }
+    to {
+      transform: scale(1);
+      opacity: 1;
+    }
   }
+}
+
+#promoted {
+  display: flex;
+  gap: 3px;
+}
+#sharing #promoted button {
+  background: var(--field);
+  padding: 3px;
+  width: 33px;
+  height: 33px;
+  border: 1px solid var(--stroke);
+  border-radius: 8px;
+}
+#sharing #promoted button:hover {
+  border-color: var(--green);
+}
+#promoted svg,
+#promoted img {
+  width: 100%;
+  height: 100%;
+}
+#sharing:has(#promoted:not([hidden])) #capture {
+  display: none;
+}
+#sharing:has(#promoted:not([hidden])) {
+  flex-wrap: wrap;
+}
+#sharing:has(#promoted:not([hidden])) #expandShare {
+  flex: 1 1 115px;
+}
+
+.promotion button {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 4px;
+  height: auto;
+  text-transform: capitalize;
+  font-size: 13px;
+  color: #1c2823;
+}
+.promotion button small {
+  min-height: 1.2em;
+  font-variant-numeric: tabular-nums;
+}
+.promotion button.recommended {
+  background: #a0e7bf;
+  color: #10271d;
+  outline: 2px solid var(--green);
+  outline-offset: 2px;
+}
+#promoteAdvice {
+  margin: 18px 0 10px;
+  color: var(--green);
+  font-size: 14px;
+}
+
+#sharing #hud {
+  font-weight: 600;
+  color: var(--muted);
+}
+#sharing #hud[aria-pressed='true'] {
+  background: var(--pale);
+  color: var(--green);
+}
+#sharing button:not(#expandShare) {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+@media (max-width: 810px) {
+  #sharing #capture {
+    display: none;
+  }
+  #sharing {
+    flex-wrap: wrap;
+  }
+}
+
+#bookHere > div {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  max-height: 116px;
+  overflow-y: auto;
+}
+#bookHere p {
+  margin: 6px 0 10px;
+}
+#bookHere button {
+  padding: 6px 10px;
+  font-weight: 600;
+  background: var(--field);
+}
+#bookHere button:enabled:hover {
+  background: var(--hover);
+  color: var(--green);
+}
+#bookHere:not([hidden]) ~ #matches {
+  max-height: min(42vh, max(100px, 100dvh - 480px));
+}
+.promotion button:enabled:hover {
+  background: #d8dfda;
+  color: #1c2823;
+}
+.promotion button.recommended:enabled:hover {
+  background: #b9f4cf;
+}
+.promotion button {
+  padding-bottom: 7px;
+}
+.promotion button small {
+  font-size: clamp(9px, 2.6vw, 11px);
+}
+#bookHere small {
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  opacity: 0.76;
 }

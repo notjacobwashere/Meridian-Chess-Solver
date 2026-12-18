@@ -1,6 +1,6 @@
 # Standalone installation and updates
 
-Meridian Chess Solver ships as one Windows executable. This v1.3 build with Logic v2.0 is local. Update checks still read the public Solver feed and skip older versions. The board, Stockfish engine, Meridian Logic, endgame data and runtime travel together. No GitHub credentials or separate engine download are required to install, use or update the application.
+Meridian Chess Solver ships as one Windows executable. This v1.4 build with Logic v2.2 is local. The earlier local Solver v1.4 with Logic v2.1 can be upgraded directly by running the new executable. For the same Solver version, a higher embedded Logic version distinguishes the newer bundle. Update checks still read the public Solver feed and skip older versions. The board, Stockfish engine, Meridian Logic, endgame data and runtime travel together. No GitHub credentials or separate engine download are required to install, use or update the application.
 
 ## Settings
 
@@ -33,7 +33,7 @@ The launcher keeps the latest embedded package available for offline repair. Aft
 
 The publisher keeps the Solver and Logic source folders together. The app uses only the complete Solver update feed. The build does not access a Logic repository or publish anything.
 
-1. Prepare the pinned dependencies in `..\Meridian-Logic` with its `build.ps1`. Run the Logic tests there. Keep the matching engine source, licenses and notices with the binaries.
+1. For a new build from source, install Visual Studio 2022 C++ build tools with MSVC 14.44 x64 and the Windows SDK. The publisher build recompiles the native check filter. A rebuild from an exported signed dependency uses the existing DLL. Prepare the pinned dependencies in `..\Meridian-Logic` with its `build.ps1`. Run the Logic tests there. Keep the matching engine source, licenses and notices with the binaries.
 2. Match `LOGIC_VERSION` to the reviewed Logic `VERSION`. Update Solver’s `VERSION`, assembly versions in `src\Host.cs` and `src\Standalone.cs` and the version in `src\app.manifest` for a new build.
 3. With the existing publisher key available, run these commands from Solver.
 

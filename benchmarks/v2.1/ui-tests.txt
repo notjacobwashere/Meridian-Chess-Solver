@@ -1,0 +1,24 @@
+PASS 108 generated boards across sizes, themes, positions and orientations.
+PASS Settings tabs, keyboard controls, update preferences, manual checks, progress, errors, cancellation, restart and restore prompts.
+PASS dark default, light and dark persistence, incomplete PNG rejection, local set import, reload and reset.
+PASS prediction rings and drag, click and undo animations.
+PASS verified mate, every legal defense, forced practice response and hidden analysis.
+PASS Maximum default-on switches, narrow layout, apply, cancel, persistence, one thread, mode isolation and reset.
+PASS HUD follows legal advice, suppresses filtered turns and clears on pause.
+PASS held and cancelled drags, f3 to f4 b6 correction, highlights, shifted board, automatic retry, auto side on flips and stale guard cancellation.
+PASS slider, persistent side filter, cancellation, local sharing, auto flip, resize, legal moves, captures, fast pair recovery, pause, mismatch, PGN import, replay seek and stop.
+PASS midgame recognition, extended rim, EP, castling, unknown turn, correction, rotation, selection, stale highlights, legal dots, release and study recovery.
+PASS Black capture by dragging and pawn move by clicking under White-only analysis.
+PASS Both colors out of turn, drag slide, undo and redo.
+PASS Exact prediction adoption, persistent verified continuations, fresh reanalysis, clear and opt-out.
+UI PASS: branding, saved results after unlimited mode, manual recomputation, invalid import recovery, practice spoilers, focus, opening library, notes, reload, searches, variation preview, keyboard navigation, drag, castling, promotion, en passant, branches, editor undo/redo, import/export, practice, stop and reflow.
+PASS promotion advice avoids stalemate and observes the side filter.
+PASS window promotion 0 a7a8 Q
+PASS window promotion 1 a7b8 N
+PASS window promotion 2 a2a1 r
+PASS window promotion 3 a2b1 b
+PASS window promotion 4 a7a8 R
+PASS window promotion 5 a7a8 Q
+PASS window promotion 6 a7a8 R
+PASS window promotion 7 a7a8 N
+PASS real Maximum checks, in-place opening moves, filtered turn and local endgame installer plan.

@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Meridian Chess Solver 1.4 · Logic 2.2 benchmark</title>
+<style>
+:root{color-scheme:dark;--paper:#151617;--panel:#202123;--text:#f1f2f3;--sub:#afb7be;--line:#373b3d;
+--track:#33383c;--prev:#96a5b4;--green:#92dab6;--down:#ffb899;--selected:#344f43}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--text);font:15px/1.54 "Segoe UI Variable Text","Segoe UI",sans-serif;
+font-variant-numeric:tabular-nums}
+main{max-width:970px;padding:27px clamp(16px,4vw,48px) 60px;margin:auto}
+header{display:flex;align-items:center;gap:11px;padding-bottom:20px;border-bottom:1px solid var(--line)}
+header svg{width:35px;height:35px;flex:none}
+header b{font-size:17px;font-weight:600} header span{color:var(--sub);margin-left:auto;text-align:right}
+h1,h2,h3,p{margin:0} h1{margin:30px 0 8px;font-size:clamp(28px,5vw,42px);line-height:1.12;letter-spacing:-.04em;font-weight:600}
+h2{font-weight:600;font-size:21px;letter-spacing:-.02em;line-height:1.32;margin-bottom:8px}
+h3{font-size:15px;font-weight:600;margin-bottom:4px}
+p{color:var(--sub);max-width:84ch} strong{font-weight:600;color:var(--text)}
+.small,small,footer{font-size:13px;color:var(--sub)}small{display:block;margin-top:2px}
+section,.panel{margin:23px 0 30px}section+section,footer{padding-top:23px;border-top:1px solid var(--line)}
+.panel{padding:clamp(16px,3vw,29px);background:var(--panel);border-radius:19px}
+a{color:var(--green);text-underline-offset:3px}a:hover{color:var(--text)}
+.numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:21px;margin:25px 0}
+.numbers span{display:block;font-weight:550;letter-spacing:-.03em;font-size:32px;line-height:1.2;margin-bottom:3px}
+.good{color:var(--green)}.bad{color:var(--down)}.numbers>div{color:var(--sub)}.numbers strong{display:block}
+fieldset{position:relative;border:0;padding:0;min-inline-size:0;margin:16px 0 0}
+fieldset input{position:absolute;opacity:0;width:1px;height:1px}
+fieldset label{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:8px 14px;cursor:pointer;
+border-radius:12px;background:var(--track);color:var(--sub);font-weight:500;margin:1px 3px 3px 0}
+fieldset input:checked+label{color:var(--green);background:var(--selected);font-weight:600}
+fieldset input:focus-visible+label{outline:2px solid var(--green);outline-offset:3px}
+#cpu:checked~.wait,#wait:checked~.cpu{display:none}
+.scale{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:18px 0 0;font-size:13px;color:var(--sub)}
+.scale span:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--prev);margin-right:6px}
+.scale span+span:before{background:var(--green)}
+.row{display:grid;align-items:center;grid-template-columns:minmax(152px,3fr) minmax(132px,6fr) minmax(72px,1fr);
+column-gap:23px;padding:14px 0;border-top:1px solid var(--line)}
+.chart .row:first-child{border-top:0}
+.delta{font-weight:600;text-align:right}
+.bar{display:grid;grid-template-columns:1fr 79px;align-items:center;gap:10px;line-height:1.65;font-size:14px}
+.bar span{text-align:right}
+.bar i{height:9px;background:var(--track);border-radius:4px;overflow:hidden}
+.bar em{display:block;height:100%;background:var(--prev);border-radius:4px}
+.bar+.bar em{background:var(--green)}
+details{margin:17px 0 0}summary{font-weight:500;color:var(--green);cursor:pointer}
+details p{margin-top:11px}
+table{width:100%;border-collapse:collapse;margin:15px 0 12px}
+th,td{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-size:13px;font-weight:500}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+th:last-child,td:last-child{padding-right:0}
+tbody th{font-size:15px;color:var(--text)}
+tfoot{font-weight:600}
+a,summary,label{touch-action:manipulation}
+nav{display:flex;gap:8px 18px;flex-wrap:wrap;margin:8px 0 16px}
+@media(max-width:620px){
+header{font-size:12px}header b{font-size:15px}
+.row{grid-template-columns:1fr auto;gap:6px 10px}
+.row>div:nth-child(2){grid-row:2;grid-column:1/-1}
+h2{font-size:19px}label,td,th,tbody th{font-size:13px}
+.numbers{grid-template-columns:1fr;gap:12px}.numbers span{font-size:26px}
+.numbers>div{display:grid;grid-template-columns:96px 1fr;gap:2px 10px;align-items:center}
+.numbers span{grid-row:span 2}small{margin-top:0}
+}
+@media(max-width:400px){td,th{padding:9px 3px}header svg{width:27px;height:27px}fieldset label{padding:8px 10px}}
+@media print{ :root{color-scheme:light;--paper:#fff;--panel:#f0f2f1;--text:#121414;--sub:#454846;--prev:#9da6ad;--green:#186143;
+--down:#983e23;--line:#c8cdd0;--track:#e6eaea}body{font-size:12px;print-color-adjust:exact}main{padding:0}h1{font-size:24px}
+h2,summary{break-after:avoid}.row,table{break-inside:avoid}fieldset label,fieldset input{display:none}
+#cpu:checked~.wait,#wait:checked~.cpu{display:block}}
+</style>
+</head><body><main>
+<header><svg viewBox="0 0 64 64" aria-hidden="true">
+<rect width="64" height="64" rx="16" fill="#155941"/>
+<path d="M14 47c1-7 6-11 14-15l4-6-14 7-5-5 9-13 9-2 4-6c13 6 20 20 14 40H14Z" fill="#fcf9ee"/>
+<path d="M32 15c10 8 8 16-2 22-4 3-6 5-7 10h7c3-8 16-10 14-21-1-5-6-10-12-11Z" fill="#155941"/>
+<path d="M14 53h35" stroke="#e6be6a" stroke-linecap="round" stroke-width="5"/>
+<circle cx="26" cy="20" r="2" fill="#155941"/></svg><b>Meridian Chess Solver</b><span>1.4 &nbsp; / &nbsp; Windows 11</span></header>
+<h1>Meridian Logic 2.2 vs 2.1</h1>
+<p>Two local builds with Stockfish 19. Tested on the Core i7-13700KF with 32 GB of RAM, 16 search threads and 512 MiB of hash for timed studies.</p>
+<div class="numbers">
+<div><span class="good">−77.9%</span><strong>Opening CPU time</strong><small>1,717.8 s to 379.4 s</small></div>
+<div><span class="good">−73.8%</span><strong>Opening wait time</strong><small>124.0 s to 32.4 s</small></div>
+<div><span>640/640</span><strong>Identical search reports</strong><small>Matched work, two modes</small></div>
+</div>
+<section class="panel">
+<h2>Five opening lines, two runs each</h2>
+<p>Smart book supplied 68 of 96 responses. Lower is better. The bars compare versions within each row.</p>
+<fieldset aria-label="Opening measurement">
+<input id="cpu" name="metric" type="radio" checked><label for="cpu">CPU time</label>
+<input id="wait" name="metric" type="radio"><label for="wait">Wait time</label>
+<div class="scale"><span>Logic 2.1</span><span>Logic 2.2</span></div>
+<div class="cpu chart"><div class="row"><div><strong>Italian Game</strong><small>20 of 22 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 210.08 s">210.08 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:11.2533%"></em></i><span aria-label="Logic 2.2, 23.64 s">23.64 s</span></div></div><div class="delta good">−88.7%</div></div><div class="row"><div><strong>Queen’s Gambit</strong><small>18 of 20 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 922.23 s">922.23 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:9.7775%"></em></i><span aria-label="Logic 2.2, 90.17 s">90.17 s</span></div></div><div class="delta good">−90.2%</div></div><div class="row"><div><strong>Sicilian</strong><small>22 of 22 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 237.19 s">237.19 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:1.0870%"></em></i><span aria-label="Logic 2.2, 2.58 s">2.58 s</span></div></div><div class="delta good">−98.9%</div></div><div class="row"><div><strong>Early queen sortie</strong><small>6 of 18 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 194.83 s">194.83 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:67.9044%"></em></i><span aria-label="Logic 2.2, 132.30 s">132.30 s</span></div></div><div class="delta good">−32.1%</div></div><div class="row"><div><strong>1.a4</strong><small>2 of 14 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 153.44 s">153.44 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:85.1629%"></em></i><span aria-label="Logic 2.2, 130.67 s">130.67 s</span></div></div><div class="delta good">−14.8%</div></div>
+<p class="small">Combined process time across cores through shutdown, including background work. CPU time is distinct from electrical power.</p></div>
+<div class="wait chart"><div class="row"><div><strong>Italian Game</strong><small>20 of 22 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 17.55 s">17.55 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:18.2527%"></em></i><span aria-label="Logic 2.2, 3.20 s">3.20 s</span></div></div><div class="delta good">−81.7%</div></div><div class="row"><div><strong>Queen’s Gambit</strong><small>18 of 20 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 62.11 s">62.11 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:12.4820%"></em></i><span aria-label="Logic 2.2, 7.75 s">7.75 s</span></div></div><div class="delta good">−87.5%</div></div><div class="row"><div><strong>Sicilian</strong><small>22 of 22 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 17.59 s">17.59 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:2.9510%"></em></i><span aria-label="Logic 2.2, 0.52 s">0.52 s</span></div></div><div class="delta good">−97.0%</div></div><div class="row"><div><strong>Early queen sortie</strong><small>6 of 18 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 14.87 s">14.87 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:70.0053%"></em></i><span aria-label="Logic 2.2, 10.41 s">10.41 s</span></div></div><div class="delta good">−30.0%</div></div><div class="row"><div><strong>1.a4</strong><small>2 of 14 prepared</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 11.84 s">11.84 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:89.0781%"></em></i><span aria-label="Logic 2.2, 10.55 s">10.55 s</span></div></div><div class="delta good">−10.9%</div></div>
+<p class="small">Seconds spent waiting for completed answers. The initial position includes starting the chess service. Rendering and installation are excluded.</p></div>
+</fieldset>
+<details><summary>How did the moves compare?</summary>
+<p>The book has 195 eligible positions. Over both trials, 44 of 136 prepared answers differed from 2.1.
+Each changed candidate received a fresh five-second search. Differences ranged from -8 to +11 centipawns, with a weighted mean of +1.48. Positive values favor 2.2.
+9 additional choices changed during live play after leaving the book. Their weighted mean was +3.11 centipawns.</p>
+<nav><a href="book-grades.csv">Opening choices</a><a href="other-grades.csv">After leaving the book</a></nav>
+</details>
+<details><summary>Which resource setting should I use?</summary>
+<p><strong>Adaptive</strong> is the default. It prepares Stockfish close to the last known line. In three paced Italian Game replays, the median first fresh Light response took 703 ms.
+<strong>Performance</strong> starts preparing on the first answer and took 703 ms.
+<strong>Efficient</strong> avoids preparation and took 1352 ms.
+An early deviation can exceed the one-second target during startup.</p>
+</details>
+</section>
+<section>
+<h2>Fresh search quality</h2>
+<p>Two passes through 84 positions with identical clocks and reversed order. Each problem is worth up to ten points. Higher is better.</p>
+<table><thead><tr><th>Mode</th><th>2.1</th><th>2.2</th><th>Change</th><th>Possible</th></tr></thead><tbody><tr><th scope="row">Light</th><td>1029</td><td>1077</td><td class="good">+48</td><td>1200</td></tr><tr><th scope="row">Balanced</th><td>315</td><td>308</td><td class="bad">−7</td><td>360</td></tr><tr><th scope="row">Maximum</th><td>100</td><td>100</td><td class="">0</td><td>120</td></tr></tbody><tfoot><tr><th scope="row">Total</th><td>1444</td><td>1485</td><td>+41</td><td>1680</td></tr></tfoot></table>
+<p>Light accounts for 60 of the 84 positions per pass. Parallel timed searches can vary on the same position. The test does not establish an Elo improvement.</p>
+<details><summary>How were accuracy and reliability checked?</summary>
+<p>Identical fixed work on 320 positions in three-line and Focus modes produced the same moves, rankings, scores and principal variations.
+Both versions solved 210/210 repeated tactical cases, 24/24 unique endings and 16/16 promotions.</p>
+<p>Longer reference searches on all differing timed recommendations and a control sample gave a total loss of 846 centipawns in 2.1 and 53 in 2.2 across 21 checks. Lower is better.
+This comparison uses Stockfish at a larger budget, so it is an estimate.</p>
+<nav><a href="service.csv">First pass</a><a href="service-repeat.csv">Second pass</a><a href="judged.csv">Reference 1</a><a href="judged-repeat.csv">Reference 2</a></nav>
+</details>
+</section>
+<section>
+<h2>HUD, tracking and background work</h2>
+<p>The arrow stays on the confirmed move during a drag. On release, a status card stays visible until a new frame confirms the move.</p>
+<div class="scale"><span>Logic 2.1</span><span>Logic 2.2</span></div><div class="chart"><div class="row"><div><strong>Drag held</strong><small>Renderer CPU per second</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 20.64 ms">20.64 ms</span></div><div class="bar"><i aria-hidden="true"><em style="width:47.9405%"></em></i><span aria-label="Logic 2.2, 9.89 ms">9.89 ms</span></div></div><div class="delta good">−52.1%</div></div><div class="row"><div><strong>Board unchanged</strong><small>Renderer CPU per second</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 18.81 ms">18.81 ms</span></div><div class="bar"><i aria-hidden="true"><em style="width:86.9371%"></em></i><span aria-label="Logic 2.2, 16.35 ms">16.35 ms</span></div></div><div class="delta good">−13.1%</div></div><div class="row"><div><strong>HUD update</strong><small>Draw time per score change¹</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 2.24 ms">2.24 ms</span></div><div class="bar"><i aria-hidden="true"><em style="width:13.8134%"></em></i><span aria-label="Logic 2.2, 0.31 ms">0.31 ms</span></div></div><div class="delta good">−86.2%</div></div><div class="row"><div><strong>Unused prediction</strong><small>CPU after 10 answers</small></div><div><div class="bar"><i aria-hidden="true"><em style="width:100.0000%"></em></i><span aria-label="Logic 2.1, 148.41 s">148.41 s</span></div><div class="bar"><i aria-hidden="true"><em style="width:0.0000%"></em></i><span aria-label="Logic 2.2, 0.00 s">0.00 s</span></div></div><div class="delta good">−100.0%</div></div></div>
+<p class="small">¹ Median drawing time with a new move every eighth update. No compositor costs. Video tests use a generated local board. The prediction example uses unrelated next positions. An accurate forecast can save time if the user follows it.</p>
+<details><summary>Open individual measurements</summary>
+<nav><a href="tracking.csv">Video tracking</a><a href="hud.csv">HUD drawing</a><a href="vision.json">Image recognition</a><a href="prediction.csv">Predictions</a></nav></details>
+</section>
+<footer><nav><a href="report.md">Complete report</a><a href="reproduce.md">Reproduction steps</a><a href="summary.json">Audited summary</a><a href="lifetime.csv">Opening replay</a></nav>
+Stockfish 19 NNUE · Meridian Logic 2.2 · Windows x64</footer>
+</main></body></html>

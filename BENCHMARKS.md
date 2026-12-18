@@ -1,5 +1,19 @@
 # Meridian Chess Solver measurements
 
+## Meridian Logic 2.2 in Solver 1.4
+
+[View results offline](benchmarks/v2.2/results.html) · [Comparison with v2.1](benchmarks/v2.2/report.md) · [Reproduce the trials](benchmarks/v2.2/reproduce.md) · [Raw measurements and summaries](benchmarks/v2.2/summary.json)
+
+On a 96-request replay of five openings, the combined Logic and engine CPU time fell 77.9% and total waiting fell 73.8%. Smart book answered 68 requests. Exact savings depend on the lines studied. The report separates prepared opening responses, engine initialization, fresh search quality and overlay rendering. The fixed-work replay covers 320 positions in both Focus and three-line mode. Scores, candidate rankings and continuations matched on all 640 pairs. Opening and screen results apply to the tested workloads.
+
+## Meridian Logic 2.1 in Solver 1.4
+
+[Paired comparison with v2.0](benchmarks/v2.1/report.md) · [Reproduction](benchmarks/v2.1/reproduce.md) · [Machine-readable results](benchmarks/v2.1/summary.json)
+
+Both versions produced identical rankings, scores and continuations in 640 fixed-work comparisons. All 210 timed tactical decisions and all 24 unique endgame decisions were correct on each version. Median mate-in-three response time across the three clocks went from 7.38 to 5.46 ms. The four-piece adviser returned the intended promotion in all 16 constructed tests. The first exact reply and the final comparison are timed separately.
+
+The ordinary three-line engine still spends its configured time. See the timed trials for variability, tradeoffs and cases in which the old version did better.
+
 ## Meridian Logic 2.0 in Solver 1.3
 
 [Comparison with Logic 1.1.1](benchmarks/v2.0/report.md) · [Trial plan](benchmarks/v2.0/plan.md) · [Reproduction](benchmarks/v2.0/reproduce.md) · [Results in JSON](benchmarks/v2.0/summary.json)

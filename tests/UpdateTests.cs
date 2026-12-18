@@ -40,7 +40,10 @@ namespace Meridian {
                     "Microsoft.Web.WebView2.WinForms.dll","ui/index.html","ui/app.js","ui/art.js","ui/share.js","ui/vision.js","ui/capture-position.js","ui/capture.css","ui/settings.js","ui/style.css","ui/settings.css",
                     "logic/runtime/python.exe","logic/runtime/python313.dll","logic/runtime/python313.zip","logic/runtime/openings.json",
                     "logic/runtime/chess/__init__.py","logic/src/main.py","logic/src/study.py","logic/src/search.py","logic/src/sync.py","logic/src/certify.py","logic/src/reporting.py","logic/src/forced.py","logic/src/memory.py","logic/runtime/_sqlite3.pyd","logic/runtime/sqlite3.dll",
+                    "logic/src/insights.py","logic/src/mate_filter.py","logic/src/expansion.py","logic/runtime/meridian_checks.dll","logic/runtime/continuations.json","logic/tools/tables.py","logic/tools/tables.sha256","logic/tools/six.sha256",
                     "logic/engine/stockfish-windows-x86-64-universal.exe","logic/tables/KRvK.rtbw","logic/tables/KRvK.rtbz"};
+                if(Release.Number(logic)>=Release.Number("v2.2"))
+                    foreach (string f in new[]{"ui/companion.js","ui/companion.css","logic/src/openbook.py","logic/src/coach.py","logic/src/usage.py","logic/src/openings-verified.json","logic/src/openings.sha256"}) FileIn(z,f,"Test data only");
                 foreach (string f in files) {
                     if(Release.Number(tag)<Release.Number("v1.1") &&
                        (f=="ui/vision.js" || f=="ui/capture-position.js" || f=="ui/capture.css")) continue;
@@ -48,6 +51,8 @@ namespace Meridian {
                        (f=="logic/src/certify.py" || f=="logic/src/reporting.py")) continue;
                     if(Release.Number(logic)<Release.Number("v2.0") &&
                        (f=="logic/src/forced.py" || f=="logic/src/memory.py" || f.Contains("sqlite3"))) continue;
+                    if(Release.Number(logic)<Release.Number("v2.1") &&
+                       Array.IndexOf(new[]{"logic/src/insights.py","logic/src/mate_filter.py","logic/src/expansion.py","logic/runtime/meridian_checks.dll","logic/runtime/continuations.json","logic/tools/tables.py","logic/tools/tables.sha256","logic/tools/six.sha256"}, f)>=0) continue;
                     FileIn(z,f,"Test data only " + product + " " + tag);
                 }
             }
@@ -94,18 +99,44 @@ namespace Meridian {
             return site.Install(release.tag,d=>feed.Download(release,d,n=>{},token),(s,n)=>{},token,
                 repair,probe??(p=>{}),Fixture);
         }
+        static Slot Local(Installation site,string logic) {
+            var package=feed.Latest(Release.Solver,CancellationToken.None);
+            return site.Install(package.tag,d=>feed.Download(package,d,n=>{},default(CancellationToken)),
+                (s,n)=>{},default(CancellationToken),false,p=>{},Fixture,logic);
+        }
         static void Transactions() {
             var site = new Installation(Path.Combine(work,"test install"));
+            var local=new Installation(Path.Combine(work,"same version"));
+            var initial=feed.Latest(Release.Solver,CancellationToken.None);
+            Make(Release.Solver,"v1.4","v2.1");
+            var old=Local(local,"v2.1");
+            Reject(()=>Local(local,"v2.2"),"reject mismatch between signed and extracted Logic");
+            Check(local.Active().Same(old),"preserve working app when engine differs");
+            Make(Release.Solver,"v1.4","v2.2");
+            var newerEngine=Local(local,"v2.2");
+            Check(newerEngine.logic=="v2.2" && newerEngine.tag=="v1.4" && !old.Same(newerEngine),
+                "same application new embedded engine");
+            Check(Local(local,"v2.2").Same(newerEngine) && Local(local,"v2.1").Same(newerEngine),
+                "same app skips duplicate or older engine");
+            foreach(string file in new[]{"ui/companion.js","ui/companion.css","logic/src/openbook.py","logic/src/coach.py","logic/src/usage.py","logic/src/openings-verified.json","logic/src/openings.sha256"}) {
+                var path=Path.Combine(local.Files(newerEngine),file);
+                File.Move(path,path+".hold");
+                try{Check(!local.Ready(newerEngine) && local.Ready(old),"repair checks "+file);}
+                finally{File.Move(path+".hold",path);}
+            }
+            Check(local.Restore(p=>{}).Same(old),"rollback with matching application tag");
+            Make(Release.Solver,initial.tag);
+
             var fresh = Apply(site);
             Check(site.Ready(fresh) && site.Active().Same(fresh) && File.Exists(site.Launcher),"automatic first install");
             Check(Apply(site).Same(fresh),"current version avoids reinstallation");
-            var newer = Make(Release.Solver,"v1.3","v2.0");
+            var newer = Make(Release.Solver,"v1.4","v2.1");
             var broken=File.ReadAllBytes(Path.Combine(packages,newer.asset));
             broken[7] ^= 1;
             File.WriteAllBytes(Path.Combine(packages,newer.asset), broken);
             Reject(()=>Apply(site), "modified download rejected");
             Check(site.Active().Same(fresh) && site.Ready(fresh),"bad download preserves active version");
-            Make(Release.Solver,"v1.3","v2.0");
+            Make(Release.Solver,"v1.4","v2.1");
             Reject(()=>Apply(site,false,p=>{throw new InvalidDataException("startup failure");}),"failed startup probe");
             Check(site.Active().Same(fresh),"startup failure leaves current release intact");
             using(var cancel = new CancellationTokenSource()) {
@@ -114,26 +145,26 @@ namespace Meridian {
                 Check(caught && site.Active().Same(fresh),"cancel before activation");
             }
             var next = Apply(site);
-            Check(next.tag=="v1.3" && next.logic=="v2.0","app and embedded Logic advance together with independent versions");
+            Check(next.tag=="v1.4" && next.logic=="v2.1","app and embedded Logic advance together with independent versions");
             Check(site.Active(true).Same(fresh) && site.Ready(fresh), "previous release retained");
-            foreach (var relative in new[]{"ui/vision.js","ui/capture-position.js","ui/capture.css","logic/src/certify.py","logic/src/reporting.py","logic/src/forced.py","logic/src/memory.py","logic/runtime/_sqlite3.pyd","logic/runtime/sqlite3.dll"}) {
+            foreach (var relative in new[]{"ui/vision.js","ui/capture-position.js","ui/capture.css","logic/src/certify.py","logic/src/reporting.py","logic/src/forced.py","logic/src/memory.py","logic/runtime/_sqlite3.pyd","logic/runtime/sqlite3.dll","logic/src/insights.py","logic/src/mate_filter.py","logic/src/expansion.py","logic/runtime/meridian_checks.dll","logic/runtime/continuations.json","logic/tools/tables.py","logic/tools/tables.sha256","logic/tools/six.sha256"}) {
                 var path=Path.Combine(site.Files(next),relative);
                 File.Move(path,path+".missing");
                 try { Check(!site.Ready(next) && site.Ready(fresh),"repair detects missing "+relative+" and accepts the old layout"); }
                 finally { File.Move(path+".missing",path); }
             }
-            Make(Release.Solver,"v1.4","v2.0");
+            Make(Release.Solver,"v1.5","v2.1");
             var ui = Apply(site);
-            Check(ui.tag=="v1.4" && ui.logic==next.logic, "app update may carry unchanged Logic");
+            Check(ui.tag=="v1.5" && ui.logic==next.logic, "app update may carry unchanged Logic");
             Check(site.Restore(p=>{}).Same(next) && site.Active().Same(next), "rollback includes the engine");
             Make(Release.Solver,"v1.0");
             Check(Apply(site).Same(next), "no automatic downgrade");
             Reject(()=>Apply(site,true),"no repair downgrade");
-            Make(Release.Solver,"v1.3","v2.0");
+            Make(Release.Solver,"v1.4","v2.1");
             File.Delete(Path.Combine(site.Files(next),"logic","src","main.py"));
             Check(!site.Ready(next), "missing built-in engine detected");
             var fixedSlot=Apply(site);
-            Check(site.Ready(fixedSlot) && fixedSlot.logic=="v2.0" && fixedSlot.id!=next.id, "repair missing files");
+            Check(site.Ready(fixedSlot) && fixedSlot.logic=="v2.1" && fixedSlot.id!=next.id, "repair missing files");
             var again=Apply(site,true);
             Check(!again.Same(fixedSlot) && site.Ready(again),"explicit repair");
             using (new FileStream(Path.Combine(site.root,"install.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None)) {

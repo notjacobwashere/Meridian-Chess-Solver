@@ -1,0 +1,594 @@
+{
+  "combined": {
+    "balanced": {
+      "2.0": {
+        "correct": 33,
+        "depth": 20.0,
+        "first_ms": 31.53,
+        "n": 36,
+        "nps": 14532284.5,
+        "points": 340,
+        "stable_ms": 37.635,
+        "wall_ms": 3002.75
+      },
+      "2.1": {
+        "correct": 35,
+        "depth": 20.0,
+        "first_ms": 31.06,
+        "n": 36,
+        "nps": 14291564.0,
+        "points": 350,
+        "stable_ms": 40.295,
+        "wall_ms": 3002.42
+      }
+    },
+    "light": {
+      "2.0": {
+        "correct": 100,
+        "depth": 17.0,
+        "first_ms": 30.655,
+        "n": 120,
+        "nps": 14563273.5,
+        "points": 1085,
+        "stable_ms": 35.735,
+        "wall_ms": 702.665
+      },
+      "2.1": {
+        "correct": 103,
+        "depth": 16.5,
+        "first_ms": 31.76,
+        "n": 120,
+        "nps": 14405056.0,
+        "points": 1097,
+        "stable_ms": 37.695,
+        "wall_ms": 702.49
+      }
+    },
+    "maximum": {
+      "2.0": {
+        "correct": 12,
+        "depth": 25.5,
+        "first_ms": 32.785,
+        "n": 12,
+        "nps": 13109625.5,
+        "points": 120,
+        "stable_ms": 32.785,
+        "wall_ms": 10002.025
+      },
+      "2.1": {
+        "correct": 12,
+        "depth": 25.0,
+        "first_ms": 32.175,
+        "n": 12,
+        "nps": 13014676.5,
+        "points": 120,
+        "stable_ms": 33.085,
+        "wall_ms": 10002.205
+      }
+    },
+    "unlimited": {
+      "2.0": {
+        "correct": 4,
+        "depth": 23.0,
+        "first_ms": 29.145,
+        "n": 4,
+        "nps": 13765783.5,
+        "points": 40,
+        "stable_ms": 29.23,
+        "wall_ms": 5008.71
+      },
+      "2.1": {
+        "correct": 4,
+        "depth": 23.0,
+        "first_ms": 28.24,
+        "n": 4,
+        "nps": 13623335.0,
+        "points": 40,
+        "stable_ms": 28.24,
+        "wall_ms": 5005.39
+      }
+    }
+  },
+  "endgames": {
+    "new": {
+      "correct": 24,
+      "median_ms": 3.61,
+      "n": 24
+    },
+    "old": {
+      "correct": 24,
+      "median_ms": 3.5,
+      "n": 24
+    }
+  },
+  "first": {
+    "audit": {
+      "changed": 5,
+      "n": 8,
+      "new_favored": 3,
+      "new_loss": 43,
+      "old_favored": 2,
+      "old_loss": 540
+    },
+    "performance": {
+      "2.0": {
+        "arasan": {
+          "correct": 39,
+          "n": 42,
+          "points": 390
+        },
+        "sts": {
+          "correct": 33,
+          "n": 42,
+          "points": 379
+        }
+      },
+      "2.1": {
+        "arasan": {
+          "correct": 40,
+          "n": 42,
+          "points": 400
+        },
+        "sts": {
+          "correct": 35,
+          "n": 42,
+          "points": 389
+        }
+      }
+    },
+    "timed": {
+      "balanced": {
+        "2.0": {
+          "controller_cpu_ms": 23.4375,
+          "correct": 16,
+          "depth": 20.0,
+          "first_ms": 31.52,
+          "n": 18,
+          "nps": 13893398.5,
+          "points": 165,
+          "stable_ms": 37.05,
+          "wall_ms": 3002.5
+        },
+        "2.1": {
+          "controller_cpu_ms": 15.625,
+          "correct": 18,
+          "depth": 20.0,
+          "first_ms": 33.57,
+          "n": 18,
+          "nps": 13451037.0,
+          "points": 180,
+          "stable_ms": 40.295,
+          "wall_ms": 3002.41
+        }
+      },
+      "light": {
+        "2.0": {
+          "controller_cpu_ms": 15.625,
+          "correct": 50,
+          "depth": 16.0,
+          "first_ms": 30.395,
+          "n": 60,
+          "nps": 14114056.5,
+          "points": 544,
+          "stable_ms": 33.715,
+          "wall_ms": 702.78
+        },
+        "2.1": {
+          "controller_cpu_ms": 15.625,
+          "correct": 51,
+          "depth": 16.0,
+          "first_ms": 31.945,
+          "n": 60,
+          "nps": 13401856.5,
+          "points": 549,
+          "stable_ms": 37.72,
+          "wall_ms": 702.465
+        }
+      },
+      "maximum": {
+        "2.0": {
+          "controller_cpu_ms": 62.5,
+          "correct": 6,
+          "depth": 25.5,
+          "first_ms": 35.81,
+          "n": 6,
+          "nps": 12497857.0,
+          "points": 60,
+          "stable_ms": 73.585,
+          "wall_ms": 10003.22
+        },
+        "2.1": {
+          "controller_cpu_ms": 46.875,
+          "correct": 6,
+          "depth": 25.0,
+          "first_ms": 32.175,
+          "n": 6,
+          "nps": 12237857.5,
+          "points": 60,
+          "stable_ms": 32.175,
+          "wall_ms": 10001.72
+        }
+      },
+      "unlimited": {
+        "2.0": {
+          "controller_cpu_ms": 7.8125,
+          "correct": 2,
+          "depth": 23.5,
+          "first_ms": 29.145,
+          "n": 2,
+          "nps": 13349711.5,
+          "points": 20,
+          "stable_ms": 84.59,
+          "stop_ms": 1.4655,
+          "wall_ms": 5001.75
+        },
+        "2.1": {
+          "controller_cpu_ms": 62.5,
+          "correct": 2,
+          "depth": 22.5,
+          "first_ms": 28.24,
+          "n": 2,
+          "nps": 12784940.5,
+          "points": 20,
+          "stable_ms": 28.24,
+          "stop_ms": 1.2705,
+          "wall_ms": 5009.505
+        }
+      }
+    }
+  },
+  "fixed": {
+    "fixed": {
+      "correct": 219,
+      "identical": 320,
+      "sha256": "9ca53f255ee63e58669f3db7b1f597690463147f118aaba588e8b7ed69f23cc7"
+    },
+    "focus": {
+      "correct": 218,
+      "identical": 320,
+      "sha256": "098c8dc96e92146593e2f9baa643a091de2d03f765710af9fd428226e4bdd335"
+    }
+  },
+  "native": {
+    "checks": 44128,
+    "eligible": 5709,
+    "legal": 842175,
+    "mate2": {
+      "n": 132,
+      "native_ms": 0.2881,
+      "python_ms": 0.3176
+    },
+    "mate3": {
+      "n": 209,
+      "native_ms": 1.4711,
+      "python_ms": 2.9539
+    },
+    "mates": 501,
+    "positions": 28175
+  },
+  "policies": {
+    "adaptive": {
+      "correct": 36,
+      "mean_ms": 686.48,
+      "n": 44,
+      "points": 370,
+      "tactics": 19
+    },
+    "challenge": {
+      "correct": 37,
+      "mean_ms": 701.28,
+      "n": 44,
+      "points": 380,
+      "tactics": 20
+    },
+    "default": {
+      "correct": 37,
+      "mean_ms": 701.63,
+      "n": 44,
+      "points": 376,
+      "tactics": 19
+    },
+    "shortlist": {
+      "correct": 36,
+      "mean_ms": 701.42,
+      "n": 44,
+      "points": 366,
+      "tactics": 18
+    }
+  },
+  "promotions": {
+    "median_final_ms": 701.349,
+    "median_first_ms": 0.402,
+    "n": 16
+  },
+  "repeat": {
+    "audit": {
+      "changed": 6,
+      "n": 8,
+      "new_favored": 0,
+      "new_loss": 1025,
+      "old_favored": 5,
+      "old_loss": 0
+    },
+    "performance": {
+      "2.0": {
+        "arasan": {
+          "correct": 40,
+          "n": 42,
+          "points": 400
+        },
+        "sts": {
+          "correct": 33,
+          "n": 42,
+          "points": 376
+        }
+      },
+      "2.1": {
+        "arasan": {
+          "correct": 39,
+          "n": 42,
+          "points": 390
+        },
+        "sts": {
+          "correct": 36,
+          "n": 42,
+          "points": 388
+        }
+      }
+    },
+    "timed": {
+      "balanced": {
+        "2.0": {
+          "controller_cpu_ms": 15.625,
+          "correct": 17,
+          "depth": 20.0,
+          "first_ms": 31.73,
+          "n": 18,
+          "nps": 15085256.0,
+          "points": 175,
+          "stable_ms": 88.99,
+          "wall_ms": 3003.075
+        },
+        "2.1": {
+          "controller_cpu_ms": 15.625,
+          "correct": 17,
+          "depth": 20.0,
+          "first_ms": 30.32,
+          "n": 18,
+          "nps": 15043929.0,
+          "points": 170,
+          "stable_ms": 70.875,
+          "wall_ms": 3002.42
+        }
+      },
+      "light": {
+        "2.0": {
+          "controller_cpu_ms": 15.625,
+          "correct": 50,
+          "depth": 17.0,
+          "first_ms": 31.355,
+          "n": 60,
+          "nps": 15096493.5,
+          "points": 541,
+          "stable_ms": 38.65,
+          "wall_ms": 702.535
+        },
+        "2.1": {
+          "controller_cpu_ms": 15.625,
+          "correct": 52,
+          "depth": 17.0,
+          "first_ms": 31.76,
+          "n": 60,
+          "nps": 15182832.0,
+          "points": 548,
+          "stable_ms": 37.695,
+          "wall_ms": 702.835
+        }
+      },
+      "maximum": {
+        "2.0": {
+          "controller_cpu_ms": 31.25,
+          "correct": 6,
+          "depth": 24.5,
+          "first_ms": 30.655,
+          "n": 6,
+          "nps": 13586104.0,
+          "points": 60,
+          "stable_ms": 30.655,
+          "wall_ms": 10002.015
+        },
+        "2.1": {
+          "controller_cpu_ms": 31.25,
+          "correct": 6,
+          "depth": 25.0,
+          "first_ms": 31.555,
+          "n": 6,
+          "nps": 13931949.0,
+          "points": 60,
+          "stable_ms": 34.48,
+          "wall_ms": 10002.905
+        }
+      },
+      "unlimited": {
+        "2.0": {
+          "controller_cpu_ms": 7.8125,
+          "correct": 2,
+          "depth": 23.0,
+          "first_ms": 28.425,
+          "n": 2,
+          "nps": 14309073.0,
+          "points": 20,
+          "stable_ms": 28.425,
+          "stop_ms": 1.553,
+          "wall_ms": 5015.67
+        },
+        "2.1": {
+          "controller_cpu_ms": 15.625,
+          "correct": 2,
+          "depth": 24.0,
+          "first_ms": 28.77,
+          "n": 2,
+          "nps": 14487164.5,
+          "points": 20,
+          "stable_ms": 28.77,
+          "stop_ms": 1.1865,
+          "wall_ms": 5003.3
+        }
+      }
+    }
+  },
+  "reuse": {
+    "2.0": {
+      "hits": 0,
+      "median_ms": 705.02,
+      "n": 12
+    },
+    "2.1": {
+      "hits": 12,
+      "median_ms": 4.575,
+      "n": 12
+    }
+  },
+  "tactics": {
+    "defense": {
+      "2.0": {
+        "correct": 81,
+        "median_ms": 0.35,
+        "n": 81,
+        "proofs": 0
+      },
+      "2.1": {
+        "correct": 81,
+        "median_ms": 0.27,
+        "n": 81,
+        "proofs": 0
+      }
+    },
+    "mate1": {
+      "2.0": {
+        "correct": 36,
+        "median_ms": 1.825,
+        "n": 36,
+        "proofs": 36
+      },
+      "2.1": {
+        "correct": 36,
+        "median_ms": 0.315,
+        "n": 36,
+        "proofs": 36
+      }
+    },
+    "mate2": {
+      "2.0": {
+        "correct": 36,
+        "median_ms": 2.715,
+        "n": 36,
+        "proofs": 36
+      },
+      "2.1": {
+        "correct": 36,
+        "median_ms": 2.94,
+        "n": 36,
+        "proofs": 36
+      }
+    },
+    "mate3": {
+      "2.0": {
+        "correct": 57,
+        "median_ms": 7.38,
+        "n": 57,
+        "proofs": 57
+      },
+      "2.1": {
+        "correct": 57,
+        "median_ms": 5.46,
+        "n": 57,
+        "proofs": 57
+      }
+    }
+  },
+  "tactics_all": {
+    "2.0": {
+      "correct": 210,
+      "median_ms": 1.91,
+      "n": 210
+    },
+    "2.1": {
+      "correct": 210,
+      "median_ms": 0.34,
+      "n": 210
+    }
+  },
+  "variance": {
+    "10": {
+      "2.0": {
+        "hits": 7,
+        "median_ms": 3001.615,
+        "median_nps": 13845494.0,
+        "moves": {
+          "g2g4": 7,
+          "g6e4": 1
+        },
+        "n": 8
+      },
+      "2.1": {
+        "hits": 8,
+        "median_ms": 3001.88,
+        "median_nps": 14134089.5,
+        "moves": {
+          "g2g4": 8
+        },
+        "n": 8
+      }
+    },
+    "117": {
+      "2.0": {
+        "hits": 8,
+        "median_ms": 3001.47,
+        "median_nps": 15747591.0,
+        "moves": {
+          "b7d5": 8
+        },
+        "n": 8
+      },
+      "2.1": {
+        "hits": 7,
+        "median_ms": 3001.385,
+        "median_nps": 15776142.0,
+        "moves": {
+          "b7d5": 7,
+          "c7a5": 1
+        },
+        "n": 8
+      }
+    }
+  },
+  "vision": {
+    "changed": [
+      175.93,
+      156.48
+    ],
+    "stable": [
+      79.17,
+      64.58
+    ],
+    "tracking": [
+      83.33,
+      69.05
+    ]
+  },
+  "vision-pilot": {
+    "changed": [
+      172.22,
+      194.44
+    ],
+    "stable": [
+      75,
+      53.47
+    ],
+    "tracking": [
+      83.33,
+      58.73
+    ]
+  }
+}

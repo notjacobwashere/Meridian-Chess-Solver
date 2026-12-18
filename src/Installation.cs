@@ -84,6 +84,12 @@ namespace Meridian {
                 !new[]{"logic/src/certify.py","logic/src/reporting.py"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             if (Release.Number(slot.logic) >= Release.Number("v2.0") &&
                 !new[]{"logic/src/forced.py","logic/src/memory.py","logic/runtime/_sqlite3.pyd","logic/runtime/sqlite3.dll"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
+            if (Release.Number(slot.logic) >= Release.Number("v2.1") &&
+                !new[]{"logic/src/insights.py","logic/src/mate_filter.py","logic/runtime/meridian_checks.dll",
+                    "logic/runtime/continuations.json","logic/src/expansion.py","logic/tools/tables.py",
+                    "logic/tools/tables.sha256","logic/tools/six.sha256"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
+            if (Release.Number(slot.logic) >= Release.Number("v2.2") &&
+                !new[]{"ui/companion.js","ui/companion.css","logic/src/openbook.py","logic/src/coach.py","logic/src/usage.py","logic/src/openings-verified.json","logic/src/openings.sha256"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             return File.ReadAllText(Path.Combine(dir, "PRODUCT")).Trim() == Release.Solver
                 && File.ReadAllText(Path.Combine(dir, "logic/PRODUCT")).Trim() == Release.Logic
                 && "v" + File.ReadAllText(Path.Combine(dir, "VERSION")).Trim() == slot.tag
@@ -112,8 +118,11 @@ namespace Meridian {
                 EraseGenerated(Folder(slot));
             } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
-        internal static bool Newer(string tag,Slot active) {
-            return active == null || Release.Number(tag) > Release.Number(active.tag);
+        internal static bool Newer(string tag,Slot active,string bundledLogic=null) {
+            if (active==null) return true;
+            int comparison=Release.Number(tag).CompareTo(Release.Number(active.tag));
+            return comparison>0 || (comparison==0 && bundledLogic!=null &&
+                Release.Number(bundledLogic)>Release.Number(active.logic));
         }
         void ReplaceLauncher(string source) {
             if (String.Equals(Path.GetFullPath(source), Launcher, StringComparison.OrdinalIgnoreCase)) return;
@@ -141,7 +150,7 @@ namespace Meridian {
         // Offline setup and local repair use the same extraction and probe path.
         internal Slot Install(string tag, Func<string,string> acquire, Action<string,int> progress,
                               CancellationToken token, bool repair=false, Action<Slot> probe=null,
-                              Action<string,string,CancellationToken> extract=null) {
+                              Action<string,string,CancellationToken> extract=null,string bundledLogic=null) {
             using (Lock()) {
                 var now = Active();
                 var older = Active(true);
@@ -149,7 +158,12 @@ namespace Meridian {
                 if (now != null) {
                     int comparison = Release.Number(tag).CompareTo(Release.Number(now.tag));
                     if (comparison < 0 && (repair || !Ready(now))) throw new InvalidDataException("This copy is older than the installed app.");
-                    if (!repair && comparison <= 0 && Ready(now)) return now;
+                    // Local standalone installers can include a newer signed
+                    // engine under the same app tag. Network installs still
+                    // require a higher application version.
+                    if (!repair && !Newer(tag,now,bundledLogic) && Ready(now)) return now;
+                    if (comparison==0 && bundledLogic!=null && Release.Number(bundledLogic)<Release.Number(now.logic))
+                        throw new InvalidDataException("The bundled engine is older than this installation.");
                 }
                 var next = new Slot { id = "M-" + Guid.NewGuid().ToString("N"), tag = tag };
                 string slot = Folder(next);
@@ -162,6 +176,8 @@ namespace Meridian {
                     progress("Unpacking Meridian", -1);
                     (extract ?? Expand)(binary, slot, token);
                     next.logic = "v" + File.ReadAllText(Path.Combine(Files(next),"logic/VERSION")).Trim();
+                    if (bundledLogic!=null && bundledLogic!=next.logic)
+                        throw new InvalidDataException("Unexpected bundled engine version.");
                     if (!Ready(next)) throw new InvalidDataException("The application or bundled engine is incomplete.");
                     progress("Testing the board and engine", -1);
                     (probe ?? Probe)(next);

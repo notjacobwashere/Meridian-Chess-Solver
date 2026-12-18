@@ -40,7 +40,7 @@ try {
         '/r:System.Windows.Forms.dll','/r:System.Drawing.dll','/r:System.Web.Extensions.dll',
         '/r:System.IO.Compression.dll','/r:System.IO.Compression.FileSystem.dll','/r:Microsoft.CSharp.dll',
         'src\Release.cs','src\Installation.cs')
-    & $csc @common '/out:Meridian Chess Solver.exe' /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll src\Host.cs src\Updates.cs
+    & $csc @common '/out:Meridian Chess Solver.exe' /r:Microsoft.Web.WebView2.Core.dll /r:Microsoft.Web.WebView2.WinForms.dll src\Host.cs src\Hud.cs src\Updates.cs
     if ($LASTEXITCODE) {throw 'Host compilation failed'}
     $v=(Get-Content -LiteralPath VERSION -Raw).Trim()
     if (!$CompileOnly) {

@@ -18,8 +18,12 @@ function load(key, fallback = null) {
 function store(key, val) {
   try {
     localStorage.setItem(key, JSON.stringify(val));
+    return true;
   } catch {
-    toast('Local storage full. Export the game to save it.');
+    if ($('modal')?.open && $('err'))
+      $('err').textContent = 'Could not save on this PC. Check available storage and try again.';
+    else toast('Could not save locally. Export the game to keep it.');
+    return false;
   }
 }
 const symbols = 'KQRBNPkqrbnp';
@@ -74,11 +78,29 @@ let prefs = {
   memory: 512,
   rememberAnalysis: true,
   thinkAhead: false,
+  bookMode: 'smart',
+  resources: 'adaptive',
+  hudSize: '100',
+  hudOpacity: '100',
+  hudPlacement: 'auto',
+  hudDetail: 'normal',
   theme: 'garden',
   appearance: 'dark',
   ...load('prefs', {}),
 };
-const maxKeys = ['parallel', 'tables', 'verify', 'early', 'reuse', 'ahead'];
+const maxKeys = [
+  'parallel',
+  'tables',
+  'verify',
+  'early',
+  'reuse',
+  'ahead',
+  'tactical',
+  'material',
+  'stability',
+  'endings',
+  'transpositions',
+];
 prefs.maximum = Object.fromEntries(maxKeys.map((name) => [name, prefs.maximum?.[name] !== false]));
 function maximumSummary(options) {
   return maxKeys.filter((k) => options[k]).length + ' of ' + maxKeys.length + ' enabled';
@@ -90,12 +112,18 @@ function describeAdvancedButton() {
 }
 const maxEnabled = (name) => prefs.mode !== 'maximum' || prefs.maximum[name];
 const engineThreads = () => (maxEnabled('parallel') ? prefs.threads || defaultThreads : 1);
-const mayForecast = () => (prefs.mode === 'maximum' ? prefs.maximum.ahead : prefs.thinkAhead);
+const mayForecast = () =>
+  prefs.resources !== 'efficient' && (prefs.mode === 'maximum' ? prefs.maximum.ahead : prefs.thinkAhead);
 const persistStudies = () => prefs.rememberAnalysis && maxEnabled('reuse') && game === 'study';
 const reasoningOptions = () => ({
   tables: maxEnabled('tables'),
   early: maxEnabled('early'),
   verify: maxEnabled('verify'),
+  tactical: maxEnabled('tactical'),
+  material: maxEnabled('material'),
+  stability: maxEnabled('stability'),
+  endings: maxEnabled('endings'),
+  transpositions: maxEnabled('transpositions'),
 });
 const save = () => store('prefs', prefs);
 let tableCount = 0,
@@ -136,6 +164,7 @@ function identity() {
 function remember(m) {
   if (
     !maxEnabled('reuse') ||
+    m.book ||
     m.key <= ignoreThrough ||
     game !== 'study' ||
     !m.done ||
@@ -151,7 +180,7 @@ function remember(m) {
   if (previousSearch && previousSearch.budget > spent) return;
   results.delete(id);
   results.set(id, { budget: spent, value: m });
-  if (results.size > 96) results.delete(results.keys().next().value);
+  if (results.size > 256) results.delete(results.keys().next().value);
 }
 let key = 0,
   stoppedKey = -1,
@@ -299,6 +328,7 @@ function render(msg) {
   if (msg.action !== 'init') future = [];
   otherLegal = msg.otherLegal || [];
   board = msg.state;
+  window.studyTools?.boardChanged(msg);
   tableCount = msg.tables;
   tableCoverage = msg.coverage;
   revision = msg.revision;
@@ -330,10 +360,11 @@ function render(msg) {
     prefs.auto &&
     !(msg.action === 'init' && prefs.mode === 'maximum' && (prefs.infinite || prefs.duration > 60))
   ) {
-    const saved = maxEnabled('reuse') && !unlimited() && results.get(identity());
-    if (saved && saved.budget >= budget()) {
+    const saved = maxEnabled('reuse') && !unlimited() && !wantsChoice() && results.get(identity());
+    if (saved && saved.budget >= budget() && (prefs.mode !== 'maximum' || saved.value.review)) {
       cancelForecast();
-      result = saved.value;
+      result = { ...saved.value, key };
+      window.studyTools?.restored();
       metrics(result);
       status(saved.budget > budget() ? 'Saved · ' + elapsed(saved.budget) : 'Saved result', 'ok');
       lines();
@@ -366,6 +397,7 @@ function error(m) {
   else toast(m.message);
 }
 window.chrome.webview.addEventListener('message', ({ data: m }) => {
+  if (window.studyTools?.receive(m)) return;
   if (m.type === 'info' && m.product === 'Meridian-Logic' && m.protocol === 1) {
     if (/^\d+\.\d+(?:\.\d+)?$/.test(m.version)) {
       window.logicVersion = 'v' + m.version;
@@ -379,7 +411,16 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
     else if ($('clearAnalysis')) $('clearAnalysis').textContent = 'Cleared';
     return;
   }
+  if (m.type === 'tables') return window.tableStatus?.(m);
   if (m.type === 'updates') return window.meridianUpdates?.receive(m);
+  if (
+    promotionDialog &&
+    m.key === promotionDialog.key &&
+    ['promotion', 'error', 'failure', 'retry'].includes(m.type)
+  ) {
+    return promotionDialog.receive(m);
+  }
+  if (m.type === 'hud') return window.sharingSession?.hud(m.state);
   if (m.type === 'match') return window.sharingSession?.matched(m);
   if (m.type === 'primary') return window.sharingSession?.primary(m);
   if (m.type === 'board') return render(m);
@@ -407,6 +448,7 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
   }
   result = m;
   remember(m);
+  if (promotionDialog && !promotionDialog.started) promotionDialog.follow(m);
   if (m.done) {
     busy = false;
     status(
@@ -414,20 +456,26 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
         ? game === 'practice'
           ? 'Paused'
           : 'Stopped'
-        : m.cached
-          ? m.budget > budget()
-            ? 'Saved · ' + elapsed(m.budget)
-            : 'Saved result'
-          : m.predicted
-            ? 'Prepared'
-            : 'Complete',
+        : m.book
+          ? m.book === 'choose'
+            ? 'Choose opening'
+            : 'Smart book'
+          : m.cached
+            ? m.budget > budget()
+              ? 'Saved · ' + elapsed(m.budget)
+              : 'Saved result'
+            : m.predicted
+              ? 'Prepared'
+              : 'Complete',
       'ok',
     );
     if (game === 'practice' && !m.stopped && m.best && board.turn !== human) {
       change('play', { uci: m.best }, () => forecast(m.rows[0]?.moves[1]));
       return;
     }
-    if (game === 'study' && !m.stopped && !m.cached && prefs.auto) forecast(m.best);
+    window.studyTools?.finished(m);
+    if (game === 'study' && !m.stopped && !m.book && !m.cached && prefs.auto && !promotionDialog)
+      forecast(m.best);
   } else status(game === 'practice' ? 'Thinking' : 'Analyzing', 'live');
   metrics(m);
   lines();
@@ -436,6 +484,14 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
 function metrics(m) {
   $('depth').textContent = m.depth || '–';
   $('depth').title = 'Stockfish search depth in plies. A forced mate can reach the depth limit quickly.';
+  $('rateLabel').textContent = m.book ? 'Source' : 'Nodes/sec';
+  if (m.book) {
+    $('nps').textContent = 'Book';
+    $('nps').title = short(m.preparedNodes) + ' nodes in the stored iteration. No live engine search.';
+    $('time').textContent = elapsed(m.seconds);
+    $('time').title = 'Time to read and check the prepared line on this PC';
+    return;
+  }
   $('nps').textContent = short(m.nps);
   $('nps').title =
     m.nps.toLocaleString() +
@@ -493,7 +549,7 @@ function chooseSide(side, shared = false) {
     status('Ready', 'ok');
     lines();
     runButton();
-    if (prefs.auto) start();
+    if (prefs.auto) start(true);
   }
 }
 $('analyzeSide').onchange = (e) => chooseSide(e.target.value);
@@ -520,7 +576,7 @@ function modeChange() {
   cancelForecast();
   save();
   modes();
-  if (busy || (prefs.auto && game === 'study' && !board.end)) start();
+  if (busy || (prefs.auto && game === 'study' && !board.end)) start(true);
   else {
     invalidate();
     clearStats();
@@ -555,6 +611,7 @@ function status(t, cls = '') {
   $('status').textContent = t;
 }
 function clearStats() {
+  $('rateLabel').textContent = 'Nodes/sec';
   $('depth').textContent = $('nps').textContent = '–';
   $('time').textContent = '0.0s';
   $('time').title = $('nps').title = '';
@@ -598,9 +655,11 @@ function runButton() {
         ? board.turn === human
           ? 'Your move'
           : 'Play engine move'
-        : result
-          ? 'Analyze again'
-          : 'Start analysis';
+        : result?.book
+          ? 'Calculate now'
+          : result
+            ? 'Analyze again'
+            : 'Start analysis';
   b.innerHTML =
     icon(busy ? 'stop' : 'play', 17) + text + (!busy && !board?.end ? '<small>· ' + limit + '</small>' : '');
 }
@@ -614,6 +673,8 @@ function jobSettings() {
     advanced: reasoningOptions(),
     memory: prefs.memory,
     practice: game === 'practice',
+    resources: prefs.resources,
+    trend: true,
     focus: prefs.width === 1,
     side: game === 'study' ? prefs.side : 'both',
   };
@@ -623,6 +684,8 @@ function jobSettings() {
 function forecast(expected) {
   if (
     !mayForecast() ||
+    result?.book ||
+    (prefs.resources === 'adaptive' && !window.studyTools?.likely(expected)) ||
     !expected ||
     board.end ||
     !board.legal.includes(expected) ||
@@ -639,6 +702,9 @@ function forecast(expected) {
     persist: persistStudies(),
   });
 }
+function wantsChoice() {
+  return prefs.bookMode === 'choose' && board.ply <= 10 && game === 'study' && prefs.mode !== 'maximum';
+}
 function start(reuse = false) {
   if (
     !board ||
@@ -651,6 +717,21 @@ function start(reuse = false) {
   )
     return;
   clearTimeout(autoTimer);
+  const request = JSON.stringify([
+    revision,
+    jobSettings().mode,
+    budget(),
+    unlimited(),
+    engineThreads(),
+    prefs.memory,
+    prefs.width,
+    game,
+    prefs.side,
+    reasoningOptions(),
+    prefs.bookMode,
+  ]);
+  if (reuse && busy && start.request === request) return;
+  start.request = request;
   busy = true;
   result = null;
   preview = -1;
@@ -663,7 +744,10 @@ function start(reuse = false) {
   lines();
   forecasting = false;
   aheadIndicator(false);
-  send('start', { ...jobSettings(), reuse, persist: persistStudies() });
+  const autoBook =
+    reuse && game === 'study' && prefs.mode !== 'maximum' && board.ply <= 10 ? prefs.bookMode : '';
+  send('start', { ...jobSettings(), reuse, autoBook, persist: persistStudies() });
+  tickElapsed();
 }
 $('quickAuto').onchange = () => {
   prefs.auto = $('quickAuto').checked;
@@ -671,7 +755,7 @@ $('quickAuto').onchange = () => {
   save();
   clearTimeout(autoTimer);
   if (skipTurn()) lines();
-  if (prefs.auto && !busy && !result) start();
+  if (prefs.auto && !busy && !result) start(true);
 };
 $('widthChoice').onchange = () => {
   prefs.width = Number($('widthChoice').value);
@@ -697,9 +781,19 @@ const elapsed = (s) =>
       : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const short = (n) =>
   n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
-setInterval(() => {
-  if (busy) $('time').textContent = elapsed((performance.now() - started) / 1000);
-}, 100);
+let elapsedTimer;
+function tickElapsed() {
+  clearTimeout(elapsedTimer);
+  if (!busy) return;
+  elapsedTimer = setTimeout(
+    () => {
+      if (!busy) return;
+      if (!document.hidden) $('time').textContent = elapsed((performance.now() - started) / 1000);
+      tickElapsed();
+    },
+    document.hidden ? 600 : 100,
+  );
+}
 function score(v) {
   if (!v) return '–';
   if (v.mate != null) return (v.mate < 0 ? '−' : '') + 'M' + Math.abs(v.mate);
@@ -748,14 +842,104 @@ function describeMove(v) {
     from +
     ' → ' +
     to +
-    (v.uci[4] ? ' = ' + v.uci[4].toUpperCase() : '')
+    (v.uci[4] ? ' · Promote to ' + names[v.uci[4]] : '')
   );
+}
+function checksPanel(vs) {
+  const button = $('positionChecks');
+  button.hidden = true;
+  if (!vs.length || prefs.mode !== 'maximum' || window.sharingSession?.blocked || game !== 'study') return;
+  const info = result.review ?? {},
+    labels = [],
+    rows = [];
+  const add = (name, text) =>
+    rows.push('<section><strong>' + esc(name) + '</strong><p>' + esc(text) + '</p></section>');
+  if (info.corner) {
+    labels.push('Fortress · Draw');
+    add(
+      'Defended promotion corner',
+      'The bishop cannot cover the rook pawn’s promotion square. The king occupies it and the tablebase confirms a draw.',
+    );
+  }
+  if (info.threats?.length) {
+    labels.push('Tactical warning');
+    for (const t of info.threats)
+      add(
+        t.move,
+        t.reply === 'stalemate'
+          ? 'This move ends the game in stalemate.'
+          : 'Allows immediate mate by ' + t.reply + '.',
+      );
+  }
+  if (info.offer) {
+    labels.push('Piece offered');
+    add(
+      'Capture check',
+      'The moved piece is worth ' +
+        info.offer.cost +
+        ' more material points than it took. A capture may still be unfavorable.',
+    );
+    for (const r of info.offer.replies)
+      add(
+        r.take,
+        r.mate
+          ? 'Allows immediate mate by ' + r.mate + '.'
+          : 'Legal capture. No mate in one was found in reply.',
+      );
+  }
+  if (result.trend) {
+    const t = result.trend;
+    labels.push(t.run >= 4 ? 'Steady for ' + t.run + ' depths' : 'Lead under review');
+    add(
+      'Move stability',
+      vs[0].san +
+        ' led for ' +
+        t.run +
+        ' consecutive recorded depths through depth ' +
+        t.through +
+        '. The lead changed ' +
+        t.changes +
+        ' times. Stability does not guarantee the move is best.',
+    );
+  }
+  if (info.gap != null) {
+    const kind = info.gap <= 20 ? 'Close decision' : info.gap >= 150 ? 'Large gap' : 'Evaluation gap';
+    if (kind !== 'Evaluation gap') labels.unshift(kind);
+    add(
+      kind,
+      'The two leading moves are separated by ' +
+        (info.gap / 100).toFixed(2) +
+        ' pawns at the same search depth.',
+    );
+  }
+  if (info.checked)
+    add(
+      'Immediate replies',
+      'Checked ' +
+        info.checked +
+        ' candidate' +
+        (info.checked > 1 ? 's' : '') +
+        ' for mate in one and stalemate.' +
+        (info.threats.length ? '' : ' None found.'),
+    );
+  if (!rows.length) return;
+  button.textContent = (labels[0] || 'Position checks') + '  ›';
+  button.title = 'See position checks for ' + vs[0].san;
+  button.onclick = () =>
+    dialog('Position checks · ' + esc(vs[0].san), '<div class="checkResults">' + rows.join('') + '</div>');
+  button.hidden = false;
+}
+function displayedLine(vs = result?.rows || []) {
+  return (result?.book && result.pick && vs.find((r) => r.uci === result.pick)) || vs[0];
 }
 function lines() {
   const rows = $('rows'),
     p = game === 'practice';
   const vs = p || skipTurn() ? [] : result?.rows || [];
-  gauge(vs[0]);
+  window.studyTools?.refresh(vs);
+  window.sharingSession?.refreshHud();
+  checksPanel(vs);
+  gauge(displayedLine(vs));
   arrows();
   let msg =
     board.end ||
@@ -776,7 +960,10 @@ function lines() {
       (prefs.auto ? 'Analysis resumes on ' : 'Analysis is enabled for ') +
       sideName() +
       (prefs.auto ? '’s turn.' : ' only.');
-  if (window.sharingSession?.blocked) msg = 'Looking for a matching position. Keep the full board visible.';
+  if (window.sharingSession?.blocked)
+    msg = !$('promoted').hidden
+      ? 'Select the piece that was played using the buttons above the board. Tracking will resume.'
+      : 'Looking for a matching position. Keep the full board visible.';
   show('tb', maxEnabled('tables') && !!board.tb && !p && !skipTurn() && !window.sharingSession?.blocked);
   if (board.tb && !p) {
     const t = board.tb;
@@ -789,7 +976,15 @@ function lines() {
     $('tb').title =
       'Table outcome from a reset halfmove clock. DTZ measures distance to a pawn move, capture or mate.';
   }
-  $('candTitle').textContent = p ? 'Practice' : prefs.width === 1 ? 'Best move' : 'Best moves';
+  $('candTitle').textContent = p
+    ? 'Practice'
+    : result?.book === 'choose'
+      ? 'Choose an opening'
+      : result?.book
+        ? 'Opening moves'
+        : prefs.width === 1
+          ? 'Best move'
+          : 'Best moves';
   show('widthChoice', !p);
   if (!vs.length) {
     rows.innerHTML = '<div class="blank">' + esc(msg) + '</div>';
@@ -833,7 +1028,9 @@ function lines() {
         arrows();
       };
       b.querySelector('.playmove').onclick = () => {
-        if (!waiting) change('play', { uci: b.dataset.uci });
+        if (waiting) return;
+        if (result?.book) studyTools.pick(b.dataset.uci);
+        else change('play', { uci: b.dataset.uci });
       };
       b.querySelector('.inspect').onclick = () => {
         if (!waiting) send('preview', { revision, moves: b.moves });
@@ -843,6 +1040,11 @@ function lines() {
   }
   vs.forEach((v, i) => {
     const b = rows.children[i];
+    const choosing = result.book === 'choose' && !result.pick;
+    const selected = !choosing && (result.pick ? v.uci === result.pick : i === 0);
+    b.classList.toggle('leading', selected);
+    const verb = result.book && window.sharingSession?.following ? 'Show ' : 'Play ';
+    b.classList.toggle('favorited', !!result.book && !!window.studyTools?.favorite(v.uci));
     b.querySelector('.value').textContent = (v.bound || '') + score(v);
     const proof = i === 0 && result?.proof;
     b.querySelector('.value').title = proof
@@ -855,15 +1057,16 @@ function lines() {
           (proof.replies === 1 ? ' legal reply' : ' legal replies')
       : "White's perspective · Positive favors White";
     b.querySelector('.linebody').dataset.depth = 'd' + v.depth;
-    b.querySelector('.detail').textContent = describeMove(v) + (proof ? ' · Mate verified' : '');
+    b.querySelector('.detail').textContent =
+      (result.book ? v.opening || describeMove(v) : describeMove(v)) + (proof ? ' · Mate verified' : '');
     b.querySelector('strong').textContent = v.san;
     b.querySelector('.linebody span').textContent =
       v.pv.replace(/^\d+\.(?:\.\.)?\s*\S+\s*/, '') || 'No further moves reported';
     b.moves = v.moves;
-    b.querySelector('.playmove').title = 'Play ' + v.san + ' · Depth ' + v.depth + '\n' + v.pv;
+    b.querySelector('.playmove').title = verb + v.san + ' · Depth ' + v.depth + '\n' + v.pv;
     b.dataset.uci = v.uci;
     b.querySelector('.inspect').setAttribute('aria-label', 'Explore ' + v.san);
-    b.querySelector('.playmove').setAttribute('aria-label', 'Play ' + v.san + ', evaluation ' + score(v));
+    b.querySelector('.playmove').setAttribute('aria-label', verb + v.san + ', evaluation ' + score(v));
   });
 }
 function historyView() {
@@ -955,7 +1158,7 @@ $('flip').onclick = () => {
   prefs.flip = !prefs.flip;
   save();
   draw();
-  gauge(game === 'study' ? result?.rows?.[0] : null);
+  gauge(game === 'study' ? displayedLine() : null);
 };
 function review() {
   if (!board || waiting) return;
@@ -968,7 +1171,7 @@ function review() {
   lines();
   runButton();
   status(board.end ? 'Game over' : 'Ready', 'ok');
-  if (prefs.auto) start();
+  if (prefs.auto) start(true);
 }
 $('study').onclick = () => {
   if (game !== 'study') review();
@@ -1122,6 +1325,8 @@ function draw() {
 function arrows() {
   const v = result?.rows || [];
   let items = prefs.arrows === 'three' ? [2, 1, 0] : [0];
+  if (result?.book === 'choose' && !result.pick) items = [];
+  if (result?.book && result.pick) items = [v.findIndex((r) => r.uci === result.pick)];
   if (preview >= 0 && preview < v.length) items = [preview];
   if (game !== 'study' || skipTurn() || selected || prefs.arrows === 'none') items = [];
   const overlay = $('arrows');
@@ -1153,6 +1358,91 @@ function playable(s) {
     (game === 'study' || (board.turn === human && !busy))
   );
 }
+let promotionDialog = null,
+  promotionTicket = 0;
+function endPromotion() {
+  if (promotionDialog?.active && promotionDialog.revision === revision) send('stop');
+  promotionDialog = null;
+}
+$('modal').addEventListener('close', () => {
+  if (!$('modal').open) endPromotion();
+});
+function advisePromotion(prefix) {
+  const msg = $('promoteAdvice'),
+    compare = $('comparePieces');
+  const current = revision;
+  const view = (promotionDialog = {
+    key: --promotionTicket,
+    revision: current,
+    started: false,
+    active: false,
+    render(m, restricted) {
+      if (!$('modal').open || current !== revision) return;
+      const best = m?.best || m?.rows?.[0]?.uci;
+      const choice = best?.slice(0, 4) === prefix ? best[4] : '';
+      for (const button of all('.promotion button')) {
+        const k = button.dataset.kind;
+        button.classList.toggle('recommended', choice === k);
+        const row = m?.rows?.find((v) => v.uci === prefix + k);
+        const outcome = m?.promotionProof?.outcomes?.[prefix + k];
+        button.querySelector('small').textContent = outcome || (row ? (row.bound || '') + score(row) : '');
+      }
+      const proof = m?.promotionProof;
+      if (choice && proof?.best.length === 1) {
+        const outcome = proof.outcomes[prefix + choice];
+        msg.textContent =
+          (outcome === 'Mate'
+            ? 'Mate in one'
+            : outcome === 'Win'
+              ? 'Only winning promotion'
+              : 'Only drawing promotion') +
+          ' · ' +
+          names[choice];
+        return;
+      }
+      msg.textContent = choice
+        ? (m.done && !m.stopped ? 'Recommended' : 'Current choice') +
+          ' · ' +
+          names[choice] +
+          (restricted ? ' for this promotion' : '')
+        : restricted
+          ? 'Comparing all four pieces…'
+          : 'Analyzing the position…';
+    },
+    follow(m) {
+      if (current !== revision || !$('modal').open) return;
+      view.render(m, false);
+      if (m.done && !m.stopped && m.best?.slice(0, 4) !== prefix) beginCompare(false);
+    },
+    receive(m) {
+      if (!view.active || current !== revision) return;
+      if (m.type === 'retry') return;
+      if (m.type !== 'promotion' || m.stopped) {
+        msg.textContent = 'Comparison unavailable. Choose a piece.';
+        view.active = false;
+        return;
+      }
+      view.render(m, true);
+      if (m.done) view.active = false;
+    },
+  });
+  function beginCompare(explicit) {
+    if (view.started || current !== revision || skipTurn() || waiting || game !== 'study') return;
+    if (explicit && busy) toggle();
+    clearTimeout(autoTimer);
+    cancelForecast();
+    view.active = view.started = true;
+    show('comparePieces', false);
+    view.render(null, true);
+    send('promote', { ...jobSettings(), prefix, key: view.key, focus: false });
+  }
+  compare.onclick = () => beginCompare(true);
+  if (!busy && (!result || result.stopped || result.best?.slice(0, 4) !== prefix)) beginCompare(false);
+  else {
+    if (result) view.render(result, false);
+    compare.textContent = busy ? 'Stop main search and compare four' : 'Compare all four';
+  }
+}
 function attempt(a, b) {
   const moves = manualMoves(a),
     action = moves === otherLegal ? 'alternate' : 'play';
@@ -1162,17 +1452,28 @@ function attempt(a, b) {
     change(action, { uci: options[0] });
     return true;
   }
-  dialog('Promote pawn', '<div class="promotion"></div>');
+  const assist = action === 'play' && game === 'study' && !skipTurn() && !window.sharingSession?.blocked;
+  dialog(
+    'Promote pawn',
+    '<div class="promotion"></div>' +
+      (assist
+        ? '<div id="promoteAdvice" role="status">Analyzing the position…</div><button id="comparePieces" class="outline wide">Compare all four</button>'
+        : ''),
+  );
   for (const m of options) {
     const el = document.createElement('button');
     el.innerHTML = piece(isWhite(pieces[a]) ? m[4].toUpperCase() : m[4]);
+    el.dataset.kind = m[4];
     el.title = names[m[4]];
+    el.innerHTML += '<span>' + names[m[4]] + '</span><small></small>';
     el.onclick = () => {
+      endPromotion();
       closeModal();
       change(action, { uci: m });
     };
     document.querySelector('.promotion').appendChild(el);
   }
+  if (assist) advisePromotion(a + b);
   return true;
 }
 function touch(s) {
@@ -1529,31 +1830,114 @@ window.addEventListener('keydown', (e) => {
 theme();
 modes();
 send('info');
-send('init', load('study', {}));
+send('init', load('study', { emptyBoard: prefs.bookMode !== 'always' }));
 
+function favoriteOpenings(group) {
+  const entries = load(group, []);
+  return Array.isArray(entries)
+    ? entries.filter(
+        (r) => Array.isArray(r) && r.length === 3 && r.every((value) => typeof value === 'string'),
+      )
+    : [];
+}
 function openBook() {
   if (!board || waiting) return;
   dialog(
     'Opening library',
-    '<p>Search 3,865 positions by name or ECO code. Choosing a line starts a new study.</p><input type="search" aria-label="Search openings" maxlength="120" id="lookup" placeholder="Try Najdorf, Italian or C60"><div id="matches"></div>',
+    '<section id="bookHere" hidden></section><p>Search 3,865 named positions. Choosing a line below starts a new study.</p><input type="search" aria-label="Search openings" maxlength="120" id="lookup" placeholder="Try Najdorf, Italian or C60"><div class="savedOpeningTools"><label>Save for <select id="repSide"><option value="w">White</option><option value="b">Black</option></select></label><button id="onlySaved" aria-pressed="false">★ Favorites</button></div><div id="matches"></div>',
   );
   const input = $('lookup');
-  input.oninput = () => send('openings', { query: input.value });
+  $('repSide').value = prefs.side === 'both' ? board.turn : prefs.side;
+  $('repSide').onchange = () => input.oninput();
+  $('onlySaved').onclick = () => {
+    const b = $('onlySaved');
+    b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true'));
+    input.oninput();
+  };
+  input.oninput = () => {
+    $('bookHere').hidden = true;
+    if ($('onlySaved').getAttribute('aria-pressed') === 'true') {
+      const tags = input.value.trim().toLowerCase().split(/\s+/);
+      const items = favoriteOpenings('repertoire-' + $('repSide').value).filter((row) =>
+        tags.every((t) => row.join(' ').toLowerCase().includes(t)),
+      );
+      searchResults({ revision, items, query: input.value, savedOnly: true });
+    } else send('openings', { revision, query: input.value, here: showBookMoves() });
+  };
   input.focus();
   input.oninput();
 }
 $('book').onclick = openBook;
+function showBookMoves() {
+  return game === 'study' && !skipTurn() && !board.end && !waiting && !window.sharingSession?.blocked;
+}
 function searchResults(m) {
-  if (!$('lookup') || $('lookup').value !== m.query) return;
+  if (
+    !$('lookup') ||
+    $('lookup').value !== m.query ||
+    ($('onlySaved').getAttribute('aria-pressed') === 'true') !== !!m.savedOnly
+  )
+    return;
+  const here = $('bookHere');
+  here.replaceChildren();
+  here.hidden = true;
+  if (m.revision === revision && m.choices?.length && showBookMoves()) {
+    here.hidden = false;
+    here.innerHTML =
+      '<strong>From this position</strong><p>Try a move in your study. Counts show library lines, not win rates.</p><div></div>';
+    for (const { uci, san, count } of m.choices) {
+      const b = document.createElement('button');
+      b.innerHTML = esc(san) + ' <small>' + Number(count).toLocaleString() + '</small>';
+      b.title = san + ' appears in ' + count + (count === 1 ? ' line' : ' lines');
+      b.dataset.move = uci;
+      b.onclick = () => {
+        if (m.revision === revision && showBookMoves()) change('play', { uci });
+      };
+      here.lastChild.appendChild(b);
+    }
+  }
   const list = $('matches');
   list.replaceChildren();
   list.scrollTop = 0;
-  if (!m.items.length) list.innerHTML = '<p>No openings found. Try a shorter name.</p>';
+  if (!m.items.length)
+    list.innerHTML = m.savedOnly
+      ? '<p>No matches in this repertoire. Turn off Favorites and select the star beside an opening to add it.</p>'
+      : '<p>No openings found. Try a shorter name.</p>';
+  const group = 'repertoire-' + $('repSide').value;
+  const saved = favoriteOpenings(group);
   for (const [eco, title, pgn] of m.items) {
     const b = document.createElement('button');
     b.innerHTML = '<strong>' + esc(eco) + ' &nbsp; ' + esc(title) + '</strong><span>' + esc(pgn) + '</span>';
     b.onclick = () => change('pgn', { text: pgn + ' *' }, () => setGame('study'));
-    list.appendChild(b);
+    const row = document.createElement('div'),
+      star = document.createElement('button');
+    row.className = 'savedOpeningRow';
+    star.className = 'saveOpening';
+    star.setAttribute(
+      'aria-label',
+      'Save ' + title + ' for ' + ($('repSide').value === 'w' ? 'White' : 'Black'),
+    );
+    const update = () => {
+      const active = saved.some((v) => v[2] === pgn);
+      star.setAttribute('aria-pressed', String(active));
+      star.textContent = active ? '★' : '☆';
+    };
+    update();
+    star.onclick = () => {
+      const index = saved.findIndex((v) => v[2] === pgn);
+      if (index !== -1) saved.splice(index, 1);
+      else saved.push([eco, title, pgn]);
+      if (!store(group, saved)) {
+        if (index !== -1) saved.splice(index, 0, [eco, title, pgn]);
+        else saved.pop();
+        return;
+      }
+      $('err').textContent = '';
+      if (m.savedOnly) $('lookup').oninput();
+      else update();
+    };
+    row.append(b, star);
+    list.append(row);
   }
 }
 $('note').onclick = () => {

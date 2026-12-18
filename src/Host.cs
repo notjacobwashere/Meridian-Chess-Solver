@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
 [assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
 
 sealed class Host : Form {
     readonly string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -22,7 +22,7 @@ sealed class Host : Form {
     Process worker;
     bool closing;
     IntPtr job;
-    static bool verify, probe, managed, verifyUpdates, timing, serial;
+    static bool verify, probe, managed, verifyUpdates, verifyBook, timing, serial;
     readonly Stopwatch startup = timing ? Stopwatch.StartNew() : null;
     long boardMs = -1, firstMs = -1, completeMs = -1;
     bool documentReady;
@@ -31,6 +31,7 @@ sealed class Host : Form {
     static Installation site;
     static Slot running;
     Updates updates;
+    Hud hud;
     bool closeRequested;
     bool relaunch;
     static string profile;
@@ -70,7 +71,7 @@ sealed class Host : Form {
     }
 
     void StartWorker() {
-        var info=new ProcessStartInfo(Path.Combine(logic,"runtime","python.exe"),"-B -u -X utf8 src/main.py") {
+        var info=new ProcessStartInfo(Path.Combine(logic,"runtime","python.exe"),"-B -u -X utf8 src/main.py --on-demand") {
             WorkingDirectory=logic,UseShellExecute=false,CreateNoWindow=true,
             RedirectStandardInput=true,RedirectStandardOutput=true,RedirectStandardError=true,
             StandardOutputEncoding=utf8,StandardErrorEncoding=utf8
@@ -124,7 +125,7 @@ sealed class Host : Form {
 
     async Task Init() {
         try {
-            // WebView2 and Stockfish are independent until the first study
+            // WebView2 and Logic are independent until the first study
             // request. Overlap initialization, keeping the UI thread free.
             var environment=CoreWebView2Environment.CreateAsync(null,profile);
             if (!serial) StartWorker();
@@ -141,17 +142,19 @@ sealed class Host : Form {
             web.SetVirtualHostNameToFolderMapping("meridian.invalid",Path.Combine(root,"ui"),CoreWebView2HostResourceAccessKind.DenyCors);
             web.NavigationStarting+=(s,e)=>{
                 if(e.Uri!=origin+"index.html") e.Cancel=true;
-                else documentReady=false;
+                else {documentReady=false;hud?.Stop();}
             };
             web.NewWindowRequested+=(s,e)=>e.Handled=true;
             web.WebMessageReceived+=Receive;
             updates = new Updates(site, running, json => {
                 if (!closing && !IsDisposed && web.Source == origin+"index.html") web.PostWebMessageAsJson(json);
             }, () => { relaunch=true; Close(); }, managed && (!verify || verifyUpdates));
+            if (verify && !timing && !probe && !verifyBook) await web.AddScriptToExecuteOnDocumentCreatedAsync(
+                "localStorage.setItem('prefs',JSON.stringify({bookMode:'always'}));");
             if (probe) await web.AddScriptToExecuteOnDocumentCreatedAsync(
-                "localStorage.setItem('prefs',JSON.stringify({mode:'light',threads:1,memory:64}));");
+                "localStorage.setItem('prefs',JSON.stringify({mode:'light',bookMode:'always',threads:1,memory:64}));");
             if (timing) await web.AddScriptToExecuteOnDocumentCreatedAsync(
-                "localStorage.setItem('prefs',JSON.stringify({mode:'light',threads:16,memory:512,auto:true}));localStorage.removeItem('study');");
+                "localStorage.setItem('prefs',JSON.stringify({mode:'light',bookMode:'always',threads:16,memory:512,auto:true}));localStorage.removeItem('study');");
             if (serial) StartWorker();
             web.Navigate(origin+"index.html");
             if(verify) await Verify();
@@ -181,6 +184,13 @@ sealed class Host : Form {
                 await Task.Delay(200);
                 var engineLabel = await view.ExecuteScriptAsync("window.logicVersion || ''");
                 if(engineLabel!="\""+running.logic+"\"") { Fail("Meridian Logic version did not match the bundled engine."); return; }
+                if (verifyBook) {
+                    var book = await view.ExecuteScriptAsync(
+                        "board?.ply===0 && prefs.resources==='adaptive' && result?.book==='smart' && "+
+                        "result.done && result.nodes===0 && result.threads===0 && "+
+                        "result.rows.length===3 && result.rows.every(r=>board.legal.includes(r.uci))");
+                    if (book!="true") { Fail("A new profile did not receive the prepared starting position.");return; }
+                }
                 if (verifyUpdates) {
                     await view.ExecuteScriptAsync("document.querySelector('#settings').click(); document.querySelector('#updatesTab').click();");
                     for(int attempt=0;attempt<300;attempt++){
@@ -230,6 +240,16 @@ sealed class Host : Form {
                 earlyWarning=null;
             }
             string raw=e.TryGetWebMessageAsString();
+            if (raw.StartsWith("hud:",StringComparison.Ordinal)) {
+                if(hud==null && raw=="hud:arm") {
+                    hud=new Hud(state=>{
+                        if(!closing && documentReady && view.CoreWebView2!=null)
+                            view.CoreWebView2.PostWebMessageAsJson(Installation.Json(new {type="hud",state}));
+                    });
+                }
+                hud?.Receive(raw.Substring(4));
+                return;
+            }
             if (raw.StartsWith("updates:",StringComparison.Ordinal)) {
                 if (raw.Length<=48) await updates.Handle(raw.Substring(8));
                 if (closeRequested && !closing && !updates.Busy) Close();
@@ -273,6 +293,7 @@ sealed class Host : Form {
             return;
         }
         closing=true;
+        hud?.Dispose();
         if(worker!=null) {
             try { worker.StandardInput.Close(); if(!worker.WaitForExit(1200)) worker.Kill(); }
             catch(InvalidOperationException) {}
@@ -283,9 +304,10 @@ sealed class Host : Form {
     [STAThread] static int Main(string[] args) {
         probe=args.Length==1 && args[0]=="--probe";
         verifyUpdates=args.Length==1 && args[0]=="--verify-updates";
+        verifyBook=args.Length==1 && args[0]=="--verify-book";
         serial=args.Length==1 && args[0]=="--measure-sequential";
         timing=serial || (args.Length==1 && args[0]=="--measure-startup");
-        verify=probe || verifyUpdates || timing || (args.Length==1 && args[0]=="--verify");
+        verify=probe || verifyUpdates || verifyBook || timing || (args.Length==1 && args[0]=="--verify");
         if(args.Length>0 && !verify) return 2;
         string root=Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
         site=new Installation(Installation.StandardRoot);
@@ -303,7 +325,7 @@ sealed class Host : Form {
         } else if (running.logic != actual) return 2;
         profile=verify ? Path.Combine(Environment.CurrentDirectory,"verify-profile") :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MeridianChess","Profile");
-        if (timing && Directory.Exists(profile)) return 2;
+        if ((timing || verifyBook) && Directory.Exists(profile)) return 2;
         Directory.CreateDirectory(profile);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);

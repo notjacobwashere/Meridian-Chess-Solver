@@ -1,14 +1,14 @@
-# Meridian Chess Solver v1.3
+# Meridian Chess Solver v1.4
 
 ## Run it
 
-Use the local `Meridian-Chess-Solver.exe` for v1.3. The GitHub release may be older. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
+Use the local `Meridian-Chess-Solver.exe` for v1.4. The GitHub release may be older. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
 
 The download contains Meridian Logic, the Stockfish 19 engine, the Python runtime, a local opening library and endgame data. Setup and analysis both work without internet access. The app uses .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) normally included in Windows 11. For a startup failure, check WebView2 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
 The executable has no Windows Authenticode certificate. Compare its SHA-256 digest with the release checksums. To prepare the app without opening the main window, run the executable with `--install-only`. A successful run exits with code 0.
 
-On a fresh profile, the Italian Game example opens with Balanced analysis. On subsequent starts, the app restores the last study for your Windows user. Export a PGN before replacing a study you want to keep.
+A fresh profile opens the starting board with Smart book enabled. The Italian Game example remains available as a sample. On subsequent starts, the app restores the last study for your Windows user. Export a PGN before replacing a study you want to keep.
 
 ## Settings
 
@@ -25,15 +25,52 @@ Setup and update switches save immediately. **Automatic setup** restores missing
 
 Open **Settings → Engine** and select **Apply** after changing the switches.
 
-- **Remember analysis** is on by default. The app can reuse up to 512 finished studies on this PC after it closes. The saved result must cover the requested time and match the position, move history, thread and hash settings, candidate count, Logic version and table inventory. **Saved result** shows the original search statistics. **Analyze again** does a new search. A longer saved search takes precedence over a shorter one.
+- **Remember analysis** is on by default. The app can reuse up to 2,048 finished studies on this PC after it closes. The saved result must cover the requested time and match the position, repetition-relevant history, thread and hash settings, candidate count, Logic version and table inventory. **Saved result** shows the original search statistics. **Analyze again** does a new search. A longer saved search takes precedence over a shorter one.
 - **Clear** removes saved analysis and results in memory. Turning off the switch prevents new studies from being read from or written to disk. It leaves the existing file intact until you clear it. The local database is `%LOCALAPPDATA%\MeridianChess\Analysis\studies-v2.sqlite3`. It contains a hash of the position and history plus move sequences, scores and statistics. It contains no notes or screen images. The PGN currently open in the app is saved separately.
 - **Think ahead in Light and Balanced** starts off. Maximum has its own switch, which starts on. This can start calculating a likely response during Practice or **Auto** analysis of **Both sides**. **Thinking ahead ×** cancels that extra work. A matching move uses the prepared search, including work already completed. A different move receives a new search with its full time budget. Unlimited searches, one-color analysis and blocked capture sessions skip predictions. Extra calculation is capped at 15 seconds. For longer clocks, a matching move within that window continues the full search. A prediction left unconfirmed at the cutoff is discarded.
 
+### Opening controls
+
+Open **Settings → Engine → Openings**. The choice affects automatic Light and Balanced analysis. Maximum, promotion advice, Practice and explicit new calculations stay on the full search path. **Calculate now** starts a fresh calculation when a prepared result is showing. Smart book also respects a matching, deeper saved result with an exact first score.
+
+| Setting | What you see |
+| --- | --- |
+| Smart book (default) | The prepared ranking, depth and first move for a supported opening. **Focus** uses its independent single-line search. |
+| Choose opening | Up to three scored alternatives, even in Focus. The board waits for your selection before drawing a recommendation. |
+| Always calculate | Bypasses prepared lines. A matching saved result is still available if reuse is enabled. |
+
+Open **Repertoire** or **Choose** beneath the lines. Scored moves came from Stockfish. Moves marked **Library** are examples without a score. Stars save favorites locally without changing the ranking. Click a move to play it in a study. When following a shared board, only scored choices are available and the selection changes only the overlay. In the opening library, use **Save for** to keep separate lists of named openings for White and Black. Click the star again to remove a favorite.
+
+The opening analysis covers selected paths from the standard start up to ten half-moves. It uses two independent searches per position, a three-line study and a single-line check. Both must reach depth 18. The single-line choice has to be within 0.12 of the first study move and the scores have to agree within 0.25 pawns. The service checks the exact history, side, rights and clocks. It searches normally on an unsupported position, incomplete history or inadequate agreement. The live node count is zero on a lookup. A named opening alone does not provide a verified evaluation.
+
+[Prepared opening](benchmarks/v2.2/smart-book.png) · [Repertoire](benchmarks/v2.2/repertoire.png) · [Selected move while sharing](benchmarks/v2.2/opening-shared.png)
+
+### Resource profiles
+
+| Profile | Behavior |
+| --- | --- |
+| Adaptive (default) | Waits to prepare Stockfish until a search is needed or the position nears the edge of book coverage. Allows enabled predictions when evidence favors a likely continuation. |
+| Efficient | Defers Stockfish until a calculation needs it and turns off speculative searches. The first uncached move may take longer. |
+| Performance | Prepares the engine at the first book hit. Allows every eligible prediction enabled by your reasoning settings. |
+
+All profiles keep the requested thread count, neural evaluation and foreground time limits. Selecting a lower number of threads separately can reduce CPU load during a long calculation. Only preparation and prediction policies differ. Under **Settings → Engine**, click **Performance** to see controller and Stockfish CPU shares, engine CPU time, book and cache hits, live search counts and prediction use. CPU shares use the machine's total logical processors. Skipped time adds the requested search budgets for lookups. The estimate reflects avoided search budgets. Measuring energy requires separate hardware counters. [View CPU and lookup counts](benchmarks/v2.2/usage.png)
+
+### Explain, compare and review
+
+- **Why** describes changes on the board, threats if you passed, and the reply from the selected engine line. The evidence labels distinguish a proven mate or only legal move from a stable leader, a close evaluation or an uncertain result. A line with repeated checks alone cannot establish a forced perpetual.
+- **Compare** checks a legal alternative against a fresh engine choice with equal per-candidate budgets. Quick requests 250,000 nodes per search. Deep requests two million. Significant differences trigger a second check at twice that budget. Scores in a comparison favor the player to move when positive. Ordinary board evaluations favor White when positive.
+- **Review** checks the selected game line starting at its root, with the chosen side filter. Pick a move in the results to inspect both variations and jump to that ply. Practice missed opportunities immediately or save up to 80 as local exercises. New saves appear first, and duplicates share one slot. Use the clear control in Review to erase the saved exercises. Closing a running review stops its extra work. Pause shared tracking to compare or review.
+- Treat the grades as teaching aids. A finite search can miss a better move and a changing evaluation may be labeled unclear. Review and comparison share the engine with analysis and run only when requested.
+
+![Comparing a candidate with a freshly calculated alternative](benchmarks/v2.2/compare.png)
+
+[Why a move works](benchmarks/v2.2/why.png) · [Game review](benchmarks/v2.2/game-review.png) · [Practice a missed move](benchmarks/v2.2/training.png)
+
 ### Maximum reasoning
 
-Choose **Maximum → Advanced** beside the time controls, or **Settings → Maximum**. All six options start on. Switch off individual options or select **Enable all**, then **Apply**. Closing without applying discards changes. Settings persist across launches. Changing the search configuration during a calculation can restart that calculation.
+Choose **Maximum → Advanced** beside the time controls, or **Settings → Maximum**. The **Search** and **Position checks** tabs contain eleven options, all on by default. Switch off individual options or select **Enable all**, then **Apply**. Closing without applying discards changes. Settings persist across launches. Changing the search configuration during a calculation can restart that calculation.
 
-![Maximum controls with every option enabled](benchmarks/maximum-settings.png)
+![The five new Position checks in Maximum](benchmarks/v2.1/maximum-checks.png)
 
 | Option | What it controls |
 | --- | --- |
@@ -41,8 +78,15 @@ Choose **Maximum → Advanced** beside the time controls, or **Settings → Maxi
 | Endgame tablebases | Use local Syzygy information in search and show exact endgame information. Switching table use clears old engine search scores. |
 | Verify forced mates | Independently test mates in up to three against every defense. Confirmed proofs can appear during a search without stopping it. |
 | Finish solved positions early | Allow a verified mate to end a timed single-line search. Practice can also play a forced reply or a unique certified decision. A full three-line search continues. |
-| Reuse completed analysis | Use matching results from memory and, when **Remember analysis** permits it, local storage. The search settings and full position history must match. |
+| Reuse completed analysis | Use matching results from memory and, when **Remember analysis** permits it, local storage. Search settings and history that could affect a draw claim must match. |
 | Think ahead | Prepare a single likely continuation in timed Practice or automatic two-sided analysis. Select **Thinking ahead ×** to cancel this extra work. |
+| Check for blunders | Test all displayed moves for stalemate and a possible mate on the very next reply. Longer combinations can still exist. |
+| Verify sacrifices | Look for legal captures on the leading move’s destination when the piece offered is worth at least two points more than it took. Check each acceptance for immediate mate. This does not settle long-term compensation. |
+| Move stability | Count changes of leader at complete depths. Show a score gap only for comparable, exact scores at the same depth. |
+| Fortress recognition | Identify a specific wrong-colored bishop and rook pawn draw when the defending king holds the promotion corner and Syzygy confirms it. |
+| Reuse equivalent positions | Share local analysis from another move order after a pawn move or capture. The full suffix from that reset, including clocks and rights, must still match. Predictions continue to require the exact entire history. |
+
+Open the label under **Best moves** for details. A quiet check means the stated test found no immediate refutation. It cannot rule out a problem several moves later. A checked move can still be a deliberate draw.
 
 **Unlimited** never restores a timed result, launches another prediction or stops on proof. A manual **Analyze again** always requests a fresh search. Full-strength neural evaluation, move ordering and the engine’s search safeguards remain built in at every setting.
 
@@ -57,7 +101,7 @@ The default Meridian pieces are original SVGs. To use your own set, go to **Sett
 - Click a piece and a destination, or drag the piece. Dots and rings identify legal moves. Choose your piece after moving a pawn to the last rank. The gold arrow points to a ring around the predicted destination. Pieces slide from their original squares on clicks, drops, single-step navigation and tracked moves, including rapid replies. Windows reduced motion disables these effects. Hover over a candidate to preview its arrow. Settings can show one, all three or no arrows.
 - Drag the **Reasoning** slider or click one of its three labels. Choose **Light** for 700 ms of engine time, **Balanced** for 3 seconds, or **Maximum** for 1 to 86,400 seconds or an unlimited search. All use full-strength NNUE. Stop keeps the latest result. An unlimited search can also end if Stockfish reaches its internal limit. Starting the program or reallocating the hash table takes extra time. Searches longer than 60 seconds and unlimited searches do not automatically restart when the app reopens.
 - Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. This setting controls engine suggestions only. You can move either color in Analysis. Moving out of turn starts a separate line from the current position and clears en passant. Use Previous to return to the earlier game and Next to reopen the line. A check must be answered first. On the other side’s turn the app pauses suggestions. With Auto on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
-- **Auto** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. The starting position, every preceding move, current FEN, line count, CPU threads and hash setting must match. The in-memory cache holds 96 positions. For reuse across restarts, see **Remember analysis** under Settings → Engine. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
+- **Auto** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. The starting position, every preceding move, current FEN, line count, CPU threads and hash setting must match. The in-memory cache holds 256 positions. For reuse across restarts, see **Remember analysis** under Settings → Engine. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
 - **3 lines** compares up to three choices. For more depth on the leading choice, switch to **Focus · 1 line** in the Best moves panel. Depth is shown beside each move. An inequality marks a search bound. Stockfish chooses the recommendation, even if a partial score from a different depth looks higher. Positive values favor White, negative values favor Black, regardless of orientation. Units are approximate pawn equivalents. M3 means White can force mate in three, and −M3 means Black can. Hover over a line for its depth and continuation. The bar's white portion grows with White's advantage. It is a visual scale, not a win percentage.
 - **Mate verified** means the local rules service confirmed a mate in one, two or three. For a longer proof it checks every legal defense, draw claims and shorter wins. For a verified mate in two, **Explore continuation** lets you choose an opponent reply and see one forced finish after it. Timed Focus and Practice can finish early when the result is proven. Three-line and unlimited searches receive no early-stop request from the verifier. Practice can play immediately when there is only one legal move, one check evasion that avoids immediate mate, or a single verified way to preserve a win or draw in a covered endgame. Analysis still evaluates the position.
 - Hover over the nodes per second figure to see the thread count and Stockfish’s sampled hash usage. The percentage describes its search table. It does not measure system memory use.
@@ -70,6 +114,22 @@ The default Meridian pieces are original SVGs. To use your own set, go to **Sett
 - In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. [Tests with all 24 threads](benchmarks/v2.0/report.md#scheduling-follow-up) showed higher throughput and mixed move quality in Balanced. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
 
 The application is for learning, offline practice and post-game review. Use it only where outside assistance is permitted.
+
+### Choose a promotion
+
+Move a pawn to the last rank. In Analysis the suggested piece is highlighted. A full-position result takes priority when it already recommends that promotion. **Compare all four** searches only queen, rook, bishop and knight for the chosen destination. When the main search prefers another move, the picker runs that comparison automatically after the main search finishes. You can also start the comparison during a search. This stops the main search. A comparison never moves the pawn for you.
+
+Exact mates and supported tablebase outcomes can appear first. A unique win or draw takes priority, and Stockfish compares the remaining continuations. No advice appears in Practice or on a side excluded from analysis. In ordinary analysis, both sides can promote in every variation.
+
+Try importing this FEN. Move **d7** to **c8** to capture the rook. A queen or rook gives stalemate. A knight draws. Only the bishop wins.
+
+```text
+2r5/k2P4/2K5/8/1N6/8/8/8 w - - 0 1
+```
+
+### Opening continuations
+
+Open the book next to the board title. **From this position** lists moves available in the local opening library. Choose one to continue your study. The number beside it counts curated lines containing that choice. It measures neither popularity in played games nor win rate. Searching by name or ECO code and choosing a complete opening starts a new study.
 
 ## Share a Chess.com window with Meridian
 
@@ -88,6 +148,19 @@ Use this for a computer opponent or a completed game. [Chess.com’s Fair Play r
 | Read position | Start a study from the visible arrangement without importing any moves. Check the pieces, bottom color, turn and rights. |
 | Study replay | Import the matching PGN. Navigate in the other window to move forward, backward or skip through positions on the loaded line. |
 
+### Meridian HUD
+
+1. Start **Follow moves** on an analysis board, bot game or completed replay. Enable **Auto** to get recommendations whenever analysis is allowed for the side to move.
+2. Click **HUD** in the sharing strip. Within 20 seconds, bring the same shared browser window to the front. Meridian links the first external foreground window with compatible dimensions. Activating a different maximized window can link the wrong window. Click **HUD on** to disconnect and try again.
+3. The card shows the leading move, depth, evaluation and any promotion piece. An arrow and destination ring use the tracked board’s orientation. Disabling arrows removes these marks. **Waiting** respects the side filter.
+4. Keep the window visible. The overlay hides on focus loss, a changed window title or stale updates. While you hold a piece, the arrow, ring and score stay on the last confirmed line. After release a neutral card remains until the position is verified. A filtered turn has no move or score. If the web page changes its title, reconnect the HUD. Pausing or stopping disconnects it. It starts off with every new share.
+
+Under **Settings → General → Window HUD**, adjust card size and opacity, choose a corner or automatic placement, and select Standard, Compact or Evaluation history. History shows the last twelve completed visible evaluations in the current line. It omits filtered turns.
+
+The HUD uses two [layered windows](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features) that pass clicks through. It reads a caption hash in memory for the linked window. It does not inject code into the browser, send clicks or include the overlay in the chess tracker. A separate full-desktop recording may still show it. Prefer sharing the whole browser window. A tab with unusual toolbars or a split viewport can be misaligned.
+
+[Window HUD settings](benchmarks/v2.2/hud-settings.png) · [Evaluation history](benchmarks/v2.2/hud-history.png) · [Transparent arrow and card](benchmarks/v2.2/hud-layer.png)
+
 ### Connecting during a game
 
 If the preview shows **Detected position**, compare it with the original. A question mark flags a close or unusual match. Click a piece to change its type. The turn and en passant field can be inferred from a matching pair of last-move highlights. If there is no reliable highlight, select the turn. Meridian uses the piece layout and readable board coordinates to infer the bottom player. In a sparse endgame with hidden labels, you may need to select the bottom color.
@@ -101,7 +174,8 @@ Both sides’ possible castling rights are checked by default when their king an
 - **Waiting for drop** means Windows reports a held primary button or the image shows selection dots, a hover outline, a displaced piece or incomplete highlights. Meridian waits for release and checks the board again. A drag elsewhere on your PC can briefly hold tracking too. If you canceled the move, click outside the selection to clear it.
 - **Checking move** means Meridian is comparing the layout with legal continuations. A quick bot reply can be applied together with your move. A mistaken recent move can be corrected by returning to an earlier position and adding a variation. Existing branches and notes stay available.
 - **Retrying** means the image does not match. Meridian clears stale suggestions and keeps trying. Make the board fully visible. The tracker can find it again after a move or resize. Keep last-move highlighting on for better recovery.
-- **Multiple matches** means the image could fit different legal histories. In a promotion, complete the promotion manually in Meridian, then resume. If recovery remains ambiguous, use the preview to import the matching FEN or PGN. Repeated positions in replay can also require selecting a turn in **Moves**.
+- **Reading promotion** waits for the final piece. Finish the selection in the shared game. If Meridian shows [**Confirm** and a square](benchmarks/v2.1/confirm-promotion.png), choose the piece you actually played from the small buttons in the sharing strip. Only legal options are shown. This can also recover a promotion followed by an immediate capture.
+- **Multiple matches** means the image could fit different legal histories. If recovery remains ambiguous, use the preview to import the matching FEN or PGN. Repeated positions in replay can also require selecting a turn in **Moves**.
 
 The detector uses the checkerboard, piece colors, shape and last-move highlights. It can misread unusual styles, annotations, occlusion or perspective. Keep the board flat, visible and clear of arrows when connecting. The tracker will not create a new study automatically during a mismatch. Choose **Review shared position** and then **Match with → Read position** to reconnect if the history no longer fits.
 
@@ -110,6 +184,12 @@ The detector uses the checkerboard, piece colors, shape and last-move highlights
 The video stays in the local preview. While tracking a changed layout, the Windows app checks whether the primary mouse button is held. Meridian records no cursor path or keystrokes, requests no audio, does not upload video and never plays browser moves. Matched moves become part of your locally saved study.
 
 ## Endings and local data
+
+Open **Settings → Engine → Manage endgame tables**. Choose a pack, then select **Check size**. This checks local files only. Select **Download** to fetch missing data from the Lichess mirror. Files are verified before becoming visible to the engine. Cancel keeps verified files for the next attempt. Reopen the app after installation.
+
+- The five-piece pack adds every five-piece ending.
+- The core pack adds ten six-piece material sets.
+- The rook and pawn pack includes those sets, rook and pawn versus rook and pawn, and the extra promotion dependencies. Adding it to core needs up to 6.70 GB and one extra GiB of working space. Starting with the bundled data needs up to 8.37 GB. The app does not download these packs automatically.
 
 Meridian Logic includes 35 WDL and 35 DTZ files for three- and four-piece endgames. To add the optional five-piece expansion, close Solver and run the following in Windows PowerShell. It downloads about 980 MB from the Lichess mirror and checks pinned SHA-256 values. Updates preserve the separate Tables folder.
 
@@ -141,7 +221,7 @@ To uninstall, exit Meridian, remove the desktop shortcut and remove `%LOCALAPPDA
 
 Build the desktop app using the [public rebuild instructions](README.md#build-and-verify). Run `.\tests\run.ps1` for isolated update tests with synthetic data and an ephemeral signing key. Add `-Packages C:\path\to\release` for the signed application and JSON descriptor or `-Online` for the public release. These additional checks use a fresh temporary installation and the real engine without changing the active installation. See the [updater test log](benchmarks/updater-tests.txt).
 
-The [interface test](benchmarks/ui-tests.txt) runs in Edge with the real chess service, generated board video and simulated update events. It tests the settings, engine version, board tracking, drag and drop, practice, variations, special moves, validation, import and export. Run these commands from a built checkout.
+The [interface test](benchmarks/v2.2/ui-tests.txt) runs in Edge with the real chess service, generated board video and simulated update events. It tests the settings, engine version, board tracking, drag and drop, practice, variations, special moves, validation, import and export. Run these commands from a built checkout.
 
 ```powershell
 $folder = Get-Content .\.cache\logic-input.txt -Raw
@@ -152,7 +232,9 @@ python -m venv .qa
 .\.qa\Scripts\python.exe -B -X utf8 tests\ui_flow.py .qa\screenshots $logic
 ```
 
-The native check runs in an isolated WebView2 profile and discards one mouse-button sample. The following uses the current per-user installation. A successful check returns zero and writes a screenshot and text in the new temporary directory.
+Use `--companion`, `--book-share` and `--book-share --callback-only` in separate runs to check the opening picker, saved favorites, review, practice, resource profiles, frozen video and HUD drag behavior. Use `--promotion` and `--checks` as separate final arguments to `tests\ui_flow.py` to exercise both promotion colors, capture promotions, the selector, handling an immediate reply, uncertain-image recovery, Maximum checks, in-place book moves and the offline table planner. The native suite also draws a real click-through HUD over an offscreen test window and checks focus, title and heartbeat behavior.
+
+The native check runs in an isolated WebView2 profile and discards one mouse-button sample. Use `--verify` for live calculation and `--verify-book` from a separate fresh working directory to test the prepared starting position. The following uses the current per-user installation. A successful check returns zero and writes a screenshot and text in the new temporary directory.
 
 ```powershell
 $install = Join-Path $env:LOCALAPPDATA 'MeridianChess\Install'

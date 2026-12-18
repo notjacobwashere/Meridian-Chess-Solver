@@ -14,6 +14,7 @@ if ($version -cne (Get-Content -LiteralPath (Join-Path $root LOGIC_VERSION) -Raw
 if (!(Test-Path -LiteralPath "$LogicRoot\runtime\python.exe")) {
     throw 'Prepare dependencies by running build.ps1 inside Meridian-Logic first.'
 }
+if (Test-Path -LiteralPath "$LogicRoot/tools/native.ps1") { & "$LogicRoot/tools/native.ps1" }
 & "$LogicRoot\runtime\python.exe" -B "$LogicRoot\tools\release.py"
 if ($LASTEXITCODE) {throw 'Building the local Logic package failed.'}
 & "$PSScriptRoot\PublishManifest.ps1" -Product Meridian-Logic -Directory "$LogicRoot\dist" -Tag "v$version"

@@ -149,16 +149,39 @@ const BoardVision = (() => {
   // Take several pixels per corner. Rank/file labels, a cursor and the
   // outline of a hovered square should not decide a background by themselves.
   const taps = [5, 10, 16, 32].flatMap((y) => [3, 4, 43, 44].map((x) => 4 * (y * size + x)));
+  const scratch = new Uint8Array(16);
   function background(data, offset) {
-    const values = [[], [], []];
-    for (const delta of taps) {
-      const n = offset + delta;
-      for (let k = 0; k < 3; k++) values[k].push(data[n + k]);
+    // Nine identical samples determine both middle elements of a 16-value
+    // median. Use the exact sorted fallback at edges or on textured boards.
+    const first = offset + taps[0];
+    let equal = 1;
+    for (let i = 1; i < taps.length; i++) {
+      const n = offset + taps[i];
+      if (
+        data[first] === data[n] &&
+        data[first + 1] === data[n + 1] &&
+        data[first + 2] === data[n + 2] &&
+        ++equal >= 9
+      )
+        return [data[first], data[first + 1], data[first + 2]];
     }
-    return values.map((v) => {
-      v.sort((a, b) => a - b);
-      return (v[7] + v[8]) >> 1;
-    });
+    // Sixteen bytes per channel. Accumulate in sorted order without
+    // allocating 192 JS arrays or comparison callbacks per board.
+    const median = [0, 0, 0];
+    for (let channel = 0; channel < 3; channel++) {
+      for (let i = 0; i < 16; i++) {
+        const value = data[offset + taps[i] + channel];
+        let j = i;
+        while (j && scratch[j - 1] > value) {
+          scratch[j] = scratch[j - 1];
+          j--;
+        }
+        scratch[j] = value;
+      }
+      median[channel] = (scratch[7] + scratch[8]) >> 1;
+    }
+    scratch.fill(0);
+    return median;
   }
   function highlights(bg, grid) {
     const med = [0, 1].map((k) => central(bg.filter((_, i) => parity(i) === k)));
@@ -166,10 +189,13 @@ const BoardVision = (() => {
       checks = [];
     for (let i = 0; i < 64; i++) {
       const base = med[parity(i)];
-      const d = bg[i].map((v, k) => v - base[k]);
-      if (Math.max(...d.map(Math.abs)) <= 26 || distance(bg[i], base) <= 48) continue;
+      const tile = bg[i];
+      const red = Math.abs(tile[0] - base[0]),
+        green = Math.abs(tile[1] - base[1]),
+        blue = Math.abs(tile[2] - base[2]);
+      if (Math.max(red, green, blue) <= 26 || red + green + blue <= 48) continue;
       // Ignore the reddish check overlay only on a visible piece.
-      if (grid[i] !== '.' && bg[i][0] > bg[i][1] + 55 && d[1] < -26) checks.push(i);
+      if (grid[i] !== '.' && tile[0] > tile[1] + 55 && tile[1] - base[1] < -26) checks.push(i);
       else changed.push(i);
     }
     const from = changed.find((i) => grid[i] === '.'),
@@ -209,8 +235,15 @@ const BoardVision = (() => {
       let flat = true;
       outer: for (let y = 0; y < 34; y++) {
         const row = start + y * size;
-        for (let x = row; x < row + 30; x++)
-          if (words[x] !== word) {
+        for (let x = row; x < row + 30; x += 6)
+          if (
+            words[x] !== word ||
+            words[x + 1] !== word ||
+            words[x + 2] !== word ||
+            words[x + 3] !== word ||
+            words[x + 4] !== word ||
+            words[x + 5] !== word
+          ) {
             flat = false;
             break outer;
           }
@@ -315,7 +348,34 @@ const BoardVision = (() => {
       }
     return Math.abs(left + right - 47) > 13 || Math.abs(top + bottom - 49) > 14;
   }
-  function read(data, previous) {
+  // Reuse only a previously proven, occupied quick() result. All 220 center
+  // pixels and the measured background must match exactly. No empty, uncertain,
+  // highlight or hover classification ever comes from a previous frame.
+  function sameCenter(words, offset, prior, at) {
+    let n = (offset >> 2) + 16 * size + 19;
+    for (let row = 0; row < 22; row++, n += size, at += 10) {
+      if (
+        words[n] !== prior[at] ||
+        words[n + 1] !== prior[at + 1] ||
+        words[n + 2] !== prior[at + 2] ||
+        words[n + 3] !== prior[at + 3] ||
+        words[n + 4] !== prior[at + 4] ||
+        words[n + 5] !== prior[at + 5] ||
+        words[n + 6] !== prior[at + 6] ||
+        words[n + 7] !== prior[at + 7] ||
+        words[n + 8] !== prior[at + 8] ||
+        words[n + 9] !== prior[at + 9]
+      )
+        return false;
+    }
+    return true;
+  }
+  function read(data, previous, cache) {
+    if (cache && !cache.center) {
+      cache.center = new Uint32Array(64 * 220);
+      cache.color = new Int32Array(64);
+      cache.side = new Array(64);
+    }
     const words = new Uint32Array(data.buffer, data.byteOffset, data.byteLength / 4);
     let grid = '',
       hints = 0,
@@ -325,7 +385,29 @@ const BoardVision = (() => {
       const offset = 4 * cell * ((i >> 3) * size + (i % 8));
       const color = background(data, offset);
       bg.push(color);
-      let side = quick(data, words, offset, color);
+      let side;
+      const tone = (color[0] << 16) | (color[1] << 8) | color[2];
+      if (
+        cache &&
+        cache.side[i] &&
+        cache.color[i] === tone &&
+        sameCenter(words, offset, cache.center, i * 220)
+      ) {
+        side = cache.side[i];
+      } else {
+        side = quick(data, words, offset, color);
+        if (cache) {
+          cache.side[i] = '';
+          if (side && side !== '.' && previous && previous[i] === side) {
+            cache.side[i] = side;
+            cache.color[i] = tone;
+            let from = (offset >> 2) + 16 * size + 19,
+              at = i * 220;
+            for (let y = 0; y < 22; y++, from += size)
+              for (let x = 0; x < 10; x++) cache.center[at++] = words[from + x];
+          }
+        }
+      }
       if (!side) {
         const info = measure(data, offset, color);
         side = info.color;
@@ -558,7 +640,7 @@ const BoardVision = (() => {
     return white > black ? 'w' : 'b';
   }
 
-  function identify(data, frame) {
+  function identify(data, frame, piecesOnly = false) {
     const observed = features(data, frame);
     let best = Infinity,
       chosen;
@@ -599,7 +681,7 @@ const BoardVision = (() => {
     const bias = balance + home * 6;
     // A king can be at either end of a sparse board. Require legible
     // coordinates or a manual choice when the piece distribution is weak.
-    const labelsSide = readCoordinates(data, frame);
+    const labelsSide = piecesOnly ? '' : readCoordinates(data, frame);
     const geometry =
       Math.abs(bias) >= 17 && observed.filter(Boolean).length >= 6 ? (bias > 0 ? 'w' : 'b') : '';
     return { placement, uncertain, side: labelsSide || geometry, labelsSide };

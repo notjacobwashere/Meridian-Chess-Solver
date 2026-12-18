@@ -14,7 +14,7 @@ ALLOWED = {
 if PRODUCT == "Meridian-Chess-Solver":
     ALLOWED.update({"ui", "Meridian Chess Solver.exe",
                     "WebView2Loader.dll", "Microsoft.Web.WebView2.WinForms.dll", "Microsoft.Web.WebView2.Core.dll"})
-    REQUIRED = {"ui/index.html", "ui/settings.js", "ui/vision.js", "ui/capture-position.js", "ui/capture.css", "src/Publisher.xml", "Meridian Chess Solver.exe",
+    REQUIRED = {"ui/index.html", "ui/companion.js", "ui/companion.css", "ui/settings.js", "ui/vision.js", "ui/capture-position.js", "ui/capture.css", "src/Publisher.xml", "Meridian Chess Solver.exe",
                 "WebView2Loader.dll", "Microsoft.Web.WebView2.WinForms.dll",
                 "Microsoft.Web.WebView2.Core.dll"}
 else:

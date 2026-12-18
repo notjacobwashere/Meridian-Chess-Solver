@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 
 [assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
 [assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
-[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
 
 namespace Meridian {
     internal sealed class Standalone : Form {
@@ -51,7 +51,7 @@ namespace Meridian {
         static Slot Prepare(Action<string,int> progress, CancellationToken token) {
             progress("Preparing your chessboard", -1);
             return site.Install(Bundle.Version, dir=>exe, progress, token, false, null,
-                (binary,slot,ct) => Bundle.Extract(Path.Combine(slot,"files"),ct));
+                (binary,slot,ct) => Bundle.Extract(Path.Combine(slot,"files"),ct),Bundle.LogicVersion);
         }
         static void Shortcut() {
             // Only setup writes a desktop link. Never replace a differently targeted shortcut.
@@ -126,7 +126,7 @@ namespace Meridian {
             Application.SetCompatibleTextRenderingDefault(false);
             try {
                 var active = site.Active();
-                if (site.Ready(active) && (launcher || !Installation.Newer(Bundle.Version,active))) {
+                if (site.Ready(active) && (launcher || !Installation.Newer(Bundle.Version,active,Bundle.LogicVersion))) {
                     if (!launcher && !File.Exists(site.Launcher)) File.Copy(exe,site.Launcher);
                     if (!launcher) Shortcut();
                     if (!silent) Launch(active);

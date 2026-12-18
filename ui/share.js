@@ -9,6 +9,25 @@
   const sample = document.createElement('canvas');
   sample.width = sample.height = BoardVision.size;
   const ctx = sample.getContext('2d', { alpha: false, willReadFrequently: true });
+  // Exact pixel comparison is only a repeat-frame filter. It can defer a
+  // full read on a confirmed board, never confirm or reconstruct a move.
+  const probe = document.createElement('canvas');
+  probe.width = probe.height = 64;
+  const tiny = probe.getContext('2d', { alpha: false, willReadFrequently: true });
+  tiny.imageSmoothingEnabled = false;
+  let quiet = null;
+  function probeBoard() {
+    const [x, y, d] = rect;
+    const scale = video.videoWidth / Math.min(video.videoWidth, 1200);
+    const sy = video.videoHeight / Math.round(video.videoHeight / scale);
+    tiny.drawImage(video, x * scale, y * sy, d * scale, d * sy, 0, 0, 64, 64);
+    return new Uint32Array(tiny.getImageData(0, 0, 64, 64).data.buffer);
+  }
+  function samePixels(a, b) {
+    if (!a || !b) return false;
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
   const squares = Array.from({ length: 64 }, (_, i) => files[i % 8] + (8 - Math.floor(i / 8)));
   const signature = (p) => squares.map((s) => (!p[s] ? '.' : isWhite(p[s]) ? 'w' : 'b')).join('');
   const startSig = signature(unpack(initial));
@@ -41,17 +60,23 @@
     retryCrop = 0;
   let connected = false;
   let baseline = null,
-    heldFrame = null,
     waitForNew = null;
   let scanKey = '',
     scanSince = 0,
     manualCrop = false,
     nextPreviewLocate = 0;
+  let colors = {};
   let idleSequence = 0,
     idleUntil = 0;
   // getVideoPlaybackQuality advances when the decoder receives a frame.
   // Time alone cannot tell whether the captured window is still repainting.
-  const sequence = () => video.getVideoPlaybackQuality?.().totalVideoFrames || 0;
+  let presented = 0;
+  const sequence = () => {
+    const quality = video.getVideoPlaybackQuality?.();
+    return quality?.totalVideoFrames
+      ? Math.max(0, quality.totalVideoFrames - (quality.droppedVideoFrames || 0))
+      : presented;
+  };
   function clearReview() {
     scanKey = '';
     scanSince = 0;
@@ -71,13 +96,25 @@
     $('shareError').textContent = s;
     show('shareError', !!s);
   }
+  let choiceOpen = false;
+  function clearChoices() {
+    if (!$('promoted').hidden) {
+      show('promoted', false);
+      $('promoted').replaceChildren();
+      if (blocked && board && !waiting) lines();
+    }
+    choiceOpen = false;
+  }
   function discard() {
+    clearChoices();
     mouse = proposal = observation = setupPlan = null;
   }
   function reset() {
+    quiet = null;
+    colors = {};
     discard();
     held = false;
-    heldFrame = waitForNew = null;
+    waitForNew = null;
     dirtySince = nextLocate = idleUntil = 0;
   }
   function unblock() {
@@ -93,12 +130,148 @@
     message(reason, 'retry');
     if (blocked || waiting || !follow) return;
     blocked = true;
+    show('toast', false);
     invalidate();
     clearStats();
     lines();
     runButton();
   }
+  // The optional native window receives normalized geometry and a short
+  // description only. No image data, titles or captured text leave this view.
+  let hudState = '',
+    hudLast = '',
+    hudTime = 0;
+  // A drag changes the picture, never the confirmed chess position.
+  // Freeze the last displayed line, scoped to this exact analysis.
+  let hudSnapshot = null;
+  function hudIdentity() {
+    return [revision, key, orientation, prefs.side, prefs.arrows, generation, rect?.join(',')].join('/');
+  }
+  const hudPost = (data) => window.chrome.webview.postMessage('hud:' + data);
+  function hudUpdate() {
+    if (!hudState) return;
+    const w = video.videoWidth,
+      h = video.videoHeight;
+    let data = 'hide';
+    if (
+      stream &&
+      follow &&
+      !muted &&
+      !dialog.open &&
+      !$('modal').open &&
+      rect &&
+      w &&
+      h &&
+      video.readyState >= 2 &&
+      game === 'study' &&
+      board
+    ) {
+      const id = hudIdentity();
+      const checking = blocked || waiting || waitForNew || dirtySince || observation || choiceOpen;
+      const holding =
+        !blocked &&
+        !waiting &&
+        !waitForNew &&
+        !choiceOpen &&
+        (drag || held || $('shareStatus').dataset.state === 'drag');
+      // Don't send a transient hide while the host is checking a button.
+      if (mouse && !checking && !holding && performance.now() - mouse.time < 300) return;
+      const confirmed =
+        !checking &&
+        !holding &&
+        !mouse &&
+        $('shareStatus').textContent ===
+          (mode === 'review' ? 'Following replay' : board.end ? 'Game over' : 'Following board');
+      const hidden = skipTurn();
+      const choosing = result?.book === 'choose' && !result.pick;
+      const best =
+        !hidden && !board.end && result?.key === key && !choosing
+          ? result.pick
+            ? result.rows.find((r) => r.uci === result.pick)
+            : result.rows[0]
+          : null;
+      const move = best && board.legal.includes(best.uci) ? best.uci : '';
+      const label = move
+        ? best.san
+        : board.end
+          ? 'Game over'
+          : hidden
+            ? 'Waiting'
+            : choosing
+              ? 'Choose opening'
+              : busy
+                ? 'Analyzing…'
+                : 'Following';
+      const side = colorName(board.turn) + ' to move';
+      const detail = !move
+        ? board.end || side
+        : (move[4] ? 'Promote to ' + names[move[4]] : move.slice(0, 2) + ' → ' + move.slice(2, 4)) +
+          (result.book ? '  ·  Book d' : '  ·  d') +
+          best.depth +
+          (result.done ? '' : '  ·  ' + Math.floor(result.seconds) + 's');
+      const width = Math.min(w, 1200);
+      const card = {
+        w,
+        h,
+        percent: +prefs.hudSize,
+        opacity: +prefs.hudOpacity,
+        corner: prefs.hudPlacement,
+        mode: prefs.hudDetail,
+        history: !hidden && prefs.hudDetail === 'history' ? studyTools.history() : [],
+        x: rect[0] / width,
+        y: rect[1] / Math.round((h * width) / w),
+        size: rect[2] / width,
+        flip: orientation === 'b',
+        tab: stream.getVideoTracks()[0]?.getSettings().displaySurface === 'browser',
+        move: prefs.arrows === 'none' ? '' : move,
+        label: label.slice(0, 36),
+        detail: detail.slice(0, 60),
+        value: move ? score(best) : '',
+      };
+      if (confirmed) {
+        hudSnapshot = { id, card };
+      } else if (holding && !hidden && hudSnapshot?.id === id) {
+        // Retain the exact ring, arrow and score, even during a long hover.
+        Object.assign(card, hudSnapshot.card);
+      } else {
+        hudSnapshot = null;
+        card.label = holding ? 'Holding' : choiceOpen ? 'Promotion' : 'Checking…';
+        card.detail = holding ? 'Waiting for drop' : $('shareStatus').textContent.slice(0, 60);
+        card.move = card.value = '';
+        card.history = [];
+      }
+      data = JSON.stringify(card);
+    } else {
+      hudSnapshot = null;
+    }
+    const now = performance.now();
+    if (data === hudLast && now - hudTime < 600) return;
+    hudLast = data;
+    hudTime = now;
+    hudPost(data);
+  }
+  function hudEnd() {
+    if (hudState) hudPost('off');
+    hudState = hudLast = '';
+    hudSnapshot = null;
+    $('hud').setAttribute('aria-pressed', 'false');
+    $('hud').textContent = 'HUD';
+    $('hud').title = 'Show HUD, then bring the shared window to the front';
+  }
+  $('hud').onclick = () => {
+    if (hudState) return hudEnd();
+    if (!stream || !follow) return;
+    hudState = 'armed';
+    $('hud').setAttribute('aria-pressed', 'true');
+    $('hud').textContent = 'Linking…';
+    $('hud').title = 'Switch to the shared chess window within 20 seconds. Click again to cancel.';
+    toast('Bring the shared chess window to the front to link the HUD.');
+    hudPost('arm');
+    hudUpdate();
+  };
   function stop() {
+    hudEnd();
+    show('hud', false);
     generation++;
     show('holdShare', false);
     mode = 'current';
@@ -114,7 +287,7 @@
     unblock();
     history.clear();
     historyBoard = null;
-    clearInterval(timer);
+    stopClock();
     follow = false;
     anchor = rect = null;
     dimensions = '';
@@ -134,6 +307,9 @@
     if (dialog.open) dialog.close();
   }
   function pause(text = 'Preview only') {
+    hudEnd();
+    show('hud', false);
+    stopClock();
     follow = false;
     resumePending = false;
     reset();
@@ -143,6 +319,21 @@
   }
   window.sharingSession = {
     stop,
+    hud(state) {
+      if (!hudState || state === 'armed') return;
+      if (state === 'bound') {
+        hudState = state;
+        $('hud').textContent = 'HUD on';
+        $('hud').title = 'Hide the HUD. Switch off and on to link a different window.';
+      } else {
+        hudEnd();
+        toast('HUD disconnected. Click HUD and focus the shared chess window to reconnect.');
+      }
+    },
+    get following() {
+      return follow;
+    },
+    refreshHud: hudUpdate,
     get blocked() {
       return blocked;
     },
@@ -175,28 +366,37 @@
         performance.now() - frame.time > 300
       )
         return;
+      if (choiceOpen) return;
       if (m.down) {
         held = true;
-        heldFrame = { seq: frame.seq, signature: frame.signature };
         discard();
         dirtySince = 0;
         message('Waiting for drop', 'drag');
+        hudUpdate();
         return;
       }
       if (held) {
         // Begin a new stability window on release, even if the piece has
         // remained motionless over a legal square for several seconds.
-        const last = heldFrame;
+        // A final hover can arrive between the last down sample and this
+        // callback. Require a frame newer than the button-up acknowledgement.
         reset();
-        waitForNew = last;
+        waitForNew = {
+          seq: sequence() || frame.seq,
+          signature: frame.signature,
+          since: performance.now(),
+        };
         message('Checking move');
+        hudUpdate();
         // This was captured before the host confirmed button-up.
         // It may be the last hovering frame even on a fast machine.
         return;
       }
       if (waitForNew) {
-        if (waitForNew.seq > 0 && frame.seq === waitForNew.seq && frame.signature === waitForNew.signature)
+        if (frame.seq === waitForNew.seq && (frame.seq || frame.signature === waitForNew.signature)) {
+          if (performance.now() - waitForNew.since > 1200) syncing('Waiting for a fresh frame');
           return;
+        }
         waitForNew = null;
       }
       followFrame(frame, performance.now());
@@ -224,7 +424,10 @@
       $('matchHint').textContent = 'Select the eight-by-eight board.';
     }
     if (!dialog.open) dialog.showModal();
-    if (stream) frame(true);
+    if (stream) {
+      frame(true);
+      startClock();
+    }
   }
   $('share').onclick = $('expandShare').onclick = setup;
   $('findBoard').onclick = () => {
@@ -279,7 +482,10 @@
     }
     anchor = null;
     clearReview();
-    if (!follow) discard();
+    if (!follow) {
+      discard();
+      stopClock();
+    }
     canvas.width = canvas.height = 1;
   });
   window.addEventListener('pagehide', stop);
@@ -337,7 +543,6 @@
       if (id !== generation) return;
       orientation = prefs.flip ? 'b' : 'w';
       setup();
-      timer = setInterval(() => frame(false), 110);
     } catch (err) {
       if (id !== generation) return;
       if (stream) {
@@ -419,7 +624,7 @@
   }
   const reverse = (grid) => [...grid].reverse().join('');
   const oriented = (grid, side) => (side === 'b' ? reverse(grid) : grid);
-  function sampleBoard() {
+  function sampleBoard(fresh = false) {
     const [x, y, d] = rect,
       size = BoardVision.size;
     const scale = video.videoWidth / Math.min(video.videoWidth, 1200);
@@ -427,7 +632,11 @@
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(video, x * scale, y * sy, d * scale, d * sy, 0, 0, size, size);
     const data = ctx.getImageData(0, 0, size, size).data;
-    const frame = BoardVision.read(data, !dialog.open && baseline?.grid);
+    const frame = BoardVision.read(
+      data,
+      !dialog.open && baseline?.grid,
+      fresh || dialog.open ? null : colors,
+    );
     frame.signature = [frame.grid, frame.mark, frame.changed.join(''), frame.hints, frame.hover].join(':');
     frame.seq = sequence();
     // Never hold a frame across a native/WebView callback.
@@ -525,6 +734,7 @@
         grid: frame.grid,
         mark: frame.mark,
         orientation: choice,
+        promotions: !setup,
         setup: setup && source === 'auto',
       });
     }
@@ -533,7 +743,9 @@
   function begin() {
     reset();
     connected = true;
+    show('hud', true);
     follow = true;
+    startClock();
     $('holdShare').textContent = 'Pause';
     following();
   }
@@ -554,8 +766,7 @@
     unblock();
     if (connecting || changedSide) setView(plan.orientation);
     if (changed) {
-      if (plan.snapshot || plan.fresh)
-        store('beforeCapture', {...snapshot(),branches});
+      if (plan.snapshot || plan.fresh) store('beforeCapture', { ...snapshot(), branches });
       const action = plan.snapshot ? 'fen' : plan.fresh ? 'new' : plan.moves.length ? 'synchronize' : 'jump';
       const data = plan.snapshot
         ? { text: plan.fen }
@@ -585,18 +796,116 @@
       if (connecting || changedSide) {
         selected = null;
         draw();
-        gauge(result?.rows?.[0]);
+        gauge(displayedLine());
         chooseSide(prefs.side, true);
-      } else if (relocked && prefs.auto && !busy && !result && !skipTurn() && !board.end) start();
+      } else if (relocked && prefs.auto && !busy && !result && !skipTurn() && !board.end) start(true);
     }
   }
   function unchanged() {
     const resume = blocked || resumePending;
     resumePending = false;
-    if (observation || held || blocked || dirtySince || proposal || mouse) reset();
+    if (observation || held || waitForNew || blocked || dirtySince || proposal || mouse) reset();
     unblock();
     following();
-    if (resume && prefs.auto && !busy && !result && !skipTurn() && !board.end) start();
+    if (resume && prefs.auto && !busy && !result && !skipTurn() && !board.end) start(true);
+  }
+  // Occupancy alone cannot distinguish four promotion outcomes. Only use a
+  // confident local shape reading if the corresponding legal line exists.
+  function promotedKind(plan, frame) {
+    if (!plan.square) return '';
+    const i = squares.indexOf(plan.square);
+    const cell = plan.orientation === 'b' ? 63 - i : i;
+    const size = BoardVision.size;
+    const seen = BoardVision.identify(ctx.getImageData(0, 0, size, size).data, frame, true);
+    if (seen.uncertain.includes(cell)) return '';
+    return seen.placement[cell].toLowerCase();
+  }
+  function manualPromotion(plan, frame) {
+    const box = $('promoted');
+    if (!box.hidden) return;
+    const ticket = proposal.ticket;
+    const rev = revision;
+    const white = plan.target[1] === '8';
+    for (const kind of 'qrbn') {
+      if (!plan.choices[kind]) continue;
+      const button = document.createElement('button');
+      button.title = 'Confirm ' + names[kind] + ' on ' + plan.target;
+      button.setAttribute('aria-label', button.title);
+      button.dataset.kind = kind;
+      button.innerHTML = piece(white ? kind.toUpperCase() : kind);
+      button.onpointerdown = () => {
+        choiceOpen = true;
+      };
+      button.onpointercancel = () => {
+        choiceOpen = false;
+      };
+      button.onpointerup = () => {
+        choiceOpen = false;
+      };
+      button.onlostpointercapture = () => {
+        choiceOpen = false;
+      };
+      button.onclick = () => {
+        choiceOpen = false;
+        if (
+          !stream ||
+          !rect ||
+          muted ||
+          !follow ||
+          waiting ||
+          rev !== revision ||
+          proposal?.ticket !== ticket ||
+          video.readyState < 2 ||
+          dialog.open
+        )
+          return;
+        const fresh = sampleBoard(true);
+        if (fresh.signature !== frame.signature || inMotion(fresh, baseline)) {
+          discard();
+          return;
+        }
+        applyPlan(plan.choices[kind], fresh);
+      };
+      box.appendChild(button);
+    }
+    show('promoted', true);
+    lines();
+  }
+  window.addEventListener('pointerup', () => {
+    choiceOpen = false;
+  });
+  function resolvePromotion(plan, frame, now, elapsed) {
+    const kind = promotedKind(plan, frame);
+    if (observation.kind !== kind) {
+      observation.kind = kind;
+      observation.kindSince = now;
+      observation.count = 0;
+      // A fluctuating low-confidence reading must not keep tearing down
+      // the confirmation buttons. A changed grid already invalidates them.
+      if (elapsed < 1900) clearChoices();
+    }
+    observation.count++;
+    const choice = plan.choices[kind];
+    const stable = observation.count >= 3 && now - observation.kindSince >= 280;
+    if (choice && stable && elapsed >= 380) {
+      const fresh = sampleBoard(true);
+      if (fresh.signature !== frame.signature) {
+        discard();
+        return;
+      }
+      if (promotedKind(plan, fresh) !== kind) {
+        observation.count = 0;
+        if (elapsed >= 1900) manualPromotion(plan, frame);
+        return;
+      }
+      applyPlan(choice, fresh);
+      return;
+    }
+    syncing(kind === 'p' ? 'Waiting for promotion' : 'Reading promotion');
+    if ((!choice && elapsed >= 900 && stable) || elapsed >= 1900) {
+      message('Confirm ' + plan.target + ' piece', 'retry');
+      manualPromotion(plan, frame);
+    }
   }
   function followFrame(frame, now) {
     if (oriented(frame.grid, orientation) === signature(pieces)) {
@@ -621,6 +930,7 @@
     }
     if (!dirtySince) dirtySince = now;
     if (frame.signature !== observation?.signature) {
+      clearChoices();
       observation = { signature: frame.signature, since: now, ticks: 0 };
       proposal = null;
     }
@@ -629,13 +939,17 @@
     if (!blocked) message('Checking move');
     if (observation.ticks >= 2 && elapsed >= 75) {
       const plan = matchPlan(frame, mode, orientationChoice, false);
+      if (plan.status === 'promotion') {
+        resolvePromotion(plan, frame, now, elapsed);
+        return;
+      }
       const correction = plan.status === 'match' && plan.at < board.ply && mode !== 'review';
       const settle = mode === 'review' ? 150 : flipped ? 235 : correction ? 530 : frame.mark ? 215 : 505;
       const samples = frame.mark || flipped || mode === 'review' ? 3 : 4;
       // A legal shape is insufficient. Require separate observations over
       // time after release, and never commit from a backend callback alone.
       if (plan.status === 'match' && observation.ticks >= samples && elapsed >= settle) {
-        if (sampleBoard().signature !== frame.signature) {
+        if (sampleBoard(true).signature !== frame.signature) {
           discard();
           return;
         }
@@ -649,6 +963,7 @@
       }
     }
     if (now - dirtySince > 1250 && !blocked) syncing('Position mismatch · Retrying');
+    if (now - dirtySince > 3500) syncing('Check board · Open shared window');
     if (!manualCrop && now - dirtySince > 700 && now >= nextLocate) {
       nextLocate = now + 1400;
       relocate();
@@ -771,6 +1086,62 @@
     if (el.textContent !== hint) el.textContent = hint;
     el.dataset.state = matched || plan?.status === 'waiting' ? 'ok' : 'warning';
   }
+  // The decoder drives active tracking. A quiet preview, a held button and
+  // a background WebView need different fallback deadlines. Never count a
+  // timer as evidence of a new post-release video frame.
+  let videoRequest = null,
+    clockId = 0,
+    lastRead = 0,
+    lastDecoded = 0;
+  function stopClock() {
+    clockId++;
+    clearTimeout(timer);
+    if (videoRequest !== null) video.cancelVideoFrameCallback?.(videoRequest);
+    videoRequest = null;
+  }
+  function startClock() {
+    stopClock();
+    if (!stream) return;
+    const token = clockId;
+    const valid = () => token === clockId && stream && (follow || dialog.open);
+    const pulse = (decoded) => {
+      if (!valid()) return;
+      const now = performance.now();
+      if (decoded) lastDecoded = now;
+      if (now - lastRead < 75) return;
+      lastRead = now;
+      const pending = held || mouse || dirtySince || waitForNew || blocked || resumePending || !rect;
+      // On hosts without rVFC or with a hidden video, fall back to polling
+      // the decoder sequence. Never skip reconfirmation or recovery work.
+      if (
+        decoded ||
+        pending ||
+        dialog.open ||
+        !idleSequence ||
+        sequence() !== idleSequence ||
+        now >= idleUntil
+      )
+        frame(false);
+      hudUpdate();
+    };
+    function videoReady(_, meta) {
+      if (!valid()) return;
+      presented = meta?.presentedFrames || presented + 1;
+      videoRequest = video.requestVideoFrameCallback(videoReady);
+      pulse(true);
+    }
+    function guard() {
+      if (!valid()) return;
+      const now = performance.now();
+      if (now - lastRead >= 102) pulse(false);
+      const active =
+        held || dirtySince || waitForNew || blocked || mouse || !rect || resumePending || dialog.open;
+      if (valid()) timer = setTimeout(guard, !active && now - lastDecoded < 200 ? 200 : 110);
+    }
+    presented = lastDecoded = lastRead = 0;
+    if (video.requestVideoFrameCallback) videoRequest = video.requestVideoFrameCallback(videoReady);
+    timer = setTimeout(guard, 110);
+  }
   function frame(force) {
     if (!stream || video.readyState < 2 || !video.videoWidth || muted) return;
     const size = video.videoWidth + 'x' + video.videoHeight;
@@ -793,7 +1164,7 @@
       return;
     }
     if (waiting || drag || $('modal').open || game !== 'study') {
-      reset();
+      if (held || mouse || dirtySince || waitForNew || proposal) reset();
       return;
     }
     const now = performance.now();
@@ -808,36 +1179,51 @@
         return;
       }
     }
-    if (mouse && now - mouse.time < 350) return;
+    if (choiceOpen || (mouse && now - mouse.time < 350)) return;
     if (mouse && now - mouse.time >= 350) {
       // Never apply an unchecked frame if the host is unavailable.
       discard();
       syncing('Waiting for drag check');
     }
+    const seq = sequence();
+    if (seq && (held || seq === waitForNew?.seq)) {
+      // Poll only the actual Windows button and decoder counter. None of
+      // the intervening hover pixels can be used as a chess observation.
+      mouse = { seq, revision, time: now, sample: ++serial };
+      window.chrome.webview.postMessage('primary:' + mouse.sample);
+      return;
+    }
     // Skip repeated decoding only when a stable position is already in
     // sync. Pending moves and Windows button checks always see fresh samples.
-    if (
+    const stable =
       !force &&
-      !held &&
       !blocked &&
       !waitForNew &&
       !dirtySince &&
       !resumePending &&
-      idleSequence &&
-      now < idleUntil &&
-      sequence() === idleSequence
-    )
+      !proposal &&
+      !observation &&
+      quiet?.rev === revision;
+    if (stable && idleSequence && now < idleUntil && seq === idleSequence) return;
+    const pixels = stable && seq && seq !== idleSequence ? probeBoard() : null;
+    if (pixels && now < quiet.until && samePixels(pixels, quiet.pixels)) {
+      idleSequence = seq;
       return;
-    const frame = sampleBoard();
-    if (oriented(frame.grid, orientation) === signature(pieces) && !held) {
+    }
+    const frame = sampleBoard(!stable);
+    if (oriented(frame.grid, orientation) === signature(pieces) && !held && !waitForNew) {
       idleSequence = frame.seq;
-      idleUntil = now + 430;
+      idleUntil = now + 650;
+      const exact = pixels || (seq && seq !== quiet?.seq ? probeBoard() : null);
+      quiet = { rev: revision, seq: frame.seq, pixels: exact, until: now + 420 };
       if ((!baseline || (frame.mark && frame.mark !== baseline.mark)) && !inMotion(frame, null))
         rememberFrame(frame);
       unchanged();
       return;
     }
+    quiet = null;
     mouse = { ...frame, revision, time: now, sample: ++serial };
+    hudUpdate();
     window.chrome.webview.postMessage('primary:' + mouse.sample);
   }
   $('follow').onclick = () => {
@@ -847,7 +1233,7 @@
     if ($('follow').disabled || !setupPlan) return;
     const { plan, frame: sample } = setupPlan;
     if (plan.snapshot) {
-      const latest = sampleBoard();
+      const latest = sampleBoard(true);
       if (latest.signature !== sample.signature || !CapturedPosition.same(latest.pixels, latest)) {
         clearReview();
         discard();

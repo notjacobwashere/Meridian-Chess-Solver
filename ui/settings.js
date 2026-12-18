@@ -130,6 +130,54 @@ function setupUpdateControls() {
   paintUpdates();
   postUpdate('state');
 }
+let packState = { phase: 'idle', pack: 'rook' };
+function tableControls() {
+  if (!$('tableOptions')) return;
+  const { phase, pack, count, total, message, index, done } = packState;
+  const working = ['checking', 'downloading', 'cancelling'].includes(phase);
+  const bytes = (n) => (n >= 1e9 ? Math.ceil(n / 1e7) / 100 + ' GB' : Math.ceil(n / 1e6) + ' MB');
+  $('packChoice').value = pack;
+  $('packChoice').disabled = working;
+  $('packNote').textContent = {
+    idle: 'Check local files first. No download starts until you choose Download.',
+    checking: 'Checking local files and required space…',
+    downloading: 'Downloading file ' + index + ' of ' + count + ' · ' + bytes(done) + ' received.',
+    plan:
+      count +
+      ' files from Lichess, up to ' +
+      bytes(total) +
+      ' including promotion dependencies. Each file is verified locally.',
+    ready: 'All files are verified. Reopen Meridian if you installed tables during this session.',
+    installed: 'Verified and installed. Restart Meridian to use the new tables.',
+    cancelled: 'Stopped. Verified files are kept so you can resume.',
+    cancelling: 'Stopping the installer…',
+    error: message || 'Could not install these files. Check the connection and remaining disk space.',
+  }[phase];
+  show('packCheck', !working && phase !== 'plan');
+  show('packInstall', phase === 'plan');
+  show('packCancel', working || phase === 'plan');
+  $('packCancel').disabled = phase === 'cancelling';
+  $('packChoice').onchange = () => {
+    packState = { phase: 'idle', pack: $('packChoice').value };
+    tableControls();
+  };
+  function request(command) {
+    if (working && command !== 'cancel') return;
+    packState = { pack, phase: command === 'cancel' ? (working ? 'cancelling' : 'idle') : 'checking' };
+    tableControls();
+    send('tables', { command, pack });
+  }
+  $('packCheck').onclick = () => request('plan');
+  $('packInstall').onclick = () => {
+    if (phase === 'plan') request('install');
+  };
+  $('packCancel').onclick = () => request('cancel');
+}
+window.tableStatus = (m) => {
+  packState = { pack: packState.pack, ...m };
+  tableControls();
+  if (m.phase === 'installed') toast('Endgame tables ready. Restart Meridian to use them.');
+};
 const settingsTabs = ['general', 'engine', 'maximum', 'updates'];
 function switchSettings(tab) {
   for (const name of settingsTabs) {
@@ -155,6 +203,12 @@ function openSettings(initialTab) {
       : (complete === 3 ? '3' : '3–' + complete) +
         ' pieces' +
         (tableCoverage?.six ? ' + ' + tableCoverage.six + ' six-piece sets' : '');
+  tableControls();
+  $('tableOptions').ontoggle = () => {
+    if ($('tableOptions')?.open) $('tableOptions').scrollIntoView({ block: 'nearest' });
+  };
+  if (['checking', 'downloading', 'cancelling', 'plan', 'installed', 'error'].includes(packState.phase))
+    $('tableOptions').open = true;
   const tabs = settingsTabs;
   tabs.forEach((tab, index) => {
     $(tab + 'Tab').onclick = () => switchSettings(tab);
@@ -214,6 +268,27 @@ function openSettings(initialTab) {
   $('threads').add(new Option('Auto (' + defaultThreads + ')', 0));
   for (let i = 1; i <= cpu; i++) $('threads').add(new Option(i, i));
   for (let n = 64; n <= 4096; n *= 2) $('memory').add(new Option(n + ' MB', n));
+  const extras = ['resources', 'bookMode', 'hudSize', 'hudOpacity', 'hudPlacement', 'hudDetail'];
+  for (const id of extras) $(id).value = prefs[id];
+  function resourceHint() {
+    const book = {
+      smart: 'Light and Balanced use prepared lines when both searches support them.',
+      choose: 'Pick an opening from prepared lines or your repertoire.',
+      always: 'Skip the opening book. Saved analysis still follows your reuse settings.',
+    }[$('bookMode').value];
+    const profile = {
+      adaptive: 'Prepare at the book edge and predict selectively.',
+      efficient: 'Load on demand. Skip background predictions.',
+      performance: 'Prepare immediately and allow enabled predictions.',
+    }[$('resources').value];
+    $('resourceHint').textContent = book + ' ' + profile + ' All profiles keep full search strength.';
+  }
+  $('resources').onchange = $('bookMode').onchange = () => {
+    resourceHint();
+    describeMaximum();
+  };
+  resourceHint();
+  $('usageView').onclick = () => studyTools.dashboard(true);
   $('threads').value = prefs.threads;
   $('memory').value = prefs.memory;
   $('theme').value = prefs.theme;
@@ -223,6 +298,14 @@ function openSettings(initialTab) {
   $('auto').checked = prefs.auto;
   $('rememberAnalysis').checked = prefs.rememberAnalysis;
   $('thinkAhead').checked = prefs.thinkAhead;
+  function checkOptions(open) {
+    show('searchOptions', !open);
+    show('checkOptions', open);
+    $('maxSearchTab').setAttribute('aria-pressed', String(!open));
+    $('maxChecksTab').setAttribute('aria-pressed', String(open));
+  }
+  $('maxSearchTab').onclick = () => checkOptions(false);
+  $('maxChecksTab').onclick = () => checkOptions(true);
   const switches = all('#maximumPage [data-maximum]');
   const draftOptions = () => Object.fromEntries(switches.map((el) => [el.dataset.maximum, el.checked]));
   const describeMaximum = () => {
@@ -243,9 +326,11 @@ function openSettings(initialTab) {
         ? 'Use forced or exact endgame replies in Practice.'
         : 'Play the only legal reply in Practice.';
     $('maxAheadInfo').textContent =
-      $('sidePref').value === 'both'
-        ? 'Prepare a reply for up to 15 s in timed Practice or Auto for both sides.'
-        : 'Prepare up to 15 s in Practice. Single-side analysis skips this.';
+      $('resources').value === 'efficient'
+        ? 'Paused by the Efficient profile in Engine.'
+        : $('sidePref').value === 'both'
+          ? 'Prepare a reply for up to 15 s in timed Practice or Auto for both sides.'
+          : 'Prepare up to 15 s in Practice. Single-side analysis skips this.';
     $('maxDetails').textContent =
       prefs.infinite && game === 'study'
         ? 'Unlimited starts fresh. Early finish, reuse and Think ahead apply only to timed searches.'
@@ -291,11 +376,15 @@ function openSettings(initialTab) {
     const wasPredicting = mayForecast();
     const couldStore = persistStudies();
     const draft = draftOptions();
+    const changeBook = $('bookMode').value !== prefs.bookMode;
+    if ($('resources').value !== prefs.resources) cancelForecast();
+    for (const id of extras) prefs[id] = $(id).value;
     const changed =
+      (changeBook && board.ply <= 10 && game === 'study' && prefs.mode !== 'maximum') ||
       +$('threads').value !== prefs.threads ||
       +$('memory').value !== prefs.memory ||
       (prefs.mode === 'maximum' &&
-        ['parallel', 'early', 'tables', 'verify'].some((k) => prefs.maximum[k] !== draft[k]));
+        maxKeys.filter((k) => !['reuse', 'ahead'].includes(k)).some((k) => prefs.maximum[k] !== draft[k]));
     prefs.maximum = draft;
     describeAdvancedButton();
     prefs.thinkAhead = $('thinkAhead').checked;
@@ -331,7 +420,7 @@ function openSettings(initialTab) {
       runButton();
     }
     if ((changed && wasBusy && busy) || ((changed || !before) && prefs.auto && game === 'study' && !busy))
-      start();
+      start(true);
     else if (
       !wasPredicting &&
       mayForecast() &&
@@ -340,7 +429,8 @@ function openSettings(initialTab) {
       game === 'study' &&
       result?.done &&
       !result.stopped &&
-      !result.cached
+      !result.cached &&
+      !result.book
     )
       forecast(result.best);
   };

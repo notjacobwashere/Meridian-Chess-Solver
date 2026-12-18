@@ -1,0 +1,350 @@
+/* Study actions use the same surfaces and colors in both themes. */
+.lineTools,
+.resourceInfo,
+.reviewControls,
+.trainingTools,
+.answerChoices {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.lineTools {
+  margin: 8px 0 -4px;
+  gap: 3px;
+}
+.lineTools button,
+#reviewGame,
+.resourceInfo button,
+.trainingTools button {
+  color: var(--muted);
+  padding: 5px 8px;
+  font-size: 13px;
+  min-height: 28px;
+  height: auto;
+}
+#reviewGame,
+#whyMove,
+.trainingTools #drill {
+  color: var(--green);
+}
+#whyMove {
+  margin-right: auto;
+}
+#whyMove:after {
+  content: attr(data-level);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  margin-left: 2px;
+}
+#whyMove[data-level='Critical']:after,
+#gradeList .swing summary span:last-child {
+  color: var(--danger);
+}
+#whyMove[data-level='Opening']:after {
+  display: none;
+}
+.hudConfig {
+  margin-top: 12px;
+  border-bottom: 1px solid var(--stroke);
+  padding-bottom: 8px;
+}
+.hudConfig summary,
+#gradeList summary {
+  cursor: pointer;
+  padding: 7px 0;
+  font-weight: 550;
+}
+.hudConfig small,
+.resourceInfo small,
+#usagePanel small,
+#facts small,
+#reviewStatus {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.hudConfig .formgrid {
+  margin: 8px 0;
+}
+.resourceInfo {
+  margin: 10px 0;
+  flex-wrap: nowrap;
+}
+.resourceInfo small {
+  flex: 1;
+}
+.resourceInfo button {
+  background: var(--field);
+  color: var(--text);
+}
+#usagePanel,
+.evidence,
+.pairLine {
+  background: var(--field);
+  padding: 14px;
+  border-radius: 13px;
+  margin: 12px 0;
+}
+.usageGrid {
+  margin: 10px 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 11px 9px;
+}
+.usageGrid span {
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.usageGrid b {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  font-size: 16px;
+}
+.evidence {
+  background: var(--pale);
+}
+.evidence b {
+  color: var(--green);
+}
+#facts h3,
+#usagePanel h3 {
+  font-size: 15px;
+  font-weight: 600;
+  margin: 14px 0 2px;
+}
+#usagePanel h3 {
+  margin: 0;
+}
+#facts ul {
+  padding-left: 19px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 6px 0 16px;
+}
+#facts p,
+.evidence p,
+.pairLine p {
+  margin: 5px 0 0;
+}
+.pairLine b {
+  float: right;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pairLine p {
+  clear: both;
+  overflow-wrap: anywhere;
+}
+.repertoireList {
+  max-height: 48vh;
+  overflow: auto;
+}
+.repertoireList > div {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+}
+.repertoireList button {
+  height: auto;
+}
+.repertoireList .openingPick {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  text-align: left;
+  gap: 4px;
+  align-items: center;
+  flex: 1;
+  min-height: 44px;
+  padding: 8px 10px;
+  background: var(--field);
+}
+.repertoireList span {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.repertoireList b {
+  font-size: 12px;
+  color: var(--green);
+}
+.repertoireList .starMove {
+  font-size: 20px;
+  width: 34px;
+  padding: 6px;
+  color: var(--muted);
+}
+.repertoireList [aria-pressed='true'] {
+  color: #e7a62d;
+}
+#rows .line.favorited strong:after {
+  content: ' ★';
+  font-size: 12px;
+  color: #d9a13b;
+}
+#body .formlabel {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0;
+}
+.reviewControls {
+  align-items: end;
+}
+.reviewControls .formlabel {
+  flex: 1;
+  min-width: 155px;
+}
+.reviewControls button {
+  margin-bottom: 10px;
+}
+#gradeList {
+  max-height: 44vh;
+  overflow: auto;
+}
+#gradeList details {
+  border-top: 1px solid var(--stroke);
+}
+#gradeList details:first-child {
+  margin-top: 9px;
+}
+#gradeList details[open] {
+  padding-bottom: 12px;
+}
+#gradeList summary {
+  display: flex;
+  justify-content: space-between;
+  padding: 11px 3px;
+  font-size: 14px;
+}
+#gradeList summary span:last-child {
+  color: var(--muted);
+  font-size: 13px;
+}
+#gradeList summary:hover {
+  color: var(--green);
+}
+.trainingTools {
+  margin: 10px 0 0;
+  gap: 4px;
+}
+.quizBoard {
+  width: min(100%, 46vh);
+  margin: 0 auto;
+  aspect-ratio: 1;
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  overflow: hidden;
+  border-radius: 10px;
+}
+.quizBoard span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  background: var(--light);
+  color: var(--dark);
+}
+.quizBoard .dark {
+  background: var(--dark);
+  color: var(--light);
+}
+.quizBoard .target {
+  box-shadow: inset 0 0 0 4px #efb443;
+}
+.quizBoard svg,
+.quizBoard img {
+  width: 90%;
+  height: 90%;
+  position: absolute;
+}
+.quizBoard sup,
+.quizBoard sub {
+  position: absolute;
+  font: 600 10px 'Segoe UI';
+  line-height: 1;
+}
+.quizBoard sup {
+  top: 2px;
+  left: 2px;
+}
+.quizBoard sub {
+  bottom: 1px;
+  right: 2px;
+}
+.answerChoices {
+  margin: 10px 0;
+}
+.answerChoices button {
+  flex: 1;
+}
+.answerChoices .right {
+  color: var(--green);
+  background: var(--pale);
+  opacity: 1;
+}
+@media (max-width: 510px) {
+  #whyMove:after {
+    display: none;
+  }
+  .lineTools button {
+    padding: 5px;
+  }
+  .reviewControls {
+    display: grid;
+  }
+  #reviewGame {
+    padding: 5px;
+  }
+  .repertoireList .openingPick {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+  }
+}
+
+.savedOpeningTools,
+.savedOpeningRow,
+.savedOpeningTools label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.savedOpeningTools {
+  justify-content: space-between;
+  margin: 10px 0 6px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.savedOpeningTools select {
+  width: auto;
+  padding: 5px 8px;
+}
+.savedOpeningTools button {
+  font-size: 13px;
+  color: var(--muted);
+  padding: 7px 10px;
+}
+.savedOpeningTools [aria-pressed='true'] {
+  background: var(--pale);
+  color: var(--green);
+}
+.savedOpeningRow {
+  border-top: 1px solid var(--stroke);
+}
+#matches .savedOpeningRow button:first-child {
+  min-width: 0;
+  flex: 1;
+}
+#matches button.saveOpening {
+  width: 36px;
+  font-size: 20px;
+  justify-content: center;
+  color: var(--muted);
+}
+#matches button.saveOpening[aria-pressed='true'] {
+  color: #dba742;
+}

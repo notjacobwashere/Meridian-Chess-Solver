@@ -1,0 +1,850 @@
+{
+  "book": {
+    "available": 195,
+    "depth_high": 36,
+    "depth_low": 26,
+    "depth_median": 31,
+    "prepared": 205,
+    "sha256": "8dd689f4443e285285b731af256b50f178a772f816248f164f5b5cd678d2ba37",
+    "total_budget": 8820000000
+  },
+  "book_comparison": {
+    "changed": 44,
+    "distinct_pairs": 18,
+    "highest_cp": 11,
+    "loss_25cp": 0,
+    "loss_50cp": 0,
+    "lowest_cp": -8,
+    "mean_cp": 1.477,
+    "median_cp": -1.0,
+    "negative": 23,
+    "neutral": 1,
+    "positive": 20,
+    "sum_cp": 65
+  },
+  "desktop": {
+    "drawing": {
+      "1": {
+        "2.1": {
+          "cpu_ms": 1937.5,
+          "median_ms_per_update": 2.2549,
+          "n": 896.0,
+          "pixels_per_update": 694144,
+          "wall_ms": 2015.2123
+        },
+        "2.2": {
+          "cpu_ms": 421.875,
+          "median_ms_per_update": 0.5488,
+          "n": 896.0,
+          "pixels_per_update": 62056,
+          "wall_ms": 493.6974
+        }
+      },
+      "128": {
+        "2.1": {
+          "cpu_ms": 1906.25,
+          "median_ms_per_update": 2.2222,
+          "n": 896.0,
+          "pixels_per_update": 694144,
+          "wall_ms": 1999.2751
+        },
+        "2.2": {
+          "cpu_ms": 218.75,
+          "median_ms_per_update": 0.2624,
+          "n": 896.0,
+          "pixels_per_update": 26561,
+          "wall_ms": 235.0007
+        }
+      },
+      "8": {
+        "2.1": {
+          "cpu_ms": 1984.375,
+          "median_ms_per_update": 2.2413,
+          "n": 896.0,
+          "pixels_per_update": 694144,
+          "wall_ms": 1997.658
+        },
+        "2.2": {
+          "cpu_ms": 250.0,
+          "median_ms_per_update": 0.3096,
+          "n": 896.0,
+          "pixels_per_update": 30673,
+          "wall_ms": 276.3051
+        }
+      }
+    },
+    "prediction": {
+      "2.1": {
+        "controller_cpu_s": 0.07811,
+        "engine_cpu_s": 148.32813,
+        "forced": 2,
+        "forced_predictions": 2.0,
+        "forecasts": 10.0,
+        "quiet": 10
+      },
+      "2.2": {
+        "controller_cpu_s": 0.0,
+        "engine_cpu_s": 0.0,
+        "forced": 2,
+        "forced_predictions": 2.0,
+        "forecasts": 0.0,
+        "quiet": 10
+      }
+    },
+    "tracking": {
+      "hold": {
+        "2.1": {
+          "frames": 150.0,
+          "hud": 24.0,
+          "probes": 0.0,
+          "reads": 138.0,
+          "runs": 3,
+          "thread_ms_s": 20.636,
+          "total_thread_ms": 311.418,
+          "wall_ms": 15027.936
+        },
+        "2.2": {
+          "frames": 150.0,
+          "hud": 23.0,
+          "probes": 0.0,
+          "reads": 0.0,
+          "runs": 3,
+          "thread_ms_s": 9.893,
+          "total_thread_ms": 147.261,
+          "wall_ms": 15030.256
+        }
+      },
+      "live": {
+        "2.1": {
+          "frames": 152.0,
+          "hud": 23.0,
+          "probes": 0.0,
+          "reads": 136.0,
+          "runs": 3,
+          "thread_ms_s": 18.809,
+          "total_thread_ms": 289.885,
+          "wall_ms": 15031.975
+        },
+        "2.2": {
+          "frames": 151.0,
+          "hud": 23.0,
+          "probes": 144.0,
+          "reads": 30.0,
+          "runs": 3,
+          "thread_ms_s": 16.352,
+          "total_thread_ms": 249.218,
+          "wall_ms": 15020.609
+        }
+      },
+      "paused": {
+        "2.1": {
+          "frames": 0.0,
+          "hud": 0.0,
+          "probes": 0.0,
+          "reads": 0.0,
+          "runs": 3,
+          "thread_ms_s": 2.059,
+          "total_thread_ms": 30.871,
+          "wall_ms": 15020.235
+        },
+        "2.2": {
+          "frames": 0.0,
+          "hud": 0.0,
+          "probes": 0.0,
+          "reads": 0.0,
+          "runs": 3,
+          "thread_ms_s": 1.062,
+          "total_thread_ms": 16.237,
+          "wall_ms": 15032.648
+        }
+      },
+      "still": {
+        "2.1": {
+          "frames": 0.0,
+          "hud": 24.0,
+          "probes": 0.0,
+          "reads": 34.0,
+          "runs": 3,
+          "thread_ms_s": 5.38,
+          "total_thread_ms": 81.405,
+          "wall_ms": 15022.789
+        },
+        "2.2": {
+          "frames": 0.0,
+          "hud": 24.0,
+          "probes": 2.0,
+          "reads": 21.0,
+          "runs": 3,
+          "thread_ms_s": 4.074,
+          "total_thread_ms": 60.602,
+          "wall_ms": 15032.779
+        }
+      }
+    },
+    "vision": {
+      "changed": [
+        163.89,
+        156.48
+      ],
+      "stable": [
+        64.58,
+        39.58
+      ],
+      "tracking": [
+        69.84,
+        50
+      ],
+      "verified": 378
+    }
+  },
+  "fixed": {
+    "fixed": {
+      "arasan": {
+        "moves_accepted": 124.0,
+        "n": 200,
+        "points": 1240.0
+      },
+      "sts": {
+        "moves_accepted": 95.0,
+        "n": 120,
+        "points": 1069.0
+      }
+    },
+    "focus": {
+      "arasan": {
+        "moves_accepted": 125.0,
+        "n": 200,
+        "points": 1250.0
+      },
+      "sts": {
+        "moves_accepted": 93.0,
+        "n": 120,
+        "points": 1059.0
+      }
+    }
+  },
+  "lifetime": {
+    "2.1": {
+      "cold_cpu_s": 12.0625,
+      "cold_ms": 1590.2545,
+      "cold_started": 10.0,
+      "controller_s": 4.21875,
+      "cpu_s": 1717.76563,
+      "engine_s": 1713.54688,
+      "games": {
+        "italian": {
+          "cpu_s": 210.07812,
+          "decisions": 22,
+          "hits": 0.0,
+          "ms": 17547.612
+        },
+        "queens-gambit": {
+          "cpu_s": 922.23438,
+          "decisions": 20,
+          "hits": 0.0,
+          "ms": 62107.946
+        },
+        "sicilian": {
+          "cpu_s": 237.1875,
+          "decisions": 22,
+          "hits": 0.0,
+          "ms": 17594.418
+        },
+        "sideline": {
+          "cpu_s": 194.82812,
+          "decisions": 18,
+          "hits": 0.0,
+          "ms": 14868.855
+        },
+        "uncommon": {
+          "cpu_s": 153.4375,
+          "decisions": 14,
+          "hits": 0.0,
+          "ms": 11843.562
+        }
+      },
+      "hit_ms": null,
+      "hits": 0,
+      "median_ms": 709.6825,
+      "ms": 123962.393,
+      "p95_ms": 3010.557,
+      "requests": 96,
+      "subsequent_hits_ms": null
+    },
+    "2.2": {
+      "cold_cpu_s": 0.21093,
+      "cold_ms": 233.108,
+      "cold_started": 0.0,
+      "controller_s": 3.03125,
+      "cpu_s": 379.35937,
+      "engine_s": 376.32812,
+      "games": {
+        "italian": {
+          "cpu_s": 23.64062,
+          "decisions": 22,
+          "hits": 20.0,
+          "ms": 3202.908
+        },
+        "queens-gambit": {
+          "cpu_s": 90.17188,
+          "decisions": 20,
+          "hits": 18.0,
+          "ms": 7752.328
+        },
+        "sicilian": {
+          "cpu_s": 2.57812,
+          "decisions": 22,
+          "hits": 22.0,
+          "ms": 519.209
+        },
+        "sideline": {
+          "cpu_s": 132.29688,
+          "decisions": 18,
+          "hits": 6.0,
+          "ms": 10408.99
+        },
+        "uncommon": {
+          "cpu_s": 130.67188,
+          "decisions": 14,
+          "hits": 2.0,
+          "ms": 10550.02
+        }
+      },
+      "hit_ms": 1.5235,
+      "hits": 68,
+      "median_ms": 2.297,
+      "ms": 32433.455,
+      "p95_ms": 1365.153,
+      "requests": 96,
+      "subsequent_hits_ms": 1.485
+    },
+    "cold_ms_reduction_pct": 85.34,
+    "cpu_s_reduction_pct": 77.92,
+    "ms_reduction_pct": 73.84
+  },
+  "other_comparison": {
+    "changed": 9,
+    "distinct_pairs": 7,
+    "highest_cp": 16,
+    "loss_25cp": 0,
+    "loss_50cp": 0,
+    "lowest_cp": -3,
+    "mean_cp": 3.111,
+    "median_cp": 1,
+    "negative": 3,
+    "neutral": 1,
+    "positive": 5,
+    "sum_cp": 28
+  },
+  "preparation": {
+    "adaptive": {
+      "first_active_ply": [
+        7,
+        7,
+        7
+      ],
+      "median_game_cpu_s": 11.96873,
+      "median_ms": 703.237,
+      "times": [
+        702.704,
+        703.568,
+        703.237
+      ]
+    },
+    "efficient": {
+      "first_active_ply": [
+        10,
+        10,
+        10
+      ],
+      "median_game_cpu_s": 12.03125,
+      "median_ms": 1351.694,
+      "times": [
+        1351.694,
+        1350.483,
+        1360.314
+      ]
+    },
+    "performance": {
+      "first_active_ply": [
+        1,
+        1,
+        1
+      ],
+      "median_game_cpu_s": 11.96874,
+      "median_ms": 703.203,
+      "times": [
+        703.203,
+        703.308,
+        702.597
+      ]
+    }
+  },
+  "response": {
+    "2.1": {
+      "cold_cpu_s": 11.98437,
+      "cold_ms": 1591.103,
+      "cold_started": 10.0,
+      "controller_s": 3.87498,
+      "cpu_s": 1753.23443,
+      "engine_s": 1749.35936,
+      "games": {
+        "italian": {
+          "cpu_s": 240.09376,
+          "decisions": 22,
+          "hits": 0.0,
+          "ms": 17564.621
+        },
+        "queens-gambit": {
+          "cpu_s": 924.60941,
+          "decisions": 20,
+          "hits": 0.0,
+          "ms": 62002.529
+        },
+        "sicilian": {
+          "cpu_s": 239.73438,
+          "decisions": 22,
+          "hits": 0.0,
+          "ms": 17540.239
+        },
+        "sideline": {
+          "cpu_s": 196.34375,
+          "decisions": 18,
+          "hits": 0.0,
+          "ms": 14865.929
+        },
+        "uncommon": {
+          "cpu_s": 152.45313,
+          "decisions": 14,
+          "hits": 0.0,
+          "ms": 11677.076
+        }
+      },
+      "hit_ms": null,
+      "hits": 0,
+      "median_ms": 707.8615,
+      "ms": 123650.394,
+      "p95_ms": 3032.89,
+      "requests": 96,
+      "subsequent_hits_ms": null
+    },
+    "2.2": {
+      "cold_cpu_s": 0.1875,
+      "cold_ms": 220.8285,
+      "cold_started": 0.0,
+      "controller_s": 2.51563,
+      "cpu_s": 382.43748,
+      "engine_s": 379.92186,
+      "games": {
+        "italian": {
+          "cpu_s": 23.84373,
+          "decisions": 22,
+          "hits": 20.0,
+          "ms": 3266.824
+        },
+        "queens-gambit": {
+          "cpu_s": 94.79687,
+          "decisions": 20,
+          "hits": 18.0,
+          "ms": 7743.425
+        },
+        "sicilian": {
+          "cpu_s": 0.42187,
+          "decisions": 22,
+          "hits": 22.0,
+          "ms": 482.6
+        },
+        "sideline": {
+          "cpu_s": 130.87503,
+          "decisions": 18,
+          "hits": 6.0,
+          "ms": 10431.255
+        },
+        "uncommon": {
+          "cpu_s": 132.49998,
+          "decisions": 14,
+          "hits": 2.0,
+          "ms": 10397.14
+        }
+      },
+      "hit_ms": 1.4655,
+      "hits": 68,
+      "median_ms": 2.0695,
+      "ms": 32321.244,
+      "p95_ms": 1364.323,
+      "requests": 96,
+      "subsequent_hits_ms": 1.4025
+    },
+    "cold_ms_reduction_pct": 86.12,
+    "cpu_s_reduction_pct": 78.19,
+    "ms_reduction_pct": 73.86
+  },
+  "solved": {
+    "balanced": {
+      "2.1": {
+        "correct": 70.0,
+        "median_ms": 0.54,
+        "n": 70,
+        "per_suite": {
+          "defense": 27.0,
+          "mate1": 12.0,
+          "mate2": 12.0,
+          "mate3": 19.0
+        }
+      },
+      "2.2": {
+        "correct": 70.0,
+        "median_ms": 0.5,
+        "n": 70,
+        "per_suite": {
+          "defense": 27.0,
+          "mate1": 12.0,
+          "mate2": 12.0,
+          "mate3": 19.0
+        }
+      }
+    },
+    "endgames": {
+      "new": {
+        "hit": 24.0,
+        "n": 24
+      },
+      "old": {
+        "hit": 24.0,
+        "n": 24
+      }
+    },
+    "light": {
+      "2.1": {
+        "correct": 70.0,
+        "median_ms": 0.52,
+        "n": 70,
+        "per_suite": {
+          "defense": 27.0,
+          "mate1": 12.0,
+          "mate2": 12.0,
+          "mate3": 19.0
+        }
+      },
+      "2.2": {
+        "correct": 70.0,
+        "median_ms": 0.5,
+        "n": 70,
+        "per_suite": {
+          "defense": 27.0,
+          "mate1": 12.0,
+          "mate2": 12.0,
+          "mate3": 19.0
+        }
+      }
+    },
+    "maximum": {
+      "2.1": {
+        "correct": 70.0,
+        "median_ms": 0.525,
+        "n": 70,
+        "per_suite": {
+          "defense": 27.0,
+          "mate1": 12.0,
+          "mate2": 12.0,
+          "mate3": 19.0
+        }
+      },
+      "2.2": {
+        "correct": 70.0,
+        "median_ms": 0.495,
+        "n": 70,
+        "per_suite": {
+          "defense": 27.0,
+          "mate1": 12.0,
+          "mate2": 12.0,
+          "mate3": 19.0
+        }
+      }
+    },
+    "promotions": {
+      "captures": 8.0,
+      "control_ms": 0.4775,
+      "decision_ms": 0.5895,
+      "n": 16
+    }
+  },
+  "timed": [
+    {
+      "balanced": {
+        "2.1": {
+          "accepted": 14,
+          "ceiling": 180,
+          "cpu_controller_ms": 593.75,
+          "depth": 21.0,
+          "first_ms": 30.44,
+          "losses_cp": 23.0,
+          "nodes": 36579450.5,
+          "nps": 12193150.0,
+          "points": 159.0,
+          "stable_ms": 140.015,
+          "stop_ms": null,
+          "wall_ms": 3003.965
+        },
+        "2.2": {
+          "accepted": 14,
+          "ceiling": 180,
+          "cpu_controller_ms": 484.375,
+          "depth": 20.0,
+          "first_ms": 31.465,
+          "losses_cp": 1.0,
+          "nodes": 36106588.5,
+          "nps": 12035529.0,
+          "points": 158.0,
+          "stable_ms": 126.97,
+          "stop_ms": null,
+          "wall_ms": 3003.045
+        },
+        "differing_points": 2,
+        "graded": 3,
+        "n": 18,
+        "same_move": 16
+      },
+      "light": {
+        "2.1": {
+          "accepted": 48,
+          "ceiling": 600,
+          "cpu_controller_ms": 921.875,
+          "depth": 16.0,
+          "first_ms": 32.825,
+          "losses_cp": 442.0,
+          "nodes": 9057204.0,
+          "nps": 12938862.5,
+          "points": 520.0,
+          "stable_ms": 124.175,
+          "stop_ms": null,
+          "wall_ms": 704.055
+        },
+        "2.2": {
+          "accepted": 50,
+          "ceiling": 600,
+          "cpu_controller_ms": 1250.0,
+          "depth": 16.0,
+          "first_ms": 31.78,
+          "losses_cp": 7.0,
+          "nodes": 8914424.5,
+          "nps": 12734891.5,
+          "points": 532.0,
+          "stable_ms": 36.255,
+          "stop_ms": null,
+          "wall_ms": 703.355
+        },
+        "differing_points": 4,
+        "graded": 6,
+        "n": 60,
+        "same_move": 55
+      },
+      "maximum": {
+        "2.1": {
+          "accepted": 5,
+          "ceiling": 60,
+          "cpu_controller_ms": 203.125,
+          "depth": 25.0,
+          "first_ms": 29.395,
+          "losses_cp": 0.0,
+          "nodes": 131350878.5,
+          "nps": 13135087.0,
+          "points": 50.0,
+          "stable_ms": 266.415,
+          "stop_ms": null,
+          "wall_ms": 10004.91
+        },
+        "2.2": {
+          "accepted": 5,
+          "ceiling": 60,
+          "cpu_controller_ms": 203.125,
+          "depth": 25.0,
+          "first_ms": 34.415,
+          "losses_cp": 0.0,
+          "nodes": 127440113.0,
+          "nps": 12744011.0,
+          "points": 50.0,
+          "stable_ms": 90.895,
+          "stop_ms": null,
+          "wall_ms": 10003.095
+        },
+        "differing_points": 0,
+        "graded": 1,
+        "n": 6,
+        "same_move": 6
+      },
+      "unlimited": {
+        "2.1": {
+          "accepted": 1,
+          "ceiling": 20,
+          "cpu_controller_ms": 78.125,
+          "depth": 23.5,
+          "first_ms": 28.125,
+          "losses_cp": 0.0,
+          "nodes": 63885816.5,
+          "nps": 12773259.5,
+          "points": 15.0,
+          "stable_ms": 512.06,
+          "stop_ms": 1.951,
+          "wall_ms": 5003.58
+        },
+        "2.2": {
+          "accepted": 1,
+          "ceiling": 20,
+          "cpu_controller_ms": 46.875,
+          "depth": 24.5,
+          "first_ms": 29.695,
+          "losses_cp": 0.0,
+          "nodes": 62808888.5,
+          "nps": 12539674.0,
+          "points": 15.0,
+          "stable_ms": 1752.86,
+          "stop_ms": 2.0355,
+          "wall_ms": 5010.7
+        },
+        "differing_points": 0,
+        "graded": 0,
+        "n": 2,
+        "same_move": 2
+      }
+    },
+    {
+      "balanced": {
+        "2.1": {
+          "accepted": 13,
+          "ceiling": 180,
+          "cpu_controller_ms": 468.75,
+          "depth": 20.0,
+          "first_ms": 30.175,
+          "losses_cp": 10.0,
+          "nodes": 37149336.0,
+          "nps": 12383111.5,
+          "points": 156.0,
+          "stable_ms": 84.085,
+          "stop_ms": null,
+          "wall_ms": 3003.005
+        },
+        "2.2": {
+          "accepted": 13,
+          "ceiling": 180,
+          "cpu_controller_ms": 437.5,
+          "depth": 19.0,
+          "first_ms": 34.44,
+          "losses_cp": 13.0,
+          "nodes": 37274155.5,
+          "nps": 12424718.0,
+          "points": 150.0,
+          "stable_ms": 39.115,
+          "stop_ms": null,
+          "wall_ms": 3003.475
+        },
+        "differing_points": 2,
+        "graded": 3,
+        "n": 18,
+        "same_move": 16
+      },
+      "light": {
+        "2.1": {
+          "accepted": 48,
+          "ceiling": 600,
+          "cpu_controller_ms": 1062.5,
+          "depth": 16.0,
+          "first_ms": 33.635,
+          "losses_cp": 371.0,
+          "nodes": 9298583.5,
+          "nps": 13283690.5,
+          "points": 509.0,
+          "stable_ms": 101.93,
+          "stop_ms": null,
+          "wall_ms": 703.59
+        },
+        "2.2": {
+          "accepted": 51,
+          "ceiling": 600,
+          "cpu_controller_ms": 1000.0,
+          "depth": 16.0,
+          "first_ms": 32.26,
+          "losses_cp": 32.0,
+          "nodes": 9355212.0,
+          "nps": 13364588.0,
+          "points": 545.0,
+          "stable_ms": 37.96,
+          "stop_ms": null,
+          "wall_ms": 704.175
+        },
+        "differing_points": 5,
+        "graded": 7,
+        "n": 60,
+        "same_move": 54
+      },
+      "maximum": {
+        "2.1": {
+          "accepted": 5,
+          "ceiling": 60,
+          "cpu_controller_ms": 234.375,
+          "depth": 26.5,
+          "first_ms": 32.02,
+          "losses_cp": 0.0,
+          "nodes": 135516814.5,
+          "nps": 13551681.0,
+          "points": 50.0,
+          "stable_ms": 208.315,
+          "stop_ms": null,
+          "wall_ms": 10002.81
+        },
+        "2.2": {
+          "accepted": 5,
+          "ceiling": 60,
+          "cpu_controller_ms": 171.875,
+          "depth": 25.5,
+          "first_ms": 30.39,
+          "losses_cp": 0.0,
+          "nodes": 136927095.5,
+          "nps": 13692042.0,
+          "points": 50.0,
+          "stable_ms": 137.22,
+          "stop_ms": null,
+          "wall_ms": 10004.05
+        },
+        "differing_points": 0,
+        "graded": 1,
+        "n": 6,
+        "same_move": 6
+      },
+      "unlimited": {
+        "2.1": {
+          "accepted": 1,
+          "ceiling": 20,
+          "cpu_controller_ms": 46.875,
+          "depth": 24.0,
+          "first_ms": 33.4,
+          "losses_cp": 0.0,
+          "nodes": 61486023.5,
+          "nps": 12300453.5,
+          "points": 15.0,
+          "stable_ms": 2613.305,
+          "stop_ms": 2.4465,
+          "wall_ms": 5007.705
+        },
+        "2.2": {
+          "accepted": 1,
+          "ceiling": 20,
+          "cpu_controller_ms": 78.125,
+          "depth": 23.0,
+          "first_ms": 26.695,
+          "losses_cp": 0.0,
+          "nodes": 61459957.5,
+          "nps": 12260987.0,
+          "points": 15.0,
+          "stable_ms": 2974.56,
+          "stop_ms": 2.3935,
+          "wall_ms": 5015.105
+        },
+        "differing_points": 0,
+        "graded": 0,
+        "n": 2,
+        "same_move": 2
+      }
+    }
+  ]
+}

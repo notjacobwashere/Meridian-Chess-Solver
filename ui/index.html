@@ -17,6 +17,8 @@
     <script defer src="capture-position.js"></script>
     <script defer src="share.js"></script>
     <script defer src="settings.js"></script>
+    <script defer src="companion.js"></script>
+    <link rel="stylesheet" href="companion.css" />
   </head>
   <body>
     <header>
@@ -45,6 +47,10 @@
           <button id="expandShare" title="View shared window or set up board tracking">
             <video muted autoplay playsinline id="capture"></video
             ><span id="shareStatus" role="status">Window preview</span>
+          </button>
+          <div id="promoted" role="group" aria-label="Confirm promoted piece" hidden></div>
+          <button id="hud" hidden aria-pressed="false" title="Show a click-through HUD over the shared game">
+            HUD
           </button>
           <button id="holdShare" hidden>Pause</button
           ><button id="endShare" title="Stop sharing">Stop sharing</button>
@@ -138,7 +144,7 @@
             </div>
             <div class="stats" title="Stockfish 19 · NNUE">
               <div><span>Depth</span><strong id="depth">–</strong></div>
-              <div title="Nodes per second"><span>Nodes/sec</span><strong id="nps">–</strong></div>
+              <div title="Nodes per second"><span id="rateLabel">Nodes/sec</span><strong id="nps">–</strong></div>
               <div><span>Elapsed</span><strong id="time">0.0s</strong></div>
             </div>
           </section>
@@ -155,12 +161,19 @@
               </select>
             </div>
             <div id="rows"></div>
+            <div class="lineTools" id="lineTools" hidden>
+              <button id="whyMove"></button>
+              <button id="bookMoves" hidden>Openings</button>
+              <button id="compareMove">Compare</button>
+            </div>
+            <button id="positionChecks" hidden></button>
             <div id="tb" hidden></div>
           </section>
           <section class="card history">
             <div class="row">
               <h2>Moves</h2>
               <div class="label">
+                <button id="reviewGame" hidden>Review</button>
                 <span class="sub" id="count"></span
                 ><button
                   data-icon="pen"
@@ -366,6 +379,16 @@
             >
             <label>Analyze moves for<select id="sidePref"></select></label>
           </div>
+          <details class="hudConfig">
+            <summary>Window HUD</summary>
+            <div class="formgrid">
+              <label>Card size<select id="hudSize"><option value="85">Small</option><option value="100">Medium</option><option value="120">Large</option></select></label>
+              <label>Opacity<select id="hudOpacity"><option value="100">100%</option><option value="85">85%</option><option value="70">70%</option><option value="55">55%</option></select></label>
+              <label>Placement<select id="hudPlacement"><option value="auto">Automatic</option><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
+              <label>Information<select id="hudDetail"><option value="normal">Standard</option><option value="compact">Compact</option><option value="history">Evaluation history</option></select></label>
+            </div>
+            <small>The HUD stays over the linked window while you drag. It never clicks or plays a move.</small>
+          </details>
           <div class="pieceSelect">
             <span id="pieceSample"></span><span id="pieceName"></span
             ><button id="pieceLoad">Import PNGs</button><button id="pieceReset">Reset</button
@@ -392,9 +415,12 @@
             <small id="engineName">Stockfish · NNUE</small>
           </div>
           <div class="formgrid">
+            <label>Openings<select id="bookMode"><option value="smart">Smart book</option><option value="choose">Choose opening</option><option value="always">Always calculate</option></select></label>
+            <label>Resources<select id="resources"><option value="adaptive">Adaptive</option><option value="efficient">Efficient</option><option value="performance">Performance</option></select></label>
             <label>CPU threads<select id="threads"></select></label>
             <label>Hash memory<select id="memory"></select></label>
           </div>
+          <div class="resourceInfo"><small id="resourceHint"></small><button id="usageView">Performance</button></div>
           <div class="preference">
             <label for="rememberAnalysis"
               >Remember analysis<small>Reuse completed lines on this PC across sessions.</small></label
@@ -414,6 +440,21 @@
             <span>Offline endgames<small>Syzygy tables available on this PC.</small></span
             ><b id="endingSize"></b>
           </div>
+          <details id="tableOptions">
+            <summary>Manage endgame tables</summary>
+            <label for="packChoice">Offline coverage</label>
+            <select id="packChoice">
+              <option value="five">All five-piece endings</option>
+              <option value="core">Five pieces + 10 six-piece sets</option>
+              <option value="rook">Add rook and pawn vs. rook and pawn</option>
+            </select>
+            <small id="packNote" aria-live="polite"></small>
+            <div>
+              <button id="packCheck">Check size</button>
+              <button id="packInstall" class="primary" hidden>Download</button>
+              <button id="packCancel" hidden>Cancel</button>
+            </div>
+          </details>
           <div class="preference">
             <span
               >Search time<small
@@ -432,50 +473,96 @@
             </div>
             <button id="maxEnableAll">Enable all</button>
           </div>
-          <label class="preference">
-            <span
-              >Parallel search<small id="maxThreadInfo"
-                >Use the CPU threads selected under Engine.</small
-              ></span
-            >
-            <input id="maxParallel" type="checkbox" role="switch" data-maximum="parallel" />
-          </label>
-          <label class="preference">
-            <span
-              >Endgame tablebases<small id="maxTableInfo"
-                >Use installed Syzygy data for exact endgame outcomes.</small
-              ></span
-            >
-            <input id="maxTables" type="checkbox" role="switch" data-maximum="tables" />
-          </label>
-          <label class="preference">
-            <span>Verify forced mates<small>Check every reply for mates in 1–3 moves.</small></span>
-            <input id="maxVerify" type="checkbox" role="switch" data-maximum="verify" />
-          </label>
-          <label class="preference">
-            <span
-              >Finish solved positions early<small id="maxEarlyInfo"
-                >Stop on proof in timed Focus or Practice.</small
-              ></span
-            >
-            <input id="maxEarly" type="checkbox" role="switch" data-maximum="early" />
-          </label>
-          <label class="preference">
-            <span
-              >Reuse completed analysis<small id="maxReuseInfo"
-                >Reuse matching studies with an equal or longer time budget.</small
-              ></span
-            >
-            <input id="maxReuse" type="checkbox" role="switch" data-maximum="reuse" />
-          </label>
-          <label class="preference">
-            <span
-              >Think ahead<small id="maxAheadInfo"
-                >Prepare a reply for up to 15 s in timed Practice or Auto for both sides.</small
-              ></span
-            >
-            <input id="maxAhead" type="checkbox" role="switch" data-maximum="ahead" />
-          </label>
+          <div class="reasoningGroup" role="group" aria-label="Advanced controls">
+            <button id="maxSearchTab" aria-pressed="true">Search</button>
+            <button id="maxChecksTab" aria-pressed="false">Position checks</button>
+          </div>
+          <div id="searchOptions">
+            <label class="preference">
+              <span
+                >Parallel search<small id="maxThreadInfo"
+                  >Use the CPU threads selected under Engine.</small
+                ></span
+              >
+              <input id="maxParallel" type="checkbox" role="switch" data-maximum="parallel" />
+            </label>
+            <label class="preference">
+              <span
+                >Endgame tablebases<small id="maxTableInfo"
+                  >Use installed Syzygy data for exact endgame outcomes.</small
+                ></span
+              >
+              <input id="maxTables" type="checkbox" role="switch" data-maximum="tables" />
+            </label>
+            <label class="preference">
+              <span>Verify forced mates<small>Check every reply for mates in 1–3 moves.</small></span>
+              <input id="maxVerify" type="checkbox" role="switch" data-maximum="verify" />
+            </label>
+            <label class="preference">
+              <span
+                >Finish solved positions early<small id="maxEarlyInfo"
+                  >Stop on proof in timed Focus or Practice.</small
+                ></span
+              >
+              <input id="maxEarly" type="checkbox" role="switch" data-maximum="early" />
+            </label>
+            <label class="preference">
+              <span
+                >Reuse completed analysis<small id="maxReuseInfo"
+                  >Reuse matching studies with an equal or longer time budget.</small
+                ></span
+              >
+              <input id="maxReuse" type="checkbox" role="switch" data-maximum="reuse" />
+            </label>
+            <label class="preference">
+              <span
+                >Think ahead<small id="maxAheadInfo"
+                  >Prepare a reply for up to 15 s in timed Practice or Auto for both sides.</small
+                ></span
+              >
+              <input id="maxAhead" type="checkbox" role="switch" data-maximum="ahead" />
+            </label>
+          </div>
+          <div id="checkOptions" hidden>
+            <label class="preference">
+              <span
+                >Check for blunders<small>Check each candidate for immediate mate and stalemate.</small></span
+              >
+              <input id="maxTactical" type="checkbox" role="switch" data-maximum="tactical" />
+            </label>
+            <label class="preference">
+              <span
+                >Verify sacrifices<small
+                  >Check legal captures of an offered piece and mating replies.</small
+                ></span
+              >
+              <input id="maxMaterial" type="checkbox" role="switch" data-maximum="material" />
+            </label>
+            <label class="preference">
+              <span
+                >Move stability<small
+                  >Track changes at completed depths and flag close decisions.</small
+                ></span
+              >
+              <input id="maxStability" type="checkbox" role="switch" data-maximum="stability" />
+            </label>
+            <label class="preference">
+              <span
+                >Fortress recognition<small
+                  >Identify a defended rook pawn corner when tables confirm the draw.</small
+                ></span
+              >
+              <input id="maxEndings" type="checkbox" role="switch" data-maximum="endings" />
+            </label>
+            <label class="preference">
+              <span
+                >Reuse equivalent positions<small
+                  >Share saved analysis after a pawn move or capture resets repetition.</small
+                ></span
+              >
+              <input id="maxTranspositions" type="checkbox" role="switch" data-maximum="transpositions" />
+            </label>
+          </div>
           <small id="maxDetails"
             >Full-strength NNUE stays on. Unlimited analysis continues after proof.</small
           >

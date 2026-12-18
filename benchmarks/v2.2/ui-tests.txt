@@ -1,0 +1,85 @@
+Meridian Chess Solver 1.4 with Meridian Logic 2.2
+Local integration checks on Windows 11 using generated test boards.
+The video source and primary-button replies are controlled test inputs.
+Native HUD binding, crop geometry and window behavior use Windows fixtures.
+No live game or user screenshots were used.
+
+Windows study and generated shared video
+----------------------------------------
+PASS 108 generated boards across sizes, themes, positions and orientations.
+PASS Settings tabs, keyboard controls, update preferences, manual checks, progress, errors, cancellation, restart and restore prompts.
+PASS dark default, light and dark persistence, incomplete PNG rejection, local set import, reload and reset.
+PASS prediction rings and drag, click and undo animations.
+PASS verified mate, every legal defense, forced practice response and hidden analysis.
+PASS Maximum default-on switches, narrow layout, apply, cancel, persistence, one thread, mode isolation and reset.
+PASS HUD preserves advice across hover and cancellation, then clears only the move during verification.
+PASS HUD follows legal advice, suppresses filtered turns and clears on pause.
+PASS held and cancelled drags, f3 to f4 b6 correction, highlights, shifted board, automatic retry, auto side on flips and stale guard cancellation.
+PASS slider, persistent side filter, cancellation, local sharing, auto flip, resize, legal moves, captures, fast pair recovery, pause, mismatch, PGN import, replay seek and stop.
+PASS midgame recognition, extended rim, EP, castling, unknown turn, correction, rotation, selection, stale highlights, legal dots, release and study recovery.
+PASS Black capture by dragging and pawn move by clicking under White-only analysis.
+PASS Both colors out of turn, drag slide, undo and redo.
+PASS Exact prediction adoption, persistent verified continuations, fresh reanalysis, clear and opt-out.
+UI PASS: branding, saved results after unlimited mode, manual recomputation, invalid import recovery, practice spoilers, focus, opening library, notes, reload, searches, variation preview, keyboard navigation, drag, castling, promotion, en passant, branches, editor undo/redo, import/export, practice, stop and reflow.
+
+Interrupted capture and a late hover on release
+-----------------------------------------------
+PASS opening selection in shared board, no move injection, long hold, drop, filtered turn and pause.
+
+Video frame callbacks without a playback frame counter
+------------------------------------------------------
+PASS opening selection in shared board, no move injection, long hold, drop, filtered turn and pause.
+
+Opening selection, coaching, local storage and CPU controls
+-----------------------------------------------------------
+PASS opening book, lazy engine, favorites, resources, reasons, raw calculations, CPU counters, comparison, review, filters, practice, saved lessons and narrow HUD preferences.
+
+Maximum controls
+----------------
+PASS real Maximum checks, in-place opening moves, filtered turn and local endgame installer plan.
+
+Promotion and underpromotion
+----------------------------
+PASS promotion advice avoids stalemate and observes the side filter.
+PASS window promotion 0 a7a8 Q
+PASS window promotion 1 a7b8 N
+PASS window promotion 2 a2a1 r
+PASS window promotion 3 a2b1 b
+PASS window promotion 4 a7a8 R
+PASS window promotion 5 a7a8 Q
+PASS window promotion 6 a7a8 R
+PASS window promotion 7 a7a8 N
+
+Windows layered overlay and click-through tests
+-----------------------------------------------
+PASS all source and destination pairs, six board sizes, both orientations
+PASS identical pixels for full-board and cropped arrow rendering
+PASS multi-monitor crop
+PASS HUD in free margin
+PASS White perspective
+PASS Black perspective
+PASS transparent surface and arrow
+PASS corner and opacity
+PASS compact card
+PASS bound history input
+PASS tight crop leaves both move endpoints clear
+PASS tight crop leaves both move endpoints clear
+PASS click-through, non-activating, layered tool window
+PASS explicit activation
+PASS hidden on uncertain board
+PASS fail closed on invalid coordinates
+PASS session cleanup
+PASS actual Windows link, layered draw and placement over offscreen fixture
+PASS foreground undisturbed and transparent after Show
+PASS arrow also click-through
+PASS card update reuses arrow
+PASS checking retains card
+PASS arrow restored
+PASS lost focus
+PASS refocused
+PASS caption fixture
+PASS changed tab
+PASS original tab
+PASS stale heartbeat
+PASS renewal
+PASS source closed

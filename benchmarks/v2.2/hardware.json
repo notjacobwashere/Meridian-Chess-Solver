@@ -1,0 +1,10 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13700KF",
+  "cores": 16,
+  "threads": 24,
+  "ramGiB": 32.0,
+  "system": "Microsoft Windows 11 Home",
+  "build": "26300",
+  "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "edge": "159.0.4402.55"
+}

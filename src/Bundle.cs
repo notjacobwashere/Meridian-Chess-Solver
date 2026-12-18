@@ -16,6 +16,7 @@ namespace Meridian {
             using (var reader = new StreamReader(Resource(name), Release.Utf8)) return reader.ReadToEnd().Trim();
         }
         internal static string Version { get { return "v" + Text("Version"); } }
+        internal static string LogicVersion { get { return Engine(Text("LogicManifest")).tag; } }
         internal static Release Engine(string json) {
             return Release.Parse(json, Release.Logic, Release.PublicKey());
         }
