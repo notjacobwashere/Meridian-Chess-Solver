@@ -2,7 +2,7 @@ param([string]$Cache = (Join-Path $PSScriptRoot '..\.cache'),[string]$Packages,[
 $ErrorActionPreference='Stop'
 $Cache=(Resolve-Path -LiteralPath $Cache).Path
 if ($Packages) { $Packages=(Resolve-Path -LiteralPath $Packages).Path }
-if ($Online -and $Packages) {throw 'Choose either an signed application folder or the public release.'}
+if ($Online -and $Packages) {throw 'Choose either a signed application folder or the public release.'}
 Push-Location -LiteralPath (Split-Path $PSScriptRoot -Parent)
 try {
     $csc=Join-Path $Cache 'compiler\tasks\net472\csc.exe'

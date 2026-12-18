@@ -2,7 +2,6 @@
 param(
   [string]$Cache = (Join-Path $PSScriptRoot '.cache'),
   [string]$LogicDirectory,
-  [string]$GitHubCli = 'gh',
   [switch]$CompileOnly
 )
 if ($LogicDirectory) { $LogicDirectory = (Resolve-Path -LiteralPath $LogicDirectory -ErrorAction Stop).Path }
@@ -45,12 +44,15 @@ try {
     if ($LASTEXITCODE) {throw 'Host compilation failed'}
     $v=(Get-Content -LiteralPath VERSION -Raw).Trim()
     if (!$CompileOnly) {
-        & (Join-Path $PSScriptRoot 'tools\Get-Logic.ps1') -Cache $Cache -GitHubCli $GitHubCli -LogicDirectory $LogicDirectory
+        & (Join-Path $PSScriptRoot 'tools\Get-Logic.ps1') -Cache $Cache -LogicDirectory $LogicDirectory
     }
     $inputName=Get-Content -LiteralPath (Join-Path $Cache 'logic-input.txt') -Raw
     if ($inputName -cnotmatch '^input-[a-f0-9]{32}$'){throw 'Invalid verified input selection'}
     $assets=Join-Path $Cache $inputName
     if (!(Test-Path -LiteralPath "$assets\logic\runtime\python.exe")) {throw 'Run a complete build before using -CompileOnly.'}
+    if ((Get-Content -LiteralPath "$assets\logic\VERSION" -Raw).Trim() -cne (Get-Content -LiteralPath 'LOGIC_VERSION' -Raw).Trim()) {
+        throw 'The cached Logic version differs from LOGIC_VERSION. Run the complete build.'
+    }
     $dist=Join-Path $PSScriptRoot 'dist'
     $null=New-Item -ItemType Directory -Path $dist -Force
     & "$assets\logic\runtime\python.exe" -B tools\release.py $assets

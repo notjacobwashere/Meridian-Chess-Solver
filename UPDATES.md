@@ -1,6 +1,6 @@
 # Standalone installation and updates
 
-Meridian Chess Solver ships as [one Windows executable](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/latest/download/Meridian-Chess-Solver.exe). The board, Stockfish engine, Meridian Logic, endgame data and runtime travel together. No GitHub credentials or separate engine download are required to install, use or update the application.
+Meridian Chess Solver ships as one Windows executable. This v1.1 build is local. Update checks still read the public Solver feed and skip older versions. The board, Stockfish engine, Meridian Logic, endgame data and runtime travel together. No GitHub credentials or separate engine download are required to install, use or update the application.
 
 ## Settings
 
@@ -29,23 +29,19 @@ Each version unpacks into a fresh folder under `%LOCALAPPDATA%\MeridianChess\Ins
 
 The launcher keeps the latest embedded package available for offline repair. After a rollback, **Repair app** can therefore restore the newer bundled release. Keep personal files out of versioned installation folders. The launcher can reclaim older application files after a successful update.
 
-## Publishing a release
+## Build a local standalone version
 
-For a normal publisher build, start from a clean checkout with the GitHub CLI signed in to an account able to read Meridian Logic. Only the publisher needs access. The [public rebuild path](README.md#build-and-verify) accepts the exact signed dependency exported from an existing Solver executable.
+The publisher keeps the Solver and Logic source folders together. The app uses only the complete Solver update feed. The build does not access a Logic repository or publish anything.
 
-1. Publish the intended stable Logic build first. Attach its `Meridian-Logic-windows-x64.zip` and signed `Meridian-Logic.json` to the private release. The Logic payload must contain `PRODUCT`, `VERSION`, protocol 1 and the corresponding source and licenses.
-2. Set Solver’s `VERSION`, both C# assembly versions in `src/Host.cs` and `src/Standalone.cs` and the version in `src/app.manifest`. Use a new increasing tag for every subsequent release.
-3. Run the regular build. It resolves the latest stable Logic tag, fetches both assets at that exact tag and checks the signature, product, protocol, version and hashes before using its runtime. A failed fetch stops a release build. `-CompileOnly` reuses an existing development cache. Never use it to select the latest release.
-4. Run tests, sign and check the whole executable. Replace the example tag with the new version.
+1. Prepare the pinned dependencies in `..\Meridian-Logic` with its `build.ps1`. Run the Logic tests there. Keep the matching engine source, licenses and notices with the binaries.
+2. Match `LOGIC_VERSION` to the reviewed Logic `VERSION`. Update Solver’s `VERSION`, assembly versions in `src\Host.cs` and `src\Standalone.cs` and the version in `src\app.manifest` for a new build.
+3. With the existing publisher key available, run these commands from Solver.
 
 ```powershell
-.\build.ps1
-.\tests\run.ps1
-.\tools\PublishManifest.ps1 -Product Meridian-Chess-Solver -Directory .\dist -Tag v1.0
+.\tools\Build-Local.ps1
 .\tests\run.ps1 -Packages .\dist
 ```
 
-Use `-GitHubCli C:\path\to\gh.exe` if the CLI is outside PATH. The build never embeds a CLI configuration or credential. The signing script also accepts `-Product Meridian-Logic` for a separate engine release. The Windows publisher key is protected by [DPAPI](https://learn.microsoft.com/en-us/dotnet/api/system.security.cryptography.protecteddata?view=netframework-4.8) at `%LOCALAPPDATA%\MeridianPublisher\release-key.dpapi` and belongs to the current Windows user. Protect that account and its recovery material. Never commit or distribute private key data. A copy of the encrypted file alone may not work under another profile. Replacing the key requires an explicit trust transition.
+This repacks the current local Logic source, signs its descriptor, verifies the exact pinned version and archive before using its runtime, builds one Windows EXE and generates a signed descriptor. The signing script uses the current Windows user's protected key in `%LOCALAPPDATA%\MeridianPublisher\release-key.dpapi`. Never commit or distribute the private key. These signatures protect update metadata. Windows Authenticode signing is separate.
 
-5. Compare a clean rebuild using the exported inputs. Attach `Meridian-Chess-Solver.exe`, `Meridian-Chess-Solver.json` and `SHA256SUMS.txt` with hashes for both assets to the public Solver release. Mark it latest. Run `.\tests\run.ps1 -Online` to validate a clean download and offline repair in a temporary test installation.
-
+To reproduce a build without a private key, use the [matching EXE and exported signed inputs](README.md#build-and-verify). Plain `build.ps1` accepts `-LogicDirectory` or defaults to the sibling `Meridian-Logic\dist`. `-CompileOnly` is for development with a prepared cache. It rejects a different Logic version. Compare the resulting EXE digest with the original before installing.

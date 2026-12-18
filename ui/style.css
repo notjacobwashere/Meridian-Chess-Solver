@@ -1087,6 +1087,21 @@ h3 {
   overflow: hidden;
   margin: auto;
 }
+#verifiedReplies {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+}
+#verifiedReplies select {
+  flex: 1;
+  min-width: 170px;
+  font-size: 14px;
+  padding: 8px;
+}
 #steps {
   display: flex;
   flex-wrap: wrap;
@@ -2168,4 +2183,19 @@ dialog {
 }
 #shareStatus[data-state='drag'] {
   color: var(--muted);
+}
+
+#arrows circle {
+  filter: drop-shadow(0 1px 1.4px #24160380);
+}
+@media (prefers-reduced-motion: no-preference) {
+  #arrows circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: markDestination 190ms ease-out;
+  }
+  @keyframes markDestination {
+    from { transform: scale(.74); opacity: .35; }
+    to { transform: scale(1); opacity: 1; }
+  }
 }

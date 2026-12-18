@@ -1,8 +1,8 @@
-# Meridian Chess Solver v1.0
+# Meridian Chess Solver v1.1
 
 ## Run it
 
-Download [Meridian-Chess-Solver.exe](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/latest/download/Meridian-Chess-Solver.exe) from the Solver release. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
+Use the local `Meridian-Chess-Solver.exe` for v1.1. The GitHub release may be older. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
 
 The download contains Meridian Logic, the Stockfish 19 engine, the Python runtime, a local opening library and endgame data. Setup and analysis both work without internet access. The app uses .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) normally included in Windows 11. For a startup failure, check WebView2 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
@@ -28,18 +28,20 @@ The default Meridian pieces are original SVGs. To use your own set, go to **Sett
 
 ## Study a position
 
-- Click a piece and a destination, or drag the piece. Dots and rings identify legal moves. Choose your piece after moving a pawn to the last rank. The gold arrow is the leading suggestion. Hover over a candidate to preview its arrow. Settings can show one, all three or no arrows.
+- Click a piece and a destination, or drag the piece. Dots and rings identify legal moves. Choose your piece after moving a pawn to the last rank. The gold arrow points to a ring around the predicted destination. Pieces slide from their original squares on clicks, drops, single-step navigation and tracked moves, including rapid replies. Windows reduced motion disables these effects. Hover over a candidate to preview its arrow. Settings can show one, all three or no arrows.
 - Drag the **Reasoning** slider or click one of its three labels. Choose **Light** for 700 ms of engine time, **Balanced** for 3 seconds, or **Maximum** for 1 to 86,400 seconds or an unlimited search. All use full-strength NNUE. Stop keeps the latest result. An unlimited search can also end if Stockfish reaches its internal limit. Starting the program or reallocating the hash table takes extra time. Searches longer than 60 seconds and unlimited searches do not automatically restart when the app reopens.
-- Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. On the other side’s turn the app stops the search, clears suggestions and blocks manual analysis. With Auto on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
-- **Auto** starts analysis after a move. When revisiting an identical position and move history, it can instantly display a completed result labeled **Saved result**. Use **Analyze again** for a fresh calculation. The cache holds up to 96 entries in this session, excludes practice and unlimited searches, and resets on a new game or import.
+- Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. This setting controls engine suggestions only. You can move either color in Analysis. Moving out of turn starts a separate line from the current position and clears en passant. Use Previous to return to the earlier game and Next to reopen the line. A check must be answered first. On the other side’s turn the app pauses suggestions. With Auto on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
+- **Auto** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. The starting position, every preceding move, current FEN, line count, CPU threads and hash setting must match. The in-memory cache holds 96 positions. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
 - **3 lines** compares up to three choices. For more depth on the leading choice, switch to **Focus · 1 line** in the Best moves panel. Depth is shown beside each move. An inequality marks a search bound. Stockfish chooses the recommendation, even if a partial score from a different depth looks higher. Positive values favor White, negative values favor Black, regardless of orientation. Units are approximate pawn equivalents. M3 means White can force mate in three, and −M3 means Black can. Hover over a line for its depth and continuation. The bar's white portion grows with White's advantage. It is a visual scale, not a win percentage.
+- **Mate verified** means the local rules service confirmed a mate in one or two. For mate in two it checks every legal defense, draw claims and shorter wins. In **Explore continuation**, choose an opponent reply to see one forced finish after it. Timed Focus and Practice can finish early when the result is proven. Three-line and unlimited searches receive no early-stop request from the verifier. If there is only one legal reply, Practice plays it immediately. Analysis still evaluates the position.
+- Hover over the nodes per second figure to see the thread count and Stockfish’s sampled hash usage. The percentage describes its search table. It does not measure system memory use.
 - Click the candidate move to play it. Click the arrow **at the right of the row** to step through the continuation, then choose **Add to study** to keep the displayed portion as a variation.
 - Use the transport buttons, an entry in **Moves**, or Left, Right, Home and End. A move made from an earlier position creates a variation. Use the branch button to switch lines. The pencil adds a PGN comment to the current position. **F** flips the board. With a board square focused, arrows move keyboard focus and Enter or Space selects a square.
 - Click the book beside the position title to search by opening name or ECO code. It returns up to 50 matches. Select a result to load the complete move sequence. Opening names are for reference. Stockfish always evaluates the board independently.
 - **Import** accepts a complete six-field FEN or a single standard PGN game. Paste text or open a UTF-8 file up to 1 MB. **Export** copies or saves the current FEN or the PGN game tree with headers, notes and alternatives. PGN preserves the original mainline. Export a FEN when you need only the exact board displayed.
 - **Board editor** allows free placement. Click a palette piece, then squares, or drag from the palette. Click it again to return to moving existing pieces. Right-click removes a piece. Set the turn, castling rights, en passant target square, halfmove clock and fullmove number. Use the square crossed by the pawn for en passant. Undo and redo work inside the editor. **Use position** creates a new study after validation.
 - **Practice** starts from the current position or a new game, as either color. The engine uses one principal variation at full strength with a finite time per move. Unlimited mode switches to the configured seconds in practice. Pause the engine before navigating if desired. Use **Review in analysis** to see the evaluation again. Practice is untimed for the human.
-- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. For a dedicated session, 22 threads processed more nodes per second in the [paired tests](BENCHMARKS.md). The longer tests found the same number of reference moves at both settings. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
+- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. [Tests at 22 threads](benchmarks/v1.1/report.md#processor-and-memory) showed higher throughput and mixed move quality. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
 
 The application is for learning, offline practice and post-game review. Use it only where outside assistance is permitted.
 
@@ -54,19 +56,28 @@ Use this for a computer opponent or a completed game. [Chess.com’s Fair Play r
 
 | Match with | When to use it |
 | --- | --- |
-| Auto match | Start here. Meridian tries the current position, the loaded line, recent moves and the start of the study. It shows a proposed correction before connecting. |
+| Auto match | Try the current position, loaded line, recent moves or starting position first. If none gives a unique reading, review the detected pieces. |
 | New game | Begin at the standard starting layout. This replaces the current study when you confirm. |
-| Current position | Follow the active position or correct a nearby mismatch. For a game already in progress, use **Import** inside the sharing dialog to load its FEN. |
+| Current position | Follow the active position or correct a nearby mismatch. |
+| Read position | Start a study from the visible arrangement without importing any moves. Check the pieces, bottom color, turn and rights. |
 | Study replay | Import the matching PGN. Navigate in the other window to move forward, backward or skip through positions on the loaded line. |
+
+### Connecting during a game
+
+If the preview shows **Detected position**, compare it with the original. A question mark flags a close or unusual match. Click a piece to change its type. The turn and en passant field can be inferred from a matching pair of last-move highlights. If there is no reliable highlight, select the turn. Meridian uses the piece layout and readable board coordinates to infer the bottom player. In a sparse endgame with hidden labels, you may need to select the bottom color.
+
+Both sides’ possible castling rights are checked by default when their king and rooks are home. Clear rights that were lost earlier. A screenshot cannot reveal that history. The new study starts at move 1 with a zero halfmove clock. For accurate repetitions, clocks and original move numbers, use **Import** with PGN or FEN as appropriate. If the detection misses a square or color, try a closer crop or import the FEN.
+
+**Follow moves** confirms the position. The previous study can be restored with **New game → Restore study from before board capture** when local storage is available. This saves one previous study. Export important games separately. Clearing the saved study in Settings also removes this backup.
 
 ### When the boards disagree
 
-- **Waiting for drop** means the primary mouse button is down. Meridian waits for release and a stable position. A drag elsewhere on your PC can briefly hold tracking too.
+- **Waiting for drop** means Windows reports a held primary button or the image shows selection dots, a hover outline, a displaced piece or incomplete highlights. Meridian waits for release and checks the board again. A drag elsewhere on your PC can briefly hold tracking too. If you canceled the move, click outside the selection to clear it.
 - **Checking move** means Meridian is comparing the layout with legal continuations. A quick bot reply can be applied together with your move. A mistaken recent move can be corrected by returning to an earlier position and adding a variation. Existing branches and notes stay available.
 - **Retrying** means the image does not match. Meridian clears stale suggestions and keeps trying. Make the board fully visible. The tracker can find it again after a move or resize. Keep last-move highlighting on for better recovery.
 - **Multiple matches** means the image could fit different legal histories. In a promotion, complete the promotion manually in Meridian, then resume. If recovery remains ambiguous, use the preview to import the matching FEN or PGN. Repeated positions in replay can also require selecting a turn in **Moves**.
 
-The detector uses piece colors, empty squares and visible last-move highlights. It cannot identify every piece type, reconstruct unseen castling rights or recover an arbitrary game from a single screenshot. Check the pieces and side to move. Angled 3D views, cropped boards and overlays can prevent recognition.
+The detector uses the checkerboard, piece colors, shape and last-move highlights. It can misread unusual styles, annotations, occlusion or perspective. Keep the board flat, visible and clear of arrows when connecting. The tracker will not create a new study automatically during a mismatch. Choose **Review shared position** and then **Match with → Read position** to reconnect if the history no longer fits.
 
 **Pause** holds tracking until **Resume**. **Stop sharing** releases the stream. Switching to Practice or Board editor also ends sharing. Select the window again after restarting.
 
@@ -120,6 +131,6 @@ Get-ChildItem (Join-Path $check 'verify-profile')
 
 ## Rebuild
 
-A first build fetches pinned WebView2 and Roslyn dependencies and verifies their SHA-256 digests. `-Cache C:\path\to\cache` selects a previously populated cache for offline builds. The public rebuild uses the exact signed inputs exported from a release. A publisher build obtains the latest signed Logic release. Neither process puts GitHub credentials in the application. The desktop payload has sorted entries and fixed timestamps. Use a clean checkout and the pinned compiler and runtime for a byte-for-byte comparison.
+A first build fetches pinned WebView2 and Roslyn dependencies and verifies their SHA-256 digests. `-Cache C:\path\to\cache` selects a previously populated cache for offline builds. A rebuild uses the signed inputs exported from the matching standalone version. The publisher script builds the current local Logic sources and verifies the pinned version. No GitHub credentials are required. The desktop payload has sorted entries and fixed timestamps. Use a clean checkout and the pinned compiler and runtime for a byte-for-byte comparison.
 
-[Releasing builds](UPDATES.md#publishing-a-release) · [Licenses](LICENSE.md)
+[Local build instructions](UPDATES.md#build-a-local-standalone-version) · [Licenses](LICENSE.md)

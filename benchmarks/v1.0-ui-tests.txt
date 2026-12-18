@@ -1,0 +1,5 @@
+PASS Settings tabs, keyboard controls, update preferences, manual checks, progress, errors, cancellation, restart and restore prompts.
+PASS dark default, light and dark persistence, incomplete PNG rejection, local set import, reload and reset.
+PASS held and cancelled drags, f3 to f4 b6 correction, highlights, shifted board, automatic retry, auto side on flips and stale guard cancellation.
+PASS slider, persistent side filter, cancellation, local sharing, auto flip, resize, legal moves, captures, fast pair recovery, pause, mismatch, PGN import, replay seek and stop.
+UI PASS: branding, saved results after unlimited mode, manual recomputation, invalid import recovery, practice spoilers, focus, opening library, notes, reload, searches, variation preview, keyboard navigation, drag, castling, promotion, en passant, branches, editor undo/redo, import/export, practice, stop and reflow.

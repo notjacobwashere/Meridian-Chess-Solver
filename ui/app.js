@@ -95,13 +95,14 @@ const unlimited = () => game === 'study' && prefs.mode === 'maximum' && prefs.in
 const skipTurn = () =>
   game === 'study' && !!board && !board.end && ['w', 'b'].includes(prefs.side) && board.turn !== prefs.side;
 const sideName = () => (prefs.side === 'w' ? 'White' : 'Black');
+const budget = () => (prefs.mode === 'light' ? 0.7 : prefs.mode === 'balanced' ? 3 : prefs.duration);
 function identity() {
+  // The same FEN reached by different histories can have different draw
+  // claims. Keep the exact root, line, clocks, hardware and candidate count.
   return JSON.stringify([
     board.root,
     board.moves.slice(0, board.ply).map((m) => m.uci),
     board.fen,
-    prefs.mode,
-    prefs.mode === 'maximum' ? prefs.duration : 0,
     prefs.threads,
     prefs.memory,
     prefs.width,
@@ -110,8 +111,10 @@ function identity() {
 function remember(m) {
   if (game !== 'study' || !m.done || m.stopped || !m.rows.length || m.key !== key || unlimited()) return;
   const id = identity();
+  const previousSearch = results.get(id);
+  if (previousSearch && previousSearch.budget > budget()) return;
   results.delete(id);
-  results.set(id, m);
+  results.set(id, { budget: budget(), value: m });
   if (results.size > 96) results.delete(results.keys().next().value);
 }
 let key = 0,
@@ -186,54 +189,78 @@ function invalidate() {
   preview = -1;
   selected = null;
 }
-let dropped = '';
+let otherLegal = [],
+  branches = load('study')?.branches || [],
+  future = [];
+function snapshot() {
+  return { pgn: board.pgn, path: board.moves.map((m) => m.uci), ply: board.ply };
+}
+function manualMoves(square) {
+  return game === 'study' && pieces[square] && isWhite(pieces[square]) !== (board.turn === 'w')
+    ? otherLegal
+    : board.legal;
+}
 function glide(old, action) {
-  const delta = board.ply - (old?.ply ?? board.ply);
-  const skip = dropped;
-  dropped = '';
+  if (!old || game === 'edit' || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const delta = action === 'alternate' ? 1 : board.ply - old.ply;
   if (
-    !['play', 'jump', 'variation'].includes(action) ||
-    Math.abs(delta) !== 1 ||
-    game === 'edit' ||
-    matchMedia('(prefers-reduced-motion:reduce)').matches
+    !['play', 'jump', 'alternate', 'variation', 'synchronize'].includes(action) ||
+    !(Math.abs(delta) === 1 || (action === 'synchronize' && delta > 1 && delta <= 4))
   )
     return;
-  const move = delta === 1 ? board.moves[board.ply - 1] : old.moves[old.ply - 1];
-  if (!move) return;
-  const animate = (from, to) => {
+  if (
+    action !== 'alternate' &&
+    old.moves.slice(0, Math.min(old.ply, board.ply)).some((m, i) => m.uci !== board.moves[i]?.uci)
+  )
+    return;
+  const origins = new Map();
+  function slide(from, to) {
     if (delta < 0) [from, to] = [to, from];
+    origins.set(to, origins.get(from) || from);
+    origins.delete(from);
+  }
+  for (const move of delta < 0 ? [old.moves[old.ply - 1]] : board.moves.slice(board.ply - delta, board.ply)) {
+    const from = move.uci.slice(0, 2),
+      to = move.uci.slice(2, 4);
+    slide(from, to);
+    if (move.san.startsWith('O-O'))
+      slide((to[0] === 'g' ? 'h' : 'a') + to[1], (to[0] === 'g' ? 'f' : 'd') + to[1]);
+  }
+  const size = $('squares').getBoundingClientRect().width / 8;
+  for (const [to, from] of origins) {
     const node = $('squares').querySelector('[data-square="' + to + '"] .man');
-    if (!node) return;
+    if (!node) continue;
     const [x, y] = coords(from),
       [u, v] = coords(to);
-    const size = $('squares').clientWidth / 8;
     node.parentElement.style.zIndex = '2';
     const anim = node.animate(
-      [{ transform: 'translate(' + (x - u) * size + 'px,' + (y - v) * size + 'px)' }, { transform: 'none' }],
-      { duration: 155, easing: 'cubic-bezier(.2,.75,.3,1)' },
+      [
+        { transform: 'translate3d(' + (x - u) * size + 'px,' + (y - v) * size + 'px,0)' },
+        { transform: 'none' },
+      ],
+      { duration: Math.min(380, 245 + Math.hypot(x - u, y - v) * 20), easing: 'cubic-bezier(.3,.02,.22,1)' },
     );
     anim.onfinish = () => node.parentElement?.style.removeProperty('z-index');
-  };
-  const from = move.uci.slice(0, 2),
-    to = move.uci.slice(2, 4);
-  if (skip !== from + to) animate(from, to);
-  if (move.san.startsWith('O-O'))
-    animate((to[0] === 'g' ? 'h' : 'a') + to[1], (to[0] === 'g' ? 'f' : 'd') + to[1]);
+  }
 }
 function render(msg) {
   const oldBoard = board;
   previous = null;
+  if (msg.action === 'alternate') branches = [...branches.slice(-31), snapshot()];
+  if (['new', 'sample', 'fen', 'pgn'].includes(msg.action)) branches = [];
+  if (msg.action !== 'init') future = [];
+  otherLegal = msg.otherLegal || [];
   board = msg.state;
   tableCount = msg.tables;
   revision = msg.revision;
   cpu = msg.cpu;
   defaultThreads = msg.threads;
   prefs.threads = Math.min(prefs.threads, cpu);
-  store('study', { pgn: board.pgn, path: board.moves.map((m) => m.uci), ply: board.ply });
   waiting = false;
   const callback = afterBoard;
   afterBoard = null;
   if (callback) callback();
+  store('study', { ...snapshot(), branches });
   if (game === 'practice' && msg.action === 'play') practiceLimit = board.ply;
   if (['new', 'sample', 'fen', 'pgn', 'init'].includes(msg.action)) results.clear();
   if ($('modal').open && !$('settingsPage')) closeModal();
@@ -255,13 +282,14 @@ function render(msg) {
     !(msg.action === 'init' && prefs.mode === 'maximum' && (prefs.infinite || prefs.duration > 60))
   ) {
     const saved = !unlimited() && results.get(identity());
-    if (saved) {
-      result = saved;
-      metrics(saved);
-      status('Saved result', 'ok');
+    if (saved && saved.budget >= budget()) {
+      result = saved.value;
+      metrics(result);
+      status(saved.budget > budget() ? 'Saved · ' + elapsed(saved.budget) : 'Saved result', 'ok');
       lines();
       runButton();
-    } else autoTimer = setTimeout(start, msg.action === 'jump' ? 90 : 35);
+    } else if (msg.action === 'init') start();
+    else autoTimer = setTimeout(start, msg.action === 'jump' ? 90 : 35);
   }
 }
 function error(m) {
@@ -306,10 +334,11 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
     board.pgn = m.pgn;
     historyView();
     closeModal();
-    store('study', { pgn: board.pgn, path: board.moves.map((m) => m.uci), ply: board.ply });
+    store('study', { ...snapshot(), branches });
     return;
   }
   if (m.type === 'preview' && m.revision === revision) return explore(m.frames);
+  if (m.type === 'valid' && String(m.check).startsWith('capture-')) return CapturedPosition.validated(m);
   if (m.type === 'valid') return checkEditor(m);
   if (m.type === 'error' || m.type === 'failure') return error(m);
   if (m.type === 'warning' || m.type === 'unavailable') return toast(m.message);
@@ -336,8 +365,13 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
 });
 function metrics(m) {
   $('depth').textContent = m.depth || '–';
+  $('depth').title = 'Stockfish search depth in plies. A forced mate can reach the depth limit quickly.';
   $('nps').textContent = short(m.nps);
-  $('nps').title = m.nps.toLocaleString() + ' nodes/sec';
+  $('nps').title =
+    m.nps.toLocaleString() +
+    ' nodes/sec' +
+    (m.threads ? ' · ' + m.threads + (m.threads === 1 ? ' CPU thread' : ' CPU threads') : '') +
+    (m.hashfull != null ? ' · ' + (m.hashfull / 10).toFixed(1) + '% hash usage' : '');
   $('time').textContent = elapsed(m.seconds);
   $('time').title = m.nodes.toLocaleString() + ' nodes · ' + m.hits + ' tablebase hits';
 }
@@ -468,10 +502,10 @@ function runButton() {
     return;
   }
   if (skipTurn()) {
-    b.textContent = 'Waiting for ' + sideName();
+    b.textContent = (board.turn === 'b' ? 'Black' : 'White') + ' to move';
     b.classList.remove('busy');
     b.disabled = true;
-    status('Waiting');
+    status('Manual');
     return;
   }
   b.classList.toggle('busy', busy);
@@ -550,7 +584,11 @@ function toggle() {
 }
 $('run').onclick = toggle;
 const elapsed = (s) =>
-  s < 60 ? s.toFixed(1) + 's' : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  s < 0.1
+    ? (s < 0.001 ? '<1' : Math.round(s * 1000)) + ' ms'
+    : s < 60
+      ? s.toFixed(1) + 's'
+      : Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 const short = (n) =>
   n >= 1e6 ? (n / 1e6).toFixed(2) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
 setInterval(() => {
@@ -626,6 +664,9 @@ function lines() {
         : 'Start analysis to compare legal moves.');
   if (skipTurn())
     msg =
+      'Move a ' +
+      (board.turn === 'b' ? 'black' : 'white') +
+      ' piece on the board. ' +
       (prefs.auto ? 'Analysis resumes on ' : 'Analysis is enabled for ') +
       sideName() +
       (prefs.auto ? '’s turn.' : ' only.');
@@ -646,6 +687,14 @@ function lines() {
   show('widthChoice', !p);
   if (!vs.length) {
     rows.innerHTML = '<div class="blank">' + esc(msg) + '</div>';
+    if (!p && window.sharingSession?.blocked) {
+      const reconnect = document.createElement('button');
+      reconnect.id = 'reviewShared';
+      reconnect.className = 'outline wide';
+      reconnect.textContent = 'Review shared position';
+      reconnect.onclick = () => $('expandShare').click();
+      rows.append(reconnect);
+    }
     if (p) rows.innerHTML += '<button id="exitPractice" class="outline wide">Review in analysis</button>';
     if (p) {
       $('exitPractice').onclick = review;
@@ -689,9 +738,16 @@ function lines() {
   vs.forEach((v, i) => {
     const b = rows.children[i];
     b.querySelector('.value').textContent = (v.bound || '') + score(v);
-    b.querySelector('.value').title = "White's perspective · Positive favors White";
+    const proof = i === 0 && result?.proof;
+    b.querySelector('.value').title = proof
+      ? proof.mate === 1
+        ? 'Checkmate verified on the board'
+        : 'Mate in two verified against ' +
+          proof.replies +
+          (proof.replies === 1 ? ' legal reply' : ' legal replies')
+      : "White's perspective · Positive favors White";
     b.querySelector('.linebody').dataset.depth = 'd' + v.depth;
-    b.querySelector('.detail').textContent = describeMove(v);
+    b.querySelector('.detail').textContent = describeMove(v) + (proof ? ' · Mate verified' : '');
     b.querySelector('strong').textContent = v.san;
     b.querySelector('.linebody span').textContent =
       v.pv.replace(/^\d+\.(?:\.\.)?\s*\S+\s*/, '') || 'No further moves reported';
@@ -758,8 +814,10 @@ function historyView() {
     .filter(Boolean)
     .join(' · ');
   show('comment', !!$('comment').textContent);
-  $('first').disabled = $('prev').disabled = !board.ply;
-  $('next').disabled = $('last').disabled = board.ply === visible.length;
+  $('first').disabled = !board.ply;
+  $('prev').disabled = !board.ply && !(game === 'study' && branches.length);
+  $('last').disabled = board.ply === visible.length;
+  $('next').disabled = $('last').disabled && !(game === 'study' && future.length);
 }
 function jump(ply) {
   if (game === 'edit' || waiting || ply === board.ply || ply < 0 || ply > board.moves.length) return;
@@ -772,8 +830,19 @@ function jump(ply) {
 }
 $('first').onclick = () => jump(0);
 $('last').onclick = () => jump(game === 'practice' ? practiceLimit : board.moves.length);
-$('prev').onclick = () => jump(board.ply - 1);
-$('next').onclick = () => jump(board.ply + 1);
+function stepStudy(direction) {
+  const undo = direction < 0,
+    source = undo ? branches : future,
+    dest = undo ? future : branches;
+  if (game !== 'study' || !source.length || (undo && board.ply > 1)) return jump(board.ply + direction);
+  const current = snapshot();
+  change('init', source[source.length - 1], () => {
+    source.pop();
+    dest.push(current);
+  });
+}
+$('prev').onclick = () => stepStudy(-1);
+$('next').onclick = () => stepStudy(1);
 $('flip').onclick = () => {
   prefs.flip = !prefs.flip;
   save();
@@ -804,6 +873,24 @@ $('new').onclick = () => {
       'Browse openings</button><div class="actions"><button id="sample">Italian Game</button><button class="primary" id="reset">New game</button></div>',
   );
   $('browseOpenings').onclick = openBook;
+  const saved = load('beforeCapture');
+  if (saved?.pgn) {
+    const restore = document.createElement('button');
+    restore.className = 'outline wide';
+    restore.id = 'restoreCapture';
+    restore.textContent = 'Restore study from before board capture';
+    restore.onclick = () => {
+      if (waiting) return;
+      const prior = load('study');
+      change('init', { pgn: saved.pgn, ply: saved.ply, path: saved.path }, () => {
+        branches = saved.branches || [];
+        future = [];
+        if (prior?.pgn) store('beforeCapture', prior);
+        setGame('study');
+      });
+    };
+    $('browseOpenings').after(restore);
+  }
   $('sample').onclick = () => change('sample', {}, () => setGame('study'));
   $('reset').onclick = () => change('new', {}, () => setGame('study'));
 };
@@ -891,7 +978,7 @@ function draw() {
     for (let col = 0; col < 8; col++) {
       const s = files[prefs.flip ? 7 - col : col] + (prefs.flip ? row + 1 : 8 - row),
         p = pieces[s];
-      const target = !ed && from && board.legal.some((m) => m.startsWith(from + s));
+      const target = !ed && from && manualMoves(from).some((m) => m.startsWith(from + s));
       const can = ed ? p || tool : playable(s);
       const cls = [
         'cell',
@@ -929,59 +1016,52 @@ function arrows() {
   let items = prefs.arrows === 'three' ? [2, 1, 0] : [0];
   if (preview >= 0 && preview < v.length) items = [preview];
   if (game !== 'study' || skipTurn() || selected || prefs.arrows === 'none') items = [];
-  $('arrows').innerHTML = items
+  const overlay = $('arrows');
+  const key = JSON.stringify([prefs.flip, items.map((i) => [i, v[i]?.uci])]);
+  if (overlay.dataset.render === key) return;
+  overlay.dataset.render = key;
+  overlay.innerHTML = items
     .map((i) => {
       if (!v[i]) return '';
       const m = v[i].uci,
-        [a, b] = coords(m.slice(0, 2)),
-        [c, d] = coords(m.slice(2, 4));
-      const angle = (Math.atan2(d - b, c - a) * 180) / Math.PI,
-        len = Math.hypot(c - a, d - b) * 100;
-      const color = i === 0 ? '#e5a724' : i === 1 ? '#337ec1' : '#9858bd';
-      return (
-        '<g transform="translate(' +
-        (a * 100 + 50) +
-        ' ' +
-        (b * 100 + 50) +
-        ') rotate(' +
-        angle +
-        ')" opacity="' +
-        (items.length === 1 ? '.9' : i === 0 ? '.92' : '.68') +
-        '"><path fill="' +
-        color +
-        '" stroke="#694907" stroke-opacity=".32" stroke-width="1.5" stroke-linejoin="round" d="M15 -8 H' +
-        (len - 34) +
-        ' V-21 L' +
-        (len - 3) +
-        ' 0 L' +
-        (len - 34) +
-        ' 21 V8 H15 A8 8 0 0 1 15 -8Z"/></g>'
-      );
+        target = m.slice(2, 4);
+      const [a, b] = coords(m.slice(0, 2)),
+        [c, d] = coords(target);
+      const angle = (Math.atan2(d - b, c - a) * 180) / Math.PI;
+      const tip = Math.hypot(c - a, d - b) * 100 - 36;
+      const color = ['#e5a724', '#337ec1', '#9858bd'][i];
+      const active = i === (preview >= 0 && preview < v.length ? preview : 0);
+      return `<g opacity="${active ? 0.95 : 0.65}" color="${color}">
+      <path transform="translate(${a * 100 + 50} ${b * 100 + 50}) rotate(${angle})" fill="currentColor" stroke="#35240a" stroke-opacity=".28" stroke-width="1.5" stroke-linejoin="round" d="M15 -6 H${tip - 24} V-16 L${tip} 0 L${tip - 24} 16 V6 H15 A6 6 0 0 1 15 -6Z"/>
+      <circle data-target="${target}" cx="${c * 100 + 50}" cy="${d * 100 + 50}" r="36" fill="currentColor" fill-opacity=".08" stroke="currentColor" stroke-width="${active ? 6 : 4}" />
+    </g>`;
     })
     .join('');
 }
 function playable(s) {
   return (
     !!pieces[s] &&
-    board.legal.some((m) => m.startsWith(s)) &&
+    manualMoves(s).some((m) => m.startsWith(s)) &&
     (game === 'study' || (board.turn === human && !busy))
   );
 }
 function attempt(a, b) {
-  const options = board.legal.filter((u) => u.startsWith(a + b));
+  const moves = manualMoves(a),
+    action = moves === otherLegal ? 'alternate' : 'play';
+  const options = moves.filter((u) => u.startsWith(a + b));
   if (!options.length) return false;
   if (options.length === 1) {
-    change('play', { uci: options[0] });
+    change(action, { uci: options[0] });
     return true;
   }
   dialog('Promote pawn', '<div class="promotion"></div>');
   for (const m of options) {
     const el = document.createElement('button');
-    el.innerHTML = piece(board.turn === 'w' ? m[4].toUpperCase() : m[4]);
+    el.innerHTML = piece(isWhite(pieces[a]) ? m[4].toUpperCase() : m[4]);
     el.title = names[m[4]];
     el.onclick = () => {
       closeModal();
-      change('play', { uci: m });
+      change(action, { uci: m });
     };
     document.querySelector('.promotion').appendChild(el);
   }
@@ -1000,17 +1080,29 @@ function touch(s) {
     selected = draft[s] && selected !== s ? s : null;
   } else {
     if (selected && attempt(selected, s)) return;
+    if (pieces[s] && !playable(s) && game === 'study' && !board.end)
+      toast(
+        board.check && isWhite(pieces[s]) !== (board.turn === 'w')
+          ? (board.turn === 'w' ? 'White' : 'Black') +
+              ' to move. Use Board editor to move either color freely.'
+          : 'This piece has no legal move.',
+      );
     selected = selected !== s && playable(s) ? s : null;
   }
   draw();
 }
 function pointer(e) {
-  if (e.button !== 0 || !board || waiting || drag) return;
+  if (e.button !== 0 || !board || waiting || !e.isPrimary) return;
+  // Recover when a previous release happened outside the window.
+  if (drag) cancelDrag();
   const cell = e.target.closest('[data-square],[data-piece]');
   if (!cell) return;
   e.preventDefault();
   const s = cell.dataset.square,
     p = cell.dataset.piece || pieces[s];
+  // The individual cells are replaced during a drag. Capture on their stable parent.
+  const surface = s ? $('squares') : $('palette');
+  if (surface.hasPointerCapture(e.pointerId) || e.buttons & 1) surface.setPointerCapture(e.pointerId);
   drag = {
     id: e.pointerId,
     x: e.clientX,
@@ -1072,9 +1164,12 @@ window.addEventListener('pointerup', (e) => {
     selected = null;
     if (game === 'edit' && t) place(s, t, p);
     else if (game !== 'edit' && t && attempt(s, t)) {
-      if (waiting) dropped = s + t;
+      if (!waiting) draw();
+    } else {
+      if (game === 'study' && t && t !== s)
+        toast('That move is illegal. Select the piece to see its legal squares.');
       draw();
-    } else draw();
+    }
   } else if (!s) chooseTool(p);
   else if (t === s) touch(s);
 });
@@ -1366,14 +1461,40 @@ $('note').onclick = () => {
 
 function explore(frames) {
   let i = Math.min(1, frames.length - 1);
+  const defenses = result?.best === frames[1]?.uci ? result?.proof?.defenses : null;
+  const selectedReply =
+    defenses?.findIndex((pair) => pair[0].uci === frames[2]?.uci && pair[1].uci === frames[3]?.uci) ?? -1;
+  const verified = selectedReply >= 0 && frames.length === 4;
   dialog(
-    'Explore continuation',
+    verified ? 'Verified mate in two' : 'Explore continuation',
     '<div class="mini" id="mini"></div><div id="steps"></div><div class="actions"><button aria-label="Previous move" id="earlier">' +
       icon('prev') +
       '</button><button id="later" aria-label="Next move">' +
       icon('next') +
       '</button><button class="primary" id="add">Add to study</button></div>',
   );
+  if (verified) {
+    const group = document.createElement('label');
+    group.id = 'verifiedReplies';
+    const count = defenses.length;
+    group.textContent = count === 1 ? 'Only legal reply' : 'All ' + count + ' legal replies';
+    const select = document.createElement('select');
+    select.id = 'defenseChoice';
+    select.setAttribute('aria-label', 'Opponent reply and verified checkmate');
+    defenses.forEach(([reply, mate], index) => {
+      select.add(new Option(reply.label + ' → ' + mate.label, index));
+    });
+    select.selectedIndex = selectedReply;
+    select.onchange = () => {
+      frames = [...frames.slice(0, 2), ...defenses[select.selectedIndex]];
+      frames.forEach((frame, k) => ($('steps').children[k].textContent = frame.label));
+      i = 2;
+      update();
+    };
+    if (count === 1) select.disabled = true;
+    group.append(select);
+    $('steps').before(group);
+  }
   function update() {
     const pos = unpack(frames[i].fen),
       last = frames[i].uci || '';

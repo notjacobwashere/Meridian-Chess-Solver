@@ -10,8 +10,11 @@
     <title>Meridian Chess Solver</title>
     <link rel="stylesheet" href="style.css" />
     <link rel="stylesheet" href="settings.css" />
+    <link rel="stylesheet" href="capture.css" />
     <script defer src="art.js"></script>
     <script defer src="app.js"></script>
+    <script defer src="vision.js"></script>
+    <script defer src="capture-position.js"></script>
     <script defer src="share.js"></script>
     <script defer src="settings.js"></script>
   </head>
@@ -239,9 +242,17 @@
           <p>Check the outline. Drag over the board to adjust it.</p>
           <button id="findBoard" class="outline">Find board</button>
         </div>
-        <div id="frame">
-          <canvas id="surface"></canvas>
-          <div id="crop" hidden></div>
+        <div id="capturePair">
+          <div id="frame">
+            <canvas id="surface"></canvas>
+            <div id="crop" hidden></div>
+          </div>
+          <section id="positionReview" aria-label="Detected position" hidden>
+            <div class="row"><strong>Detected position</strong><span id="scanCount"></span></div>
+            <div id="scanBoard" aria-label="Click a piece to correct it"></div>
+            <div id="scanEdit" aria-label="Choose piece type" hidden></div>
+            <div id="scanTip">Click a piece to correct it</div>
+          </section>
         </div>
         <div class="shareControls">
           <label
@@ -254,6 +265,7 @@
           <label
             >Match with<select id="syncStart">
               <option value="auto">Auto match</option>
+              <option value="scan">Read position</option>
               <option value="current">Current position</option>
               <option value="new">New game</option>
               <option value="review">Study replay</option>
@@ -267,6 +279,25 @@
               <option value="b">Black only</option>
             </select></label
           >
+        </div>
+        <div id="positionFields" hidden>
+          <label>Side to move
+            <select id="scanTurn">
+              <option value="">Choose turn</option>
+              <option value="w">White</option>
+              <option value="b">Black</option>
+            </select>
+          </label>
+          <fieldset id="scanCastle">
+            <legend>Castling rights</legend>
+            <span>White</span>
+            <label title="White kingside"><input type="checkbox" value="K" aria-label="White kingside" />O-O</label>
+            <label title="White queenside"><input type="checkbox" value="Q" aria-label="White queenside" />O-O-O</label>
+            <span>Black</span>
+            <label title="Black kingside"><input type="checkbox" value="k" aria-label="Black kingside" />O-O</label>
+            <label title="Black queenside"><input type="checkbox" value="q" aria-label="Black queenside" />O-O-O</label>
+          </fieldset>
+          <label>En passant<select id="scanEP"><option value="-">None</option></select></label>
         </div>
         <div id="matchHint" role="status"></div>
         <div class="actions">

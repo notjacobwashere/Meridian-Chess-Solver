@@ -1,12 +1,20 @@
 # Meridian Chess Solver measurements
 
+## Local v1.1
+
+[Full report, raw measurements and commands](benchmarks/v1.1/report.md) · [Chess and engine tests](benchmarks/v1.1/logic-final.txt) · [Desktop workflows](benchmarks/ui-tests.txt) · [Installer](benchmarks/updater-tests.txt)
+
+On this machine the median time to the first analysis update in a warm Light search went from 39.86 to 28.55 ms. The median time for a 30-ply study continuation went from 16.64 to 2.25 ms. These measurements cover application work. The normal analysis budgets and the Stockfish 19 neural evaluation are unchanged. With identical fixed work, the two builds returned the same top move, ranking, score and continuation on all 320 test positions.
+
+## Original v1.0 measurements
+
 17 December 2026 · Windows 11 Home x64 · Intel Core i7-13700KF (16 cores, 24 logical processors) · 32 GB RAM · NVIDIA GeForce RTX 4070 Ti SUPER (16,376 MiB reported), driver 610.88.
 
 ## Release verification
 
 All [51 tests](benchmarks/tests.txt) passed with the optional five-piece expansion, including the stand-alone service protocol and real Stockfish tests. The compact download skips the five-piece test. The legal matcher and engine measurements below were collected during development on the same PC with the same search implementation. Timing will vary. New packaging and version labels do not imply a change in playing strength.
 
-The [installer and updater tests](benchmarks/updater-tests.txt) cover signature checks, offline launch, independent version labels, cancellation, failed downloads, local repair and rollback. The [Edge interface tests](benchmarks/ui-tests.txt) use a real engine and generated board video. No tests use the contents of a personal game window.
+The [installer and updater tests](benchmarks/v1.0-updater-tests.txt) cover signature checks, offline launch, independent version labels, cancellation, failed downloads, local repair and rollback. The [Edge interface tests](benchmarks/v1.0-ui-tests.txt) use a real engine and generated board video. No tests use the contents of a personal game window.
 
 ## Recovering a tracked position
 

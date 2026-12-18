@@ -25,6 +25,11 @@ PASS startup failure leaves current release intact
 PASS cancel before activation
 PASS app and embedded Logic advance together with independent versions
 PASS previous release retained
+PASS repair detects missing ui/vision.js and accepts the old layout
+PASS repair detects missing ui/capture-position.js and accepts the old layout
+PASS repair detects missing ui/capture.css and accepts the old layout
+PASS repair detects missing logic/src/certify.py and accepts the old layout
+PASS repair detects missing logic/src/reporting.py and accepts the old layout
 PASS app update may carry unchanged Logic
 PASS rollback includes the engine
 PASS no automatic downgrade
@@ -45,4 +50,8 @@ PASS in-app install preserves current session
 PASS explicit restart
 PASS restore and pin
 PASS automatic update on startup
-47 checks passed
+Unpacking Meridian
+Testing the board and engine
+PASS verified real startup for Solver v1.1 powered by Meridian Logic v1.1
+PASS offline repair from single executable
+54 checks passed

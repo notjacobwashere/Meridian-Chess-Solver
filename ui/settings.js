@@ -209,6 +209,7 @@ $('settings').onclick = () => {
   $('auto').checked = prefs.auto;
   $('forget').onclick = () => {
     localStorage.removeItem('study');
+    localStorage.removeItem('beforeCapture');
     results.clear();
     $('forget').textContent = 'Cleared';
   };

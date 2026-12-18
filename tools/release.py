@@ -8,13 +8,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PRODUCT = (ROOT / "PRODUCT").read_text().strip()
 ALLOWED = {
-    "build.ps1", "PRODUCT", "VERSION", "README.md", "LICENSE.md", "PROTOCOL.md", "GUIDE.md",
+    "build.ps1", "PRODUCT", "VERSION", "LOGIC_VERSION", "README.md", "LICENSE.md", "PROTOCOL.md", "GUIDE.md",
     "UPDATES.md", "RESEARCH.md", "BENCHMARKS.md", "tools", "tests", "licenses", "src", "benchmarks",
 }
 if PRODUCT == "Meridian-Chess-Solver":
     ALLOWED.update({"ui", "Meridian Chess Solver.exe",
                     "WebView2Loader.dll", "Microsoft.Web.WebView2.WinForms.dll", "Microsoft.Web.WebView2.Core.dll"})
-    REQUIRED = {"ui/index.html", "ui/settings.js", "src/Publisher.xml", "Meridian Chess Solver.exe",
+    REQUIRED = {"ui/index.html", "ui/settings.js", "ui/vision.js", "ui/capture-position.js", "ui/capture.css", "src/Publisher.xml", "Meridian Chess Solver.exe",
                 "WebView2Loader.dll", "Microsoft.Web.WebView2.WinForms.dll",
                 "Microsoft.Web.WebView2.Core.dll"}
 else:
@@ -36,7 +36,7 @@ def build(dest):
     dest.mkdir(parents=True, exist_ok=True)
     output = dest / "Solver.zip"
     entries = {p.relative_to(ROOT).as_posix(): p for p in ROOT.rglob("*") if selected(p)}
-    missing = (REQUIRED | {"VERSION", "PRODUCT", "README.md", "LICENSE.md"}) - entries.keys()
+    missing = (REQUIRED | {"VERSION", "LOGIC_VERSION", "PRODUCT", "README.md", "LICENSE.md"}) - entries.keys()
     if missing:
         raise ValueError(f"Missing files: {sorted(missing)}")
     with zipfile.ZipFile(output, "w") as archive:

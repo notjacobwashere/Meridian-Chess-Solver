@@ -7,7 +7,7 @@
     crop = $('crop');
   const live = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
   const sample = document.createElement('canvas');
-  sample.width = sample.height = 256;
+  sample.width = sample.height = BoardVision.size;
   const ctx = sample.getContext('2d', { alpha: false, willReadFrequently: true });
   const squares = Array.from({ length: 64 }, (_, i) => files[i % 8] + (8 - Math.floor(i / 8)));
   const signature = (p) => squares.map((s) => (!p[s] ? '.' : isWhite(p[s]) ? 'w' : 'b')).join('');
@@ -40,6 +40,23 @@
     nextLocate = 0,
     retryCrop = 0;
   let connected = false;
+  let baseline = null,
+    heldFrame = null,
+    waitForNew = null;
+  let scanKey = '',
+    scanSince = 0,
+    manualCrop = false,
+    nextPreviewLocate = 0;
+  let idleSequence = 0,
+    idleUntil = 0;
+  // getVideoPlaybackQuality advances when the decoder receives a frame.
+  // Time alone cannot tell whether the captured window is still repainting.
+  const sequence = () => video.getVideoPlaybackQuality?.().totalVideoFrames || 0;
+  function clearReview() {
+    scanKey = '';
+    scanSince = 0;
+    CapturedPosition.hide();
+  }
   let orientationChoice = 'auto',
     muted = false;
   const message = (text, state = '') => {
@@ -60,7 +77,8 @@
   function reset() {
     discard();
     held = false;
-    dirtySince = nextLocate = 0;
+    heldFrame = waitForNew = null;
+    dirtySince = nextLocate = idleUntil = 0;
   }
   function unblock() {
     if (!blocked) return;
@@ -85,6 +103,11 @@
     show('holdShare', false);
     mode = 'current';
     connected = false;
+    baseline = null;
+    manualCrop = false;
+    autoCrop = true;
+    nextPreviewLocate = 0;
+    clearReview();
     orientationChoice = sideChoice = 'auto';
     muted = false;
     retryCrop = 0;
@@ -101,7 +124,7 @@
     stream = null;
     video.srcObject = null;
     canvas.width = canvas.height = 1;
-    ctx.clearRect(0, 0, 256, 256);
+    ctx.clearRect(0, 0, BoardVision.size, BoardVision.size);
     show('sharing', false);
     show('crop', false);
     $('share').classList.remove('on');
@@ -154,6 +177,7 @@
         return;
       if (m.down) {
         held = true;
+        heldFrame = { seq: frame.seq, signature: frame.signature };
         discard();
         dirtySince = 0;
         message('Waiting for drop', 'drag');
@@ -162,8 +186,18 @@
       if (held) {
         // Begin a new stability window on release, even if the piece has
         // remained motionless over a legal square for several seconds.
+        const last = heldFrame;
         reset();
+        waitForNew = last;
         message('Checking move');
+        // This was captured before the host confirmed button-up.
+        // It may be the last hovering frame even on a fast machine.
+        return;
+      }
+      if (waitForNew) {
+        if (waitForNew.seq > 0 && frame.seq === waitForNew.seq && frame.signature === waitForNew.signature)
+          return;
+        waitForNew = null;
       }
       followFrame(frame, performance.now());
     },
@@ -195,6 +229,8 @@
   $('share').onclick = $('expandShare').onclick = setup;
   $('findBoard').onclick = () => {
     discard();
+    clearReview();
+    manualCrop = false;
     anchor = null;
     rect = null;
     autoCrop = true;
@@ -242,6 +278,7 @@
       $('chooseShare').disabled = false;
     }
     anchor = null;
+    clearReview();
     if (!follow) discard();
     canvas.width = canvas.height = 1;
   });
@@ -356,6 +393,8 @@
     if (!anchor) return;
     canvas.onpointermove(e);
     anchor = null;
+    manualCrop = !!rect && rect[2] >= 112;
+    clearReview();
     if (!rect || rect[2] < 112) {
       rect = null;
       autoCrop = true;
@@ -369,157 +408,47 @@
     paintRect();
   };
   $('orientation').onchange = $('syncStart').onchange = () => {
+    clearReview();
     discard();
     $('follow').disabled = true;
     frame(true);
   };
   $('shareSide').onchange = () => frame(true);
-  // Repeated, equally spaced transitions on both axes suggest a board.
-  // Confirm the alternating background on at least 48 squares before offering a crop.
   function locate() {
-    const w = canvas.width,
-      h = canvas.height;
-    if (Math.min(w, h) < 112) return null;
-    const pixels = live.getImageData(0, 0, w, h).data;
-    function axes(length, lines, step, stride) {
-      const votes = new Map();
-      for (let j = 1; j < lines; j += 3) {
-        let prev = j * stride,
-          last = -4;
-        const edges = [];
-        for (let i = 1; i < length; i++) {
-          const n = prev + step;
-          const gradient =
-            Math.abs(pixels[n] - pixels[prev]) +
-            Math.abs(pixels[n + 1] - pixels[prev + 1]) +
-            Math.abs(pixels[n + 2] - pixels[prev + 2]);
-          if (gradient > 62) {
-            if (i > last + 2) edges.push(i);
-            last = i;
-          }
-          prev = n;
-        }
-        for (let i = 0; i + 5 < edges.length; i++) {
-          const cell = (edges[i + 5] - edges[i]) / 5;
-          if (cell < 14 || cell * 8 > Math.min(w, h) + 5) continue;
-          let regular = true;
-          for (let k = 1; k < 5; k++) if (Math.abs(edges[i + k] - edges[i] - k * cell) > 2) regular = false;
-          if (!regular) continue;
-          for (let offset = 0; offset <= 3; offset++) {
-            const start = edges[i] - offset * cell;
-            if (start < -3 || start + 8 * cell > length + 3) continue;
-            const key = Math.round(start / 3) + '/' + Math.round(cell);
-            const v = votes.get(key) || [0, 0, 0];
-            v[0] += start;
-            v[1] += cell;
-            v[2]++;
-            votes.set(key, v);
-          }
-        }
-      }
-      return [...votes.values()]
-        .sort((a, b) => b[2] - a[2])
-        .slice(0, 12)
-        .map(([a, b, c]) => [Math.max(0, a / c), b / c]);
-    }
-    const xs = axes(w, h, 4, w * 4),
-      ys = axes(h, w, w * 4, 4);
-    let best = null,
-      score = 0;
-    for (const [x, a] of xs)
-      for (const [y, b] of ys) {
-        if (Math.abs(a - b) > 1.2) continue;
-        const d = Math.min(4 * (a + b), w - x, h - y),
-          bg = [[], []];
-        for (let r = 0; r < 8; r++)
-          for (let c = 0; c < 8; c++) {
-            const n = 4 * (w * Math.floor(y + ((r + 0.2) * d) / 8) + Math.floor(x + ((c + 0.9) * d) / 8));
-            bg[(r + c) % 2].push([pixels[n], pixels[n + 1], pixels[n + 2]]);
-          }
-        const median = bg.map((group) =>
-          [0, 1, 2].map((ch) => group.map((rgb) => rgb[ch]).sort((u, v) => u - v)[16]),
-        );
-        const distance = (u, v) => Math.abs(u[0] - v[0]) + Math.abs(u[1] - v[1]) + Math.abs(u[2] - v[2]);
-        if (distance(median[0], median[1]) < 67) continue;
-        const hits = bg.reduce((n, g, i) => n + g.filter((p) => distance(p, median[i]) < 55).length, 0);
-        if (hits >= 48 && hits * d > score) {
-          best = [x, y, d];
-          score = hits * d;
-        }
-      }
-    return best;
-  }
-  // Each cell is sampled away from coordinates, highlights and the board rim.
-  // First test for an outline or contrasting fill, then estimate piece color.
-  function readGrid(region, side, detail = null) {
-    const backgrounds = [];
-    const [x, y, d] = region,
-      scale = video.videoWidth / Math.round(video.videoWidth * Math.min(1, 1200 / video.videoWidth));
-    ctx.drawImage(video, x * scale, y * scale, d * scale, d * scale, 0, 0, 256, 256);
-    const pixels = ctx.getImageData(0, 0, 256, 256).data;
-    let sig = '';
-    for (let r = 0; r < 8; r++)
-      for (let c = 0; c < 8; c++) {
-        const offset = (r * 32 * 256 + c * 32) * 4;
-        const corners = [3 * 256 + 3, 3 * 256 + 28, 28 * 256 + 3, 28 * 256 + 28].map((n) => offset + n * 4);
-        const bg = [0, 1, 2].map((k) => corners.map((n) => pixels[n + k]).sort((a, b) => a - b)[1]);
-        if (detail) backgrounds.push(bg);
-        // Compare the central fill separately from the outline. A white pawn
-        // on a dark tile can otherwise have more dark pixels than light ones.
-        const floor = Math.max(...bg) < 90 ? 24 : 49;
-        let contrast = 0,
-          light = 0,
-          dark = 0,
-          ink = 0;
-        for (let j = 5; j < 27; j++)
-          for (let i = 6; i < 26; i++) {
-            const n = offset + 4 * (256 * j + i),
-              a = pixels[n],
-              b = pixels[n + 1],
-              v = pixels[n + 2];
-            const delta = Math.max(Math.abs(a - bg[0]), Math.abs(b - bg[1]), Math.abs(v - bg[2]));
-            if (delta > floor) {
-              contrast++;
-              if (Math.min(a, b, v) > 155 || Math.max(a, b, v) < 143 || Math.abs(a - v) < 40) ink++;
-            }
-            if (i >= 13 && i < 19 && j >= 11 && j < 25) {
-              const l = (a + 2 * b + v) / 4;
-              if (l > 170) light++;
-              if (l < 120) dark++;
-            }
-          }
-        sig += contrast < 34 || ink < 12 ? '.' : light > dark ? 'w' : 'b';
-      }
-    if (detail) detail.mark = highlight(backgrounds, sig);
-    return side === 'b' ? reverse(sig) : sig;
-  }
-  // Compare each square with the median background for its parity. The
-  // last move can disambiguate e.g. 1.f4 b6 from 1.f3 b6 2.f4. Never use
-  // a lone selection, a check overlay or a set of legal dots as a mark.
-  function highlight(bg, grid) {
-    const parity = (i) => ((i >> 3) + i) % 2;
-    const median = [0, 1].map((k) => {
-      const group = bg.filter((_, i) => parity(i) === k);
-      return [0, 1, 2].map((ch) => group.map((rgb) => rgb[ch]).sort((a, b) => a - b)[16]);
-    });
-    const changed = [];
-    for (let i = 0; i < 64; i++) {
-      const delta = bg[i].map((v, ch) => v - median[parity(i)][ch]);
-      const max = Math.max(...delta.map(Math.abs));
-      if (max > 30 && delta.reduce((s, n) => s + Math.abs(n), 0) > 50) changed.push(i);
-    }
-    if (changed.length !== 2) return '';
-    const from = changed.find((i) => grid[i] === '.'),
-      to = changed.find((i) => grid[i] !== '.');
-    return from == null || to == null ? '' : squares[from] + squares[to];
+    return BoardVision.locate(live, canvas.width, canvas.height);
   }
   const reverse = (grid) => [...grid].reverse().join('');
   const oriented = (grid, side) => (side === 'b' ? reverse(grid) : grid);
   function sampleBoard() {
-    const frame = {};
-    frame.grid = readGrid(rect, 'w', frame);
-    frame.signature = frame.grid + frame.mark;
+    const [x, y, d] = rect,
+      size = BoardVision.size;
+    const scale = video.videoWidth / Math.min(video.videoWidth, 1200);
+    const sy = video.videoHeight / Math.round(video.videoHeight / scale);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(video, x * scale, y * sy, d * scale, d * sy, 0, 0, size, size);
+    const data = ctx.getImageData(0, 0, size, size).data;
+    const frame = BoardVision.read(data, !dialog.open && baseline?.grid);
+    frame.signature = [frame.grid, frame.mark, frame.changed.join(''), frame.hints, frame.hover].join(':');
+    frame.seq = sequence();
+    // Never hold a frame across a native/WebView callback.
+    if (dialog.open) frame.pixels = data;
     return frame;
+  }
+  function rememberFrame(frame) {
+    baseline = { grid: frame.grid, mark: frame.mark, changed: frame.changed };
+  }
+  function inMotion(frame, base) {
+    // A selected source, legal destination dots and an unpaired tint
+    // are not a completed move. Last move colors can persist during a drag.
+    if (frame.hints || frame.hover) return true;
+    if (!frame.mark && frame.changed.length) {
+      if (
+        !base ||
+        frame.changed.some((s) => frame.grid[squares.indexOf(s)] === '.' || !base.changed.includes(s))
+      )
+        return true;
+    }
+    return !!(base && base.mark && base.mark === frame.mark && frame.grid !== base.grid);
   }
   // Build color layouts from already validated UCI moves. The PGN retains
   // turn, clocks, castling rights, annotations and the exact piece types.
@@ -617,23 +546,28 @@
   function applyPlan(plan, frame, connecting = false) {
     resumePending = false;
     const changedSide = orientation !== plan.orientation;
-    const correcting = plan.at < board.ply && mode !== 'review' && !plan.fresh;
+    const correcting = plan.at < board.ply && mode !== 'review' && !plan.fresh && !plan.snapshot;
     const relocked = blocked;
-    const changed = plan.fresh || plan.at !== board.ply || plan.moves.length;
+    const changed = plan.snapshot || plan.fresh || plan.at !== board.ply || plan.moves.length;
+    rememberFrame(frame);
     reset();
     unblock();
     if (connecting || changedSide) setView(plan.orientation);
     if (changed) {
-      const action = plan.fresh ? 'new' : plan.moves.length ? 'synchronize' : 'jump';
-      const data = plan.fresh
-        ? {}
-        : plan.moves.length
-          ? {
-              at: plan.at,
-              moves: plan.moves,
-              grid: oriented(frame.grid, plan.orientation),
-            }
-          : { ply: plan.at };
+      if (plan.snapshot || plan.fresh)
+        store('beforeCapture', {...snapshot(),branches});
+      const action = plan.snapshot ? 'fen' : plan.fresh ? 'new' : plan.moves.length ? 'synchronize' : 'jump';
+      const data = plan.snapshot
+        ? { text: plan.fen }
+        : plan.fresh
+          ? {}
+          : plan.moves.length
+            ? {
+                at: plan.at,
+                moves: plan.moves,
+                grid: oriented(frame.grid, plan.orientation),
+              }
+            : { ply: plan.at };
       change(
         action,
         data,
@@ -669,6 +603,22 @@
       unchanged();
       return;
     }
+    const flipped =
+      orientationChoice === 'auto' &&
+      oriented(frame.grid, orientation === 'w' ? 'b' : 'w') === signature(pieces);
+    if (mode !== 'review' && !flipped && inMotion(frame, baseline)) {
+      // Discard every proposal predating a selection, even if Windows did
+      // not report a press (e.g. a touch drag or a delayed captured frame).
+      discard();
+      message('Waiting for drop', 'drag');
+      if (!dirtySince) dirtySince = now;
+      if (now - dirtySince > 1700 && now >= nextLocate) {
+        nextLocate = now + 1600;
+        if (!manualCrop) relocate();
+      }
+      if (now - dirtySince > 3500 && !blocked) syncing('Waiting for clear board');
+      return;
+    }
     if (!dirtySince) dirtySince = now;
     if (frame.signature !== observation?.signature) {
       observation = { signature: frame.signature, since: now, ticks: 0 };
@@ -680,10 +630,11 @@
     if (observation.ticks >= 2 && elapsed >= 75) {
       const plan = matchPlan(frame, mode, orientationChoice, false);
       const correction = plan.status === 'match' && plan.at < board.ply && mode !== 'review';
-      const settle = correction ? 430 : mode === 'review' ? 150 : 235;
+      const settle = mode === 'review' ? 150 : flipped ? 235 : correction ? 530 : frame.mark ? 215 : 505;
+      const samples = frame.mark || flipped || mode === 'review' ? 3 : 4;
       // A legal shape is insufficient. Require separate observations over
       // time after release, and never commit from a backend callback alone.
-      if (plan.status === 'match' && observation.ticks >= 3 && elapsed >= settle) {
+      if (plan.status === 'match' && observation.ticks >= samples && elapsed >= settle) {
         if (sampleBoard().signature !== frame.signature) {
           discard();
           return;
@@ -698,7 +649,7 @@
       }
     }
     if (now - dirtySince > 1250 && !blocked) syncing('Position mismatch · Retrying');
-    if (now - dirtySince > 700 && now >= nextLocate) {
+    if (!manualCrop && now - dirtySince > 700 && now >= nextLocate) {
       nextLocate = now + 1400;
       relocate();
     }
@@ -739,15 +690,62 @@
     }
     const source = $('syncStart').value;
     const choice = $('orientation').value;
-    const frame = rect ? sampleBoard() : null;
-    const plan = frame ? matchPlan(frame, source, choice, true) : null;
+    let frame = rect ? sampleBoard() : null;
+    if (
+      frame &&
+      !manualCrop &&
+      now >= nextPreviewLocate &&
+      (frame.boardContrast < 60 ||
+        !frame.grid.includes('w') ||
+        !frame.grid.includes('b') ||
+        (!setupPlan && proposal?.plan?.status === 'unmatched'))
+    ) {
+      nextPreviewLocate = now + 1250;
+      const fresh = locate();
+      if (fresh && fresh.some((v, i) => Math.abs(v - rect[i]) > 2)) {
+        rect = fresh;
+        discard();
+        clearReview();
+        paintRect();
+        frame = sampleBoard();
+      }
+    }
+    const transient = frame && source !== 'review' && inMotion(frame, null);
+    let plan = !frame
+      ? null
+      : transient
+        ? { status: 'moving' }
+        : source === 'scan'
+          ? { status: 'unmatched' }
+          : matchPlan(frame, source, choice, true);
+    const canRead =
+      frame &&
+      ['auto', 'scan'].includes(source) &&
+      ['unmatched', 'ambiguous', 'incomplete', 'repeated'].includes(plan.status) &&
+      frame.boardContrast >= 60 &&
+      frame.grid.includes('w') &&
+      frame.grid.includes('b');
+    if (canRead) {
+      const key = [frame.signature, source, choice, revision].join('/');
+      if (key !== scanKey) {
+        clearReview();
+        scanKey = key;
+        scanSince = now;
+      }
+      if (now - scanSince >= 320) plan = CapturedPosition.review(key, frame.pixels, frame, choice);
+      else plan = { status: 'reading' };
+    } else if (scanKey) clearReview();
+    if (frame) delete frame.pixels;
     const matched = plan?.status === 'match';
-    displayOrientation(matched ? plan.orientation : choice === 'auto' ? null : choice);
+    displayOrientation(plan?.orientation || (choice === 'auto' ? null : choice));
     setupPlan = matched ? { frame, plan } : null;
     $('follow').disabled = !matched || muted;
     let hint;
     if (muted) hint = 'Waiting for the shared window to become visible.';
     else if (!rect) hint = 'Looking for a board. Drag over all 64 squares to select it.';
+    else if (plan.snapshot) hint = plan.hint;
+    else if (plan.status === 'moving') hint = 'Release the piece and clear any selected square.';
+    else if (plan.status === 'reading') hint = 'Reading pieces…';
     else if (plan.status === 'waiting') hint = 'Matching the position…';
     else if (plan.status === 'repeated')
       hint = 'This position repeats. Pick it in Moves, then use Current position.';
@@ -782,12 +780,15 @@
       rect = null;
       anchor = null;
       autoCrop = true;
+      manualCrop = false;
+      nextPreviewLocate = 0;
+      clearReview();
       paintRect();
       if (follow) message('Finding board');
     }
     if (!dialog.open && !follow) return;
     if (dialog.open) {
-      if (force || lastTime !== video.currentTime || proposal || !rect) setupGrid();
+      if (force || lastTime !== video.currentTime || proposal || scanKey || !rect) setupGrid();
       lastTime = video.currentTime;
       return;
     }
@@ -813,8 +814,26 @@
       discard();
       syncing('Waiting for drag check');
     }
+    // Skip repeated decoding only when a stable position is already in
+    // sync. Pending moves and Windows button checks always see fresh samples.
+    if (
+      !force &&
+      !held &&
+      !blocked &&
+      !waitForNew &&
+      !dirtySince &&
+      !resumePending &&
+      idleSequence &&
+      now < idleUntil &&
+      sequence() === idleSequence
+    )
+      return;
     const frame = sampleBoard();
     if (oriented(frame.grid, orientation) === signature(pieces) && !held) {
+      idleSequence = frame.seq;
+      idleUntil = now + 430;
+      if ((!baseline || (frame.mark && frame.mark !== baseline.mark)) && !inMotion(frame, null))
+        rememberFrame(frame);
       unchanged();
       return;
     }
@@ -827,6 +846,16 @@
     frame(true);
     if ($('follow').disabled || !setupPlan) return;
     const { plan, frame: sample } = setupPlan;
+    if (plan.snapshot) {
+      const latest = sampleBoard();
+      if (latest.signature !== sample.signature || !CapturedPosition.same(latest.pixels, latest)) {
+        clearReview();
+        discard();
+        $('follow').disabled = true;
+        $('matchHint').textContent = 'Position changed. Reading again…';
+        return;
+      }
+    }
     mode = $('syncStart').value === 'review' ? 'review' : 'current';
     orientationChoice = $('orientation').value;
     sideChoice = $('shareSide').value;

@@ -78,6 +78,10 @@ namespace Meridian {
                 "logic/src/search.py", "logic/src/sync.py", "logic/engine/stockfish-windows-x86-64-universal.exe",
                 "logic/tables/KRvK.rtbw", "logic/tables/KRvK.rtbz" };
             if (!names.All(n => File.Exists(Path.Combine(dir, n)))) return false;
+            if (Release.Number(slot.tag) >= Release.Number("v1.1") &&
+                !new[]{"ui/vision.js","ui/capture-position.js","ui/capture.css"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
+            if (Release.Number(slot.logic) >= Release.Number("v1.1") &&
+                !new[]{"logic/src/certify.py","logic/src/reporting.py"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             return File.ReadAllText(Path.Combine(dir, "PRODUCT")).Trim() == Release.Solver
                 && File.ReadAllText(Path.Combine(dir, "logic/PRODUCT")).Trim() == Release.Logic
                 && "v" + File.ReadAllText(Path.Combine(dir, "VERSION")).Trim() == slot.tag

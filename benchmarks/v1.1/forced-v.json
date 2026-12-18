@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "mate_median_ms": 14.28,
+  "cases": [
+    {
+      "case": "mate1",
+      "move": "d8h4",
+      "ms": 7.08,
+      "proof": null,
+      "forced": false
+    },
+    {
+      "case": "00JsQ",
+      "move": "d2d8",
+      "ms": 15.72,
+      "proof": null,
+      "forced": false
+    },
+    {
+      "case": "015Di",
+      "move": "e5c6",
+      "ms": 13.51,
+      "proof": null,
+      "forced": false
+    },
+    {
+      "case": "016BD",
+      "move": "d1h5",
+      "ms": 15.05,
+      "proof": null,
+      "forced": false
+    },
+    {
+      "case": "forced",
+      "move": "h8g8",
+      "ms": 15.77,
+      "proof": null,
+      "forced": false
+    }
+  ]
+}

@@ -1,0 +1,196 @@
+/* A captured position is always reviewed beside its source. */
+#capturePair:has(#positionReview:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(228px, 34vh, 324px);
+  align-items: center;
+  gap: 20px;
+}
+#capturePair:has(#positionReview:not([hidden])) #frame {
+  max-width: 100%;
+}
+#capturePair:has(#positionReview:not([hidden])) #surface {
+  max-height: min(42vh, 374px);
+}
+#positionReview {
+  min-width: 0;
+  font-size: 13px;
+}
+#positionReview .row {
+  margin-bottom: 8px;
+}
+#scanCount,
+#scanTip {
+  font-size: 12px;
+  color: var(--muted);
+}
+#scanTip {
+  text-align: center;
+  margin-top: 5px;
+}
+#scanBoard {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(8, minmax(0, 1fr));
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 7px;
+  overflow: hidden;
+}
+#scanBoard button,
+#scanBoard span {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  position: relative;
+  background: var(--light);
+  aspect-ratio: 1;
+}
+#scanBoard .dark {
+  background: var(--dark);
+}
+#scanBoard button:is(:hover, :focus-visible, [aria-pressed='true']) {
+  background: #f1cd77;
+  outline-offset: -3px;
+}
+#scanBoard button.doubt::after {
+  content: '?';
+  border-radius: 50%;
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 14px;
+  line-height: 14px;
+  font-size: 11px;
+  font-weight: bold;
+  text-align: center;
+  color: #302110;
+  background: #fac763;
+}
+#scanBoard .man,
+#scanEdit .man {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: static;
+  pointer-events: none;
+}
+#scanEdit {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+  padding: 4px;
+  border-radius: 8px;
+  background: #879489;
+}
+#scanEdit button {
+  aspect-ratio: 1;
+  border-radius: 5px;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  background: none;
+}
+#scanEdit button:hover {
+  background: #f1cd77;
+}
+#positionFields {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  border-top: 1px solid var(--stroke);
+  padding-top: 10px;
+  margin-bottom: 12px;
+}
+#positionFields > label {
+  color: var(--muted);
+  font-size: 13px;
+  flex: 1;
+  min-width: 106px;
+}
+#positionFields select {
+  margin-top: 4px;
+  width: 100%;
+  padding: 7px;
+  font-size: 14px;
+}
+#scanCastle {
+  display: grid;
+  grid-template-columns: auto auto auto;
+  column-gap: 14px;
+  row-gap: 6px;
+  align-items: center;
+  margin: 0;
+  border: 0;
+  padding: 0 7px;
+  font-size: 12px;
+}
+#scanCastle legend {
+  padding: 0;
+  margin-bottom: 4px;
+  color: var(--muted);
+}
+#scanCastle label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#scanCastle input {
+  margin: 0;
+  width: 14px;
+  height: 14px;
+  accent-color: #348359;
+}
+#scanCastle label:has(input:disabled) {
+  opacity: 0.47;
+}
+#shareDialog[open] {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+#restoreCapture {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  #capturePair:has(#positionReview:not([hidden])) {
+    grid-template-columns: 100%;
+    gap: 10px;
+  }
+  #capturePair:has(#positionReview:not([hidden])) #surface {
+    max-height: 20vh;
+  }
+  #positionReview {
+    width: min(240px, 100%);
+    margin: auto;
+  }
+  #positionFields {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  #scanCastle {
+    order: 3;
+    flex-basis: 100%;
+    padding: 0;
+  }
+}
+@media (max-width: 500px) {
+  #shareDialog .shareControls label {
+    min-width: 125px;
+  }
+  #shareDialog .shareControls select {
+    width: 100%;
+  }
+  #shareDialog .actions {
+    gap: 6px;
+  }
+  #shareDialog .actions #follow {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

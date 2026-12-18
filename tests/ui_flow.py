@@ -33,7 +33,7 @@ async def exercise(page):
         await page.mouse.up()
 
     async def shot(name):
-        await page.screenshot(path=OUT / (name + ".png"), full_page=True)
+        await page.screenshot(path=OUT / (name + ".png"), full_page=True, animations="disabled")
 
     async def load_game(text):
         await click("#import")
@@ -42,6 +42,14 @@ async def exercise(page):
         await until("!waiting && !document.querySelector('#modal').open")
 
     await until("board && !busy && document.querySelectorAll('.line').length===3")
+    if "--capture" in sys.argv:
+        await reader_checks(page, click, until, shot)
+        return
+    reading = await page.evaluate((ROOT/"tests/vision_cases.js").read_text(encoding="utf-8"))
+    assert not reading["errors"], reading["errors"][:6]
+    print(f"PASS {reading['count']} generated boards across sizes, themes, positions and orientations.",flush=True)
+    if "--vision" in sys.argv:
+        return
     assert await page.evaluate(
         "window.appearance==='appearance:dark' && getComputedStyle(document.documentElement).colorScheme==='dark'"
     )
@@ -111,13 +119,13 @@ async def exercise(page):
     await click("#backUpdate")
     await click("#checkUpdates")
     assert await page.locator("#installUpdates").is_visible()
-    assert "v1.1" in await page.locator("#solverNew").inner_text()
+    assert "v1.3" in await page.locator("#solverNew").inner_text()
     await click("#installUpdates")
     await until("$('updateMeter').value===55")
     await click("#cancelUpdate")
     await page.evaluate("pushUpdate({phase:'error',note:'Signature check failed.'})")
     assert "Signature" in await page.locator("#updateDetails").inner_text()
-    await page.evaluate("pushUpdate({pending:true,available:false,nextLogic:'v1.0',nextSolver:'v1.1',phase:'installed',restore:true,note:''})")
+    await page.evaluate("pushUpdate({pending:true,available:false,nextLogic:'v1.1.1',nextSolver:'v1.3',phase:'installed',restore:true,note:''})")
     await click("#restartUpdates")
     await click("#backUpdate")
     assert await page.evaluate("!updateLog.includes('restart')")
@@ -136,6 +144,8 @@ async def exercise(page):
     await click("#saveSettings")
     await until("document.querySelectorAll('#arrows path').length===3")
     assert await page.evaluate("getComputedStyle(document.documentElement).colorScheme==='light'")
+    await until("document.querySelectorAll('#arrows circle').length===3")
+    assert await page.evaluate("Array.from(document.querySelectorAll('#arrows circle')).reverse().every((el,i)=>el.dataset.target===result.rows[i].uci.slice(2,4))")
     await shot("light")
     await click(".inspect")
     await until("document.querySelectorAll('#mini .cell').length===64")
@@ -207,6 +217,14 @@ async def exercise(page):
     assert await page.evaluate("document.activeElement.dataset.square==='e4'")
     await click("#prev")
     await until("board.ply===0")
+    await page.evaluate('''() => {
+        window.moveAnimations=[]
+        const animate=Element.prototype.animate
+        Element.prototype.animate=function(...args){
+          if(this.matches('#squares .man')) moveAnimations.push(this.parentElement.dataset.square)
+          return animate.apply(this,args)
+        }
+    }''')
     await drag("[data-square=e2]", "[data-square=e4]")
     await until("board.ply===1&&board.fen.includes(' e3 ')")
     await click("[data-square=c7]")
@@ -216,6 +234,8 @@ async def exercise(page):
     await until("board.ply===1")
     await drag("[data-square=e7]", "[data-square=e5]")
     await until("board.ply===2&&board.moves[1].other.length===1")
+    assert await page.evaluate("moveAnimations.join(',')==='e4,c5,c7,e5'"), await page.evaluate('moveAnimations')
+    print("PASS prediction rings and drag, click and undo animations.")
     await click(".branch")
     await click(".branchlist button:last-child")
     await until("board.moves[1].uci==='c7c5'")
@@ -261,6 +281,37 @@ async def exercise(page):
     await load_game("1. f3 e5 2. g4 Qh4# 0-1")
     await until("board.end.includes('Checkmate')")
     assert await page.is_disabled("#run")
+    # A verified mate should be visible in study. Practice should use the
+    # sole legal reply without exposing an invented score or an engine hint.
+    await load_game("r2k1bnr/p1pp1Bpp/1p6/4N1q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 0 11")
+    await page.select_option("#widthChoice","1")
+    await click("[data-mode=balanced]")
+    await click("#run")
+    await until("!busy && result?.proof?.replies===3 && result.best==='e5c6'")
+    assert "Mate verified" in await page.inner_text("#rows .detail")
+    assert "3 legal replies" in await page.get_attribute("#rows .value","title")
+    await shot("verified")
+    await click("#rows .inspect")
+    await until("$('defenseChoice')?.options.length===3")
+    for i in range(3):
+        await page.select_option("#defenseChoice",str(i))
+        await until("$('steps').lastElementChild.textContent.endsWith('#')")
+        assert await page.evaluate("$('steps').children[2].classList.contains('focus')")
+        assert await page.evaluate("""$('defenseChoice').selectedOptions[0].text ===
+            $('steps').children[2].textContent+' → '+$('steps').lastElementChild.textContent""")
+    await until("getComputedStyle($('modal')).opacity==='1'")
+    await shot("defenses")
+    await click("#steps button:last-child")
+    await click("#add")
+    await until("board.end.includes('Checkmate') && board.ply===3")
+    await page.select_option("#widthChoice","3")
+    await load_game("7k/8/6K1/8/8/8/8/7R b - - 0 1")
+    await click("#practice")
+    await click("#fromBoard")
+    await until("game==='practice' && board.ply===1 && board.moves[0].uci==='h8g8'")
+    assert await page.locator(".line").count() == 0
+    await click("#exitPractice")
+    print("PASS verified mate, every legal defense, forced practice response and hidden analysis.")
     await click("[data-mode=light]")
     await click("#practice")
     await click("#asB")
@@ -291,6 +342,20 @@ async def exercise(page):
     await click("#run")
     await until("busy && $('status').innerText==='Analyzing'")
     await until("!busy && result?.done && $('status').innerText==='Complete'")
+    # Longer completed analysis can serve shorter automatic revisits of the
+    # identical history. Explicit Analyze again must still spend fresh time.
+    await click("[data-mode=balanced]")
+    await until("!busy && result?.done && result.seconds>2.7")
+    await page.evaluate("window.savedKey=result.key")
+    await click("#next")
+    await until("board.ply===1")
+    await click("[data-mode=light]")
+    await until("prefs.mode==='light' && result?.done && !busy")
+    await click("#prev")
+    await until("board.ply===0 && !busy && result?.key===savedKey && $('status').innerText.includes('3.0s')")
+    await click("#run")
+    await until("busy")
+    await until("!busy && result?.done && result.key!==savedKey && result.seconds<1.3")
     # Filter applies to automatic and manual starts, cache hits and changed modes.
     await page.select_option("#analyzeSide", "b")
     await until("skipTurn() && !busy && !result && $('run').disabled")
@@ -315,6 +380,46 @@ async def exercise(page):
     await until("board.turn==='w' && !busy && result?.done")
     await shot("slider")
     await share_checks(page, click, until, shot)
+    await page.reload()
+    await until("board && !busy")
+    await reader_checks(page, click, until, shot)
+    await page.select_option("#analyzeSide", "w")
+    await load_game("4k3/7p/6p1/p6P/8/8/8/4K3 b - - 0 13")
+    await until("board.turn==='b' && skipTurn() && !busy")
+    await drag("[data-square=g6]", "[data-square=h5]")
+    await until("board.turn==='w' && board.moves[0].uci==='g6h5'")
+    await click("#prev")
+    await until("board.turn==='b' && skipTurn()")
+    await click("[data-square=a5]")
+    await click("[data-square=a4]")
+    await until("board.turn==='w' && board.moves[0].uci==='a5a4'")
+    print("PASS Black capture by dragging and pawn move by clicking under White-only analysis.")
+    await load_game("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")
+    await page.evaluate("""() => {
+      window.paths=[]
+      const animate=Element.prototype.animate
+      Element.prototype.animate=function(frames, opts){
+        if(this.matches('#squares .man')) window.paths.push(frames[0].transform)
+        return animate.call(this,frames,opts)
+      }
+    }""")
+    await drag("[data-square=e7]", "[data-square=e5]")
+    await until("board.ply===1 && board.moves[0].uci==='e7e5'")
+    assert await page.evaluate("Math.abs(parseFloat(window.paths[0].split(',')[1]))>100")
+    await click("#prev")
+    await until("board.ply===0 && board.turn==='w' && !!pieces.e7 && !waiting")
+    await click("#next")
+    await until("board.ply===1 && !!pieces.e5 && !waiting")
+    await page.select_option("#analyzeSide", "b")
+    await click("[data-square=d2]")
+    await click("[data-square=d4]")
+    await until("board.turn==='b' && !!pieces.d4 && !waiting")
+    await click("[data-square=c2]")
+    await click("[data-square=c4]")
+    await until("board.turn==='b' && !!pieces.c4 && !waiting")
+    await click("#prev")
+    await until("board.ply===2 && !!pieces.c2 && !waiting")
+    print("PASS Both colors out of turn, drag slide, undo and redo.")
     for w, h in [(1920, 1080), (1260, 720), (1024, 768), (780, 840), (430, 890)]:
         await page.set_viewport_size({"width": w, "height": h})
         await page.wait_for_timeout(120)
@@ -328,7 +433,7 @@ async def exercise(page):
     )
 
 
-async def share_checks(page, click, until, shot):
+async def init_video(page, click, until):
     # A local canvas supplies a real video track. No user windows or picker permissions.
     await page.evaluate("""async()=>{
         const original=window.chrome.webview.postMessage;
@@ -336,6 +441,12 @@ async def share_checks(page, click, until, shot):
         window.physicalDown=false;
         window.mark='';
         window.offset=160;
+        window.rim=0;
+        window.dots=[];
+        window.outline='';
+        window.contrastTile='';
+        window.lifted='';
+        window.smallShift=0;
         window.chrome.webview.postMessage=m=>{
           if (m.startsWith('primary:')){
             const sample=Number(m.slice(8));
@@ -359,15 +470,30 @@ async def share_checks(page, click, until, shot):
         window.remote=unpack(initial);
         window.flipped=false;
         window.paint=()=>{
-          ctx.fillStyle='#242321';ctx.fillRect(0,0,960,640);
+          ctx.fillStyle='#242321';ctx.fillRect(0,0,feed.width,feed.height);
+          if(rim){ctx.fillStyle='#404344';ctx.fillRect(offset-22,rim-22,684,684)}
           for(let i=0;i<64;i++){
             const row=Math.floor(i/8),col=i%8;
             const pos=files[flipped?7-col:col]+(flipped?row+1:8-row);
             ctx.fillStyle=(row+col)%2?'#739552':'#ebecd0';
             if(mark.includes(pos))ctx.fillStyle=(row+col)%2?'#b9cb42':'#f5f682';
-            const x=offset+col*80,y=row*80;
+            if(contrastTile===pos)ctx.fillStyle='#7599ce';
+            const x=offset+col*80,y=rim+row*80;
             ctx.fillRect(x,y,80,80);
-            if(remote[pos])ctx.drawImage(images[remote[pos]],x,y,80,80);
+            if(remote[pos])ctx.drawImage(images[remote[pos]],x+smallShift+(lifted===pos?21:0),y,80,80);
+            if(outline===pos){
+              ctx.strokeStyle='white';ctx.lineWidth=5;ctx.strokeRect(x+2.5,y+2.5,75,75);
+            }
+            if(dots.includes(pos)){
+              ctx.fillStyle='rgba(0,0,0,.18)';
+              ctx.beginPath();ctx.arc(x+40,y+40,10,0,Math.PI*2);ctx.fill();
+            }
+            if(col===0||row===7){
+              ctx.fillStyle=(row+col)%2?'#ebecd0':'#739552';
+              ctx.font='bold 13px sans-serif';
+              if(col===0)ctx.fillText(pos[1],x+2,y+13);
+              if(row===7)ctx.fillText(pos[0],x+69,y+77);
+            }
           }
         };
         window.advance=(a,b)=>{remote[b]=remote[a];delete remote[a];paint()};
@@ -383,6 +509,9 @@ async def share_checks(page, click, until, shot):
        window.videoTest=feed.captureStream(12);
        return videoTest;
     }}""")
+
+async def share_checks(page, click, until, shot):
+    await init_video(page, click, until)
     await click("#chooseShare")
     await until("!$('shareSetup').hidden && $('surface').width===960")
     await until("!$('crop').hidden && !$('follow').disabled")
@@ -419,8 +548,18 @@ async def share_checks(page, click, until, shot):
     assert await page.evaluate("$('shareStatus').textContent==='Following board'")
     await page.evaluate("advance('d8','d5')")
     await until("board.ply===4 && !busy && result?.done")
-    await page.evaluate("()=>{advance('b1','c3');advance('d5','d8')}")
+    await page.evaluate("""() => {
+      window.sharedSlides=[]
+      const animate=Element.prototype.animate
+      Element.prototype.animate=function(frames, opts){
+        if(this.matches('#squares .man')) sharedSlides.push(this.parentElement.dataset.square)
+        return animate.call(this,frames,opts)
+      }
+      advance('b1','c3')
+      advance('d5','d8')
+    }""")
     await until("board.ply===6 && !busy && result?.done")
+    assert await page.evaluate("sharedSlides.join(',')==='c3,d8'")
     assert await page.evaluate(
         "board.moves.slice(-2).map(m=>m.uci).join(' ')==='b1c3 d5d8' && requests.filter(m=>m.action==='start').length===3"
     )
@@ -439,6 +578,8 @@ async def share_checks(page, click, until, shot):
     assert await page.evaluate("$('shareStatus').textContent==='Following board'")
     await page.evaluate("remote={};paint()")
     await until("$('shareStatus').textContent.includes('mismatch')")
+    assert await page.is_visible("#reviewShared")
+    assert await page.evaluate("!result && !busy && $('rows').querySelectorAll('.line').length===0")
     await page.evaluate("remote=kept;paint()")
     await until(
         "$('shareStatus').textContent==='Following board' && !window.sharingSession.blocked"
@@ -539,6 +680,95 @@ async def share_checks(page, click, until, shot):
     )
 
 
+async def reader_checks(page, click, until, shot):
+    # Start with an unrelated study and no imported moves. The detector
+    # must infer a double pawn push, even with a border outside all 64 tiles.
+    await page.evaluate("()=>{prefs.auto=false;save();window.priorPGN=board.pgn;window.priorPly=board.ply}")
+    await init_video(page, click, until)
+    await page.evaluate("""()=>{
+        feed.height=720;rim=40;window.guardDelay=0;
+        remote=unpack('rnbqkbnr/p1ppppp1/1p6/7p/4PP2/8/PPPP2PP/RNBQKBNR');
+        mark='h7h5';paint();
+    }""")
+    await click("#chooseShare")
+    await until("!$('positionReview').hidden && !$('follow').disabled")
+    assert await page.evaluate("""$('scanTurn').value==='w'&&$('scanEP').value==='h6' &&
+        $('shareSide').options[0].text.includes('White') && $('scanBoard').querySelectorAll('button').length===32 &&
+        document.querySelectorAll('#scanCastle input:checked').length===4 &&
+        Math.abs(parseFloat($('crop').style.width)-66.666)<0.6""")
+    await shot("midgame")
+    await click("#follow")
+    await until("!waiting && board.fen==='rnbqkbnr/p1ppppp1/1p6/7p/4PP2/8/PPPP2PP/RNBQKBNR w KQkq h6 0 1'")
+    assert await page.evaluate("load('beforeCapture').pgn===priorPGN && board.ply===0 && prefs.side==='w'")
+    # A cursor can appear over a legal destination even when no button
+    # event was observed. Exercise a single selection, the previous two
+    # marks, and their combination independently of the Windows button.
+    await page.evaluate("requests.length=0;advance('f4','f5')")
+    for overlay in ["h7h5", "h7h5f4", "f4"]:
+        await page.evaluate("s=>{mark=s;paint()}", overlay)
+        await until("$('shareStatus').textContent==='Waiting for drop'")
+        await page.wait_for_timeout(840)
+        assert await page.evaluate("board.ply===0&&!requests.some(m=>m.action==='synchronize'||m.action==='start')")
+    await page.evaluate("mark='';dots=['d3','e5'];paint()")
+    await page.wait_for_timeout(850)
+    assert await page.evaluate("board.ply===0")
+    # Even if the apparent target is legal and held for a full second,
+    # ignore a hover border, displacement, and two unrelated tile colors.
+    for effect in ["outline","lifted","contrastTile"]:
+        await page.evaluate("""effect=>{
+          dots=[];outline='';lifted='';contrastTile='';mark='f4f5';
+          window[effect]='f5';paint();
+        }""", effect)
+        await page.wait_for_timeout(1060)
+        assert await page.evaluate("board.ply===0&&!requests.some(m=>m.action==='synchronize')"),effect
+    await page.evaluate("outline='';lifted='';contrastTile=''")
+    await page.evaluate("dots=[];mark='h7h5';advance('f5','f4')")
+    await until("$('shareStatus').textContent==='Following board'&&!window.sharingSession.blocked")
+    # Simulate a board that continues to show the stale selection after
+    # a release. The only committed move must be the final knight drop.
+    await page.evaluate("physicalDown=true;mark='g1';advance('g1','h3')")
+    await until("$('shareStatus').textContent==='Waiting for drop'")
+    await page.evaluate("physicalDown=false")
+    await page.wait_for_timeout(980)
+    assert await page.evaluate("board.ply===0")
+    await page.evaluate("mark='g1f3';advance('h3','f3')")
+    await until("board.ply===1 && board.moves[0].uci==='g1f3'")
+    assert await page.evaluate("requests.filter(m=>m.action==='synchronize').length===1")
+    await click("#endShare")
+    await click("#new")
+    await click("#restoreCapture")
+    await until("!waiting && board.pgn===priorPGN && board.ply===priorPly")
+    # Later middlegame in the opposite orientation, with no last-move
+    # colors. Waiting for explicit turn selection is safer than guessing.
+    await page.evaluate("""()=>{
+        remote=unpack('r1bq1rk1/4bppp/p2p1n2/npp1p3/4P3/2P2N1P/PPBP1PP1/RNBQR1K1');
+        flipped=true;mark='';paint();
+    }""")
+    await click("#share")
+    await click("#chooseShare")
+    await until("!$('positionReview').hidden && $('follow').disabled && $('scanTurn').value===''")
+    assert await page.evaluate("$('orientation').options[0].text.includes('Black')&&!document.querySelector('#scanCastle input:checked')")
+    await page.select_option("#scanTurn","w")
+    await until("!$('follow').disabled")
+    await click("#scanBoard [data-index='1']")
+    await click("#scanEdit [data-kind='Q']")
+    await until("$('follow').disabled && $('matchHint').textContent.includes('king')")
+    await click("#scanBoard [data-index='1']")
+    await click("#scanEdit [data-kind='K']")
+    await until("!$('follow').disabled")
+    await page.set_viewport_size({"width":430,"height":850})
+    await shot("midgame-small")
+    assert await page.evaluate("$('shareDialog').scrollWidth <= $('shareDialog').clientWidth+1")
+    await page.set_viewport_size({"width":1330,"height":900})
+    await click("#follow")
+    await until("!waiting&&board.fen==='r1bq1rk1/4bppp/p2p1n2/npp1p3/4P3/2P2N1P/PPBP1PP1/RNBQR1K1 w - - 0 1' && prefs.flip && prefs.side==='b'")
+    await page.evaluate("mark='d2d4';advance('d2','d4')")
+    await until("board.ply===1&&board.turn==='b'&&board.moves[0].uci==='d2d4'")
+    await click("#endShare")
+    await page.evaluate("clearInterval(repeat)")
+    print("PASS midgame recognition, extended rim, EP, castling, unknown turn, correction, rotation, selection, stale highlights, legal dots, release and study recovery.",flush=True)
+
+
 async def main():
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="msedge", headless=True)
@@ -569,7 +799,7 @@ async def main():
         await page.expose_function("sendNative", send)
         await page.add_init_script("""
         window.testUpdates = {
-          type:'updates', managed:true, solver:'v1.0', logic:'v1.0', prefs:{
+          type:'updates', managed:true, solver:'v1.2', logic:'v1.1.1', prefs:{
             automaticSetup:true, checkOnStart:false, automaticInstall:false, checkedAt:'',
             latest:''
           }, phase:'idle', percent:-1, busy:false, restore:false, pending:false, available:false, note:''
@@ -591,7 +821,7 @@ async def main():
                 testUpdates.prefs.automaticInstall=action[8]==='1'&&testUpdates.prefs.checkOnStart;
               }
               if(action==='check') {
-                testUpdates.prefs.latest='v1.1';
+                testUpdates.prefs.latest='v1.3';
                 pushUpdate({phase:'available',available:true});
               } else if(action==='install') pushUpdate({phase:'installing',busy:true,note:'Downloading Meridian',percent:55});
               else if(action==='cancel') pushUpdate({phase:'idle',busy:false,note:'Cancelled',percent:-1});

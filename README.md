@@ -1,16 +1,16 @@
-# Meridian Chess Solver
+# Meridian Chess Solver v1.2
 
 **Find the best move, see the reply, then play the position yourself.**
 
 Meridian brings [Stockfish 19](https://stockfishchess.org/blog/2026/stockfish-19/), one of the [strongest chess engines in the world](https://stockfishchess.org/), to a Windows chessboard with local analysis. Compare three candidate moves, step through the opponent’s best responses, and switch to practice from any position.
 
-**[Download for Windows 11 x64](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/latest/download/Meridian-Chess-Solver.exe)** · [User guide](GUIDE.md) · [Performance](BENCHMARKS.md) · [Release notes](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/latest)
+**[Download v1.2 for Windows x64](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/download/v1.2/Meridian-Chess-Solver.exe)** · [User guide](GUIDE.md) · [Performance](BENCHMARKS.md) · [Rebuilding](UPDATES.md#build-a-local-standalone-version)
 
 ![Meridian in dark mode showing a live board, evaluation bar, three candidate moves and move history](benchmarks/desktop.png)
 
 ## One app, ready offline
 
-1. Download **Meridian-Chess-Solver.exe** and open it. The executable is self-contained and has no Windows Authenticode certificate.
+1. Open **Meridian-Chess-Solver.exe** from the release. The executable is self-contained and has no Windows Authenticode certificate.
 2. On first launch it unpacks the board, Meridian Logic, Stockfish 19, openings and endgame data on this PC. It checks the engine and creates a desktop shortcut.
 3. Play a move, paste a FEN, import a PGN or open **Board editor**. Use the arrow beside a candidate to explore the continuation without changing your study.
 
@@ -18,7 +18,7 @@ No account, internet connection, separate Python installation or dedicated GPU i
 
 ## Powered by Meridian Logic
 
-Each Solver release bundles the latest signed Logic release available at build time. **Settings → Engine** shows the version reported by the running chess service, CPU threads, hash memory and endgame coverage. Stockfish supplies the search and neural evaluation.
+This build contains Meridian Logic v1.1.1. The local publisher script builds and verifies Logic from source before embedding it. **Settings → Engine** shows the version reported by the running chess service, CPU threads, hash memory and endgame coverage. Stockfish supplies the search and neural evaluation.
 
 ![Settings showing the running Meridian Logic version and Stockfish 19](benchmarks/engine.png)
 
@@ -36,6 +36,14 @@ Every setting uses full-strength Stockfish NNUE. Drag the **Reasoning** slider t
 
 Compare up to three continuations or switch to **Focus** to devote the search to one. The evaluation bar, arrows, depth, nodes per second and elapsed time update as Stockfish searches. Time limits cover engine work. Startup and rendering take additional time.
 
+In **Focus** or **Practice**, Meridian can finish a timed search early after independently verifying a forced mate in one or two. To try this in a study, paste the position below, analyze, then open the arrow next to **Nc6+**. The reply picker shows each legal defense and a checkmate for each.
+
+```text
+r2k1bnr/p1pp1Bpp/1p6/4N1q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 0 11
+```
+
+![Checking three legal defenses in a mate in two](benchmarks/defenses.png)
+
 ## Study and practice
 
 - **Build a study.** Save branches, annotate moves and export PGN. Set the turn, castling rights, en passant square and clocks in the position editor.
@@ -48,6 +56,10 @@ Compare up to three continuations or switch to **Focus** to devote the search to
 
 Choose **Share window → Choose window**, select a visible 2D board, check the outline and click **Follow moves**. Meridian detects the player at the bottom and can restrict suggestions to that side. It waits for a pawn drop, checks legal moves and can correct a recent mismatch without erasing the original line. If several histories fit, it waits for clearer evidence. [Tracking guide](GUIDE.md#when-the-boards-disagree)
 
+Joining partway through a game? **Auto match** tries your study first. If the moves are unknown, compare the **Detected position** with the shared board. You can also choose **Match with → Read position**. Check castling, en passant and the turn before following. Use FEN or PGN for an exact history.
+
+![Starting a new study from a generated midgame board](benchmarks/midgame.png)
+
 ![Automatic board correction with a locally generated practice board](benchmarks/correction.png)
 
 Window video is processed locally. Meridian never plays moves on another site. Use it for bot practice and post-game study where engine help is permitted. Follow [Chess.com’s Fair Play rules](https://support.chess.com/en/articles/8568369-what-do-i-need-to-know-about-fair-play-on-chess-com).
@@ -58,11 +70,13 @@ On the 200-position [Arasan 2026](https://arasanchess.org/testsuite.shtml) suite
 
 These are standalone engine measurements on one PC. They explain the choice of engine. They do not establish a world ranking for Meridian or a playing-strength gain over Stockfish. A time-limited search can still miss a move.
 
-[Results, test conditions and limitations](BENCHMARKS.md)
+In local v1.1 tests, the median time to the first three candidate moves from a warmed engine fell from 39.86 to 28.55 ms in Light. On a separate set of 320 positions with fixed search work, v1.0 and v1.1 returned the same rankings, evaluations and lines. The engine continues thinking after the first result.
+
+[Results, test conditions and limitations](BENCHMARKS.md) · [v1.1 test data](benchmarks/v1.1/report.md)
 
 ## Build and verify
 
-The Windows release includes the corresponding source and notices for the built-in chess service, Stockfish and runtime. The public source tree contains the desktop app, offline launcher, tests and build tools. To reproduce a release, export the exact signed dependency from the matching EXE. You do not need access to the publisher’s private repository.
+The Windows release includes the corresponding source and notices for the built-in chess service, Stockfish and runtime. The Solver source tree contains the desktop app, offline launcher, tests and build tools. To reproduce this version, export the exact signed dependency from the matching v1.2 EXE. [Instructions for a new build from local Logic source](UPDATES.md#build-a-local-standalone-version).
 
 Use Windows 11 x64, PowerShell, .NET Framework 4.8, curl.exe and tar.exe. Save the matching standalone executable at the root of a fresh checkout and run the following there.
 
@@ -73,6 +87,6 @@ if ($export.ExitCode) { throw 'Use a fresh directory for the exported files.' }
 .\tests\run.ps1
 ```
 
-The result is `dist\Meridian-Chess-Solver.exe`. [Installation and test instructions](GUIDE.md#verification) · [Publisher builds](UPDATES.md#publishing-a-release) · [License and attributions](LICENSE.md)
+The result is `dist\Meridian-Chess-Solver.exe`. [Installation and test instructions](GUIDE.md#verification) · [Local builds](UPDATES.md#build-a-local-standalone-version) · [License and attributions](LICENSE.md)
 
 Meridian is independent of the Stockfish team and Chess.com. Credit for the chess search and NNUE evaluation belongs to the [Stockfish authors](https://github.com/official-stockfish/Stockfish/tree/sf_19).

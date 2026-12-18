@@ -37,11 +37,17 @@ namespace Meridian {
                 FileIn(z,"logic/PRODUCT",Release.Logic);
                 FileIn(z,"logic/VERSION",logic.Substring(1));
                 string[] files = {"Meridian Chess Solver.exe","WebView2Loader.dll","Microsoft.Web.WebView2.Core.dll",
-                    "Microsoft.Web.WebView2.WinForms.dll","ui/index.html","ui/app.js","ui/art.js","ui/share.js","ui/settings.js","ui/style.css","ui/settings.css",
+                    "Microsoft.Web.WebView2.WinForms.dll","ui/index.html","ui/app.js","ui/art.js","ui/share.js","ui/vision.js","ui/capture-position.js","ui/capture.css","ui/settings.js","ui/style.css","ui/settings.css",
                     "logic/runtime/python.exe","logic/runtime/python313.dll","logic/runtime/python313.zip","logic/runtime/openings.json",
-                    "logic/runtime/chess/__init__.py","logic/src/main.py","logic/src/study.py","logic/src/search.py","logic/src/sync.py",
+                    "logic/runtime/chess/__init__.py","logic/src/main.py","logic/src/study.py","logic/src/search.py","logic/src/sync.py","logic/src/certify.py","logic/src/reporting.py",
                     "logic/engine/stockfish-windows-x86-64-universal.exe","logic/tables/KRvK.rtbw","logic/tables/KRvK.rtbz"};
-                foreach (string f in files) FileIn(z,f,"Test data only " + product + " " + tag);
+                foreach (string f in files) {
+                    if(Release.Number(tag)<Release.Number("v1.1") &&
+                       (f=="ui/vision.js" || f=="ui/capture-position.js" || f=="ui/capture.css")) continue;
+                    if(Release.Number(logic)<Release.Number("v1.1") &&
+                       (f=="logic/src/certify.py" || f=="logic/src/reporting.py")) continue;
+                    FileIn(z,f,"Test data only " + product + " " + tag);
+                }
             }
             Release item = new Release { product = product, tag = tag, protocol = 1, asset = name, size = new FileInfo(file).Length };
             using (var f = File.OpenRead(file)) item.sha256 = Release.Hash(f);
@@ -108,6 +114,12 @@ namespace Meridian {
             var next = Apply(site);
             Check(next.tag=="v1.2" && next.logic=="v1.1","app and embedded Logic advance together with independent versions");
             Check(site.Active(true).Same(fresh) && site.Ready(fresh), "previous release retained");
+            foreach (var relative in new[]{"ui/vision.js","ui/capture-position.js","ui/capture.css","logic/src/certify.py","logic/src/reporting.py"}) {
+                var path=Path.Combine(site.Files(next),relative);
+                File.Move(path,path+".missing");
+                try { Check(!site.Ready(next) && site.Ready(fresh),"repair detects missing "+relative+" and accepts the old layout"); }
+                finally { File.Move(path+".missing",path); }
+            }
             Make(Release.Solver,"v1.3","v1.1");
             var ui = Apply(site);
             Check(ui.tag=="v1.3" && ui.logic==next.logic, "app update may carry unchanged Logic");

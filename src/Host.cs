@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
 [assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
-[assembly:System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
 
 sealed class Host : Form {
     readonly string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -22,7 +22,11 @@ sealed class Host : Form {
     Process worker;
     bool closing;
     IntPtr job;
-    static bool verify, probe, managed, verifyUpdates;
+    static bool verify, probe, managed, verifyUpdates, timing, serial;
+    readonly Stopwatch startup = timing ? Stopwatch.StartNew() : null;
+    long boardMs = -1, firstMs = -1, completeMs = -1;
+    bool documentReady;
+    string earlyWarning;
     static string logic;
     static Installation site;
     static Slot running;
@@ -76,8 +80,22 @@ sealed class Host : Form {
         worker.OutputDataReceived+=(s,e)=>{
             if(e.Data==null || closing || !IsHandleCreated) return;
             try { BeginInvoke((Action)(()=>{
-                if(!closing && view.Source!=null && view.Source.AbsoluteUri.StartsWith(origin))
-                    view.CoreWebView2.PostWebMessageAsJson(e.Data);
+                if (closing) return;
+                if (!documentReady || view.CoreWebView2 == null || view.Source == null || view.Source.AbsoluteUri != origin+"index.html") {
+                    // A warmup can finish before the document exists.
+                    // The board request conveys hardware info independently.
+                    if (e.Data.StartsWith("{\"type\":\"unavailable\"", StringComparison.Ordinal)) earlyWarning=e.Data;
+                    return;
+                }
+                if (timing) {
+                    if (boardMs<0 && e.Data.StartsWith("{\"type\":\"board\"",StringComparison.Ordinal))
+                        boardMs=startup.ElapsedMilliseconds;
+                    if (e.Data.StartsWith("{\"type\":\"result\"",StringComparison.Ordinal)) {
+                        if(firstMs<0) firstMs=startup.ElapsedMilliseconds;
+                        if(e.Data.Contains("\"done\":true")) completeMs=startup.ElapsedMilliseconds;
+                    }
+                }
+                view.CoreWebView2.PostWebMessageAsJson(e.Data);
             })); } catch(InvalidOperationException) {}
         };
         worker.ErrorDataReceived+=(s,e)=>{if(verify && e.Data!=null) File.AppendAllText(Path.Combine(profile,"errors.txt"),e.Data+"\n");};
@@ -104,8 +122,14 @@ sealed class Host : Form {
 
     async Task Init() {
         try {
-            var env=await CoreWebView2Environment.CreateAsync(null,profile);
+            // WebView2 and Stockfish are independent until the first study
+            // request. Overlap initialization, keeping the UI thread free.
+            var environment=CoreWebView2Environment.CreateAsync(null,profile);
+            if (!serial) StartWorker();
+            var env=await environment;
+            if (closing) return;
             await view.EnsureCoreWebView2Async(env);
+            if (closing) return;
             var web=view.CoreWebView2;
             web.Settings.AreDevToolsEnabled=false;
             web.Settings.AreDefaultContextMenusEnabled=false;
@@ -113,7 +137,10 @@ sealed class Host : Form {
             web.Settings.AreHostObjectsAllowed=false;
             web.Settings.IsZoomControlEnabled=true;
             web.SetVirtualHostNameToFolderMapping("meridian.invalid",Path.Combine(root,"ui"),CoreWebView2HostResourceAccessKind.DenyCors);
-            web.NavigationStarting+=(s,e)=>{if(e.Uri!=origin+"index.html")e.Cancel=true;};
+            web.NavigationStarting+=(s,e)=>{
+                if(e.Uri!=origin+"index.html") e.Cancel=true;
+                else documentReady=false;
+            };
             web.NewWindowRequested+=(s,e)=>e.Handled=true;
             web.WebMessageReceived+=Receive;
             updates = new Updates(site, running, json => {
@@ -121,10 +148,12 @@ sealed class Host : Form {
             }, () => { relaunch=true; Close(); }, managed && (!verify || verifyUpdates));
             if (probe) await web.AddScriptToExecuteOnDocumentCreatedAsync(
                 "localStorage.setItem('prefs',JSON.stringify({mode:'light',threads:1,memory:64}));");
-            StartWorker();
+            if (timing) await web.AddScriptToExecuteOnDocumentCreatedAsync(
+                "localStorage.setItem('prefs',JSON.stringify({mode:'light',threads:16,memory:512,auto:true}));localStorage.removeItem('study');");
+            if (serial) StartWorker();
             web.Navigate(origin+"index.html");
             if(verify) await Verify();
-        } catch(Exception e) {Fail("Could not open Meridian Chess Solver. Check the WebView2 Runtime and app files.\n"+e.Message);}
+        } catch(Exception e) {if(!closing) Fail("Could not open Meridian Chess Solver. Check the WebView2 Runtime and app files.\n"+e.Message);}
     }
 
     async Task Verify() {
@@ -168,6 +197,10 @@ sealed class Host : Form {
                 using(var image=File.Create(Path.Combine(profile,"verify.png")))
                     await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
                 File.WriteAllText(Path.Combine(profile,"result.txt"),await view.ExecuteScriptAsync("document.body.innerText"));
+                if (timing) {
+                    if(boardMs<0 || firstMs<boardMs || completeMs<firstMs) {Fail("Missing startup timing events.");return;}
+                    File.WriteAllText(Path.Combine(profile,"startup.json"),Installation.Json(new {serial, boardMs, firstMs, completeMs}),utf8);
+                }
                 Close();
                 return;
             }
@@ -189,6 +222,11 @@ sealed class Host : Form {
     async void Receive(object sender,CoreWebView2WebMessageReceivedEventArgs e) {
         if(closing || e.Source!=origin+"index.html") return;
         try {
+            documentReady=true;
+            if(earlyWarning!=null) {
+                view.CoreWebView2.PostWebMessageAsJson(earlyWarning);
+                earlyWarning=null;
+            }
             string raw=e.TryGetWebMessageAsString();
             if (raw.StartsWith("updates:",StringComparison.Ordinal)) {
                 if (raw.Length<=48) await updates.Handle(raw.Substring(8));
@@ -243,7 +281,9 @@ sealed class Host : Form {
     [STAThread] static int Main(string[] args) {
         probe=args.Length==1 && args[0]=="--probe";
         verifyUpdates=args.Length==1 && args[0]=="--verify-updates";
-        verify=probe || verifyUpdates || (args.Length==1 && args[0]=="--verify");
+        serial=args.Length==1 && args[0]=="--measure-sequential";
+        timing=serial || (args.Length==1 && args[0]=="--measure-startup");
+        verify=probe || verifyUpdates || timing || (args.Length==1 && args[0]=="--verify");
         if(args.Length>0 && !verify) return 2;
         string root=Path.GetFullPath(AppDomain.CurrentDomain.BaseDirectory).TrimEnd(Path.DirectorySeparatorChar);
         site=new Installation(Installation.StandardRoot);
@@ -261,6 +301,7 @@ sealed class Host : Form {
         } else if (running.logic != actual) return 2;
         profile=verify ? Path.Combine(Environment.CurrentDirectory,"verify-profile") :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"MeridianChess","Profile");
+        if (timing && Directory.Exists(profile)) return 2;
         Directory.CreateDirectory(profile);
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);

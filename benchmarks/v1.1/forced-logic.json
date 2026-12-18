@@ -1,0 +1,131 @@
+{
+  "version": "1.1",
+  "mate_median_ms": 2.38,
+  "cases": [
+    {
+      "case": "mate1",
+      "move": "d8h4",
+      "ms": 1.5,
+      "proof": {
+        "mate": 1,
+        "replies": 0
+      },
+      "forced": false
+    },
+    {
+      "case": "00JsQ",
+      "move": "d2d8",
+      "ms": 2.01,
+      "proof": {
+        "mate": 2,
+        "replies": 1,
+        "defenses": [
+          [
+            {
+              "fen": "r1bR2nr/pp2pk1p/2q1Npp1/2n1p3/2B5/2N3B1/PPP2PPP/2K4R w - - 2 16",
+              "label": "15... Kf7",
+              "uci": "e8f7"
+            },
+            {
+              "fen": "r1b2Rnr/pp2pk1p/2q1Npp1/2n1p3/2B5/2N3B1/PPP2PPP/2K4R b - - 3 16",
+              "label": "16. Rf8#",
+              "uci": "d8f8"
+            }
+          ]
+        ]
+      },
+      "forced": false
+    },
+    {
+      "case": "015Di",
+      "move": "e5c6",
+      "ms": 3.45,
+      "proof": {
+        "mate": 2,
+        "replies": 3,
+        "defenses": [
+          [
+            {
+              "fen": "r1k2bnr/p1pp1Bpp/1pN5/6q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 2 12",
+              "label": "11... Kc8",
+              "uci": "d8c8"
+            },
+            {
+              "fen": "r1k2bnr/p1pp1Bpp/QpN5/6q1/3p4/2P5/PP3PbP/RN2K2R b KQ - 3 12",
+              "label": "12. Qa6#",
+              "uci": "e2a6"
+            }
+          ],
+          [
+            {
+              "fen": "r2k1bnr/p1pp1Bpp/1pb5/6q1/3p4/2P5/PP2QP1P/RN2K2R w KQ - 0 12",
+              "label": "11... Bxc6",
+              "uci": "g2c6"
+            },
+            {
+              "fen": "r2kQbnr/p1pp1Bpp/1pb5/6q1/3p4/2P5/PP3P1P/RN2K2R b KQ - 1 12",
+              "label": "12. Qe8#",
+              "uci": "e2e8"
+            }
+          ],
+          [
+            {
+              "fen": "r2k1bnr/p1p2Bpp/1pp5/6q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 0 12",
+              "label": "11... dxc6",
+              "uci": "d7c6"
+            },
+            {
+              "fen": "r2kQbnr/p1p2Bpp/1pp5/6q1/3p4/2P5/PP3PbP/RN2K2R b KQ - 1 12",
+              "label": "12. Qe8#",
+              "uci": "e2e8"
+            }
+          ]
+        ]
+      },
+      "forced": false
+    },
+    {
+      "case": "016BD",
+      "move": "d1h5",
+      "ms": 2.76,
+      "proof": {
+        "mate": 2,
+        "replies": 2,
+        "defenses": [
+          [
+            {
+              "fen": "r1bq1k1r/pp5p/3b1p2/3pNn1Q/4p3/2N5/PPP2PPP/R3KB1R w KQ - 2 13",
+              "label": "12... Kf8",
+              "uci": "e8f8"
+            },
+            {
+              "fen": "r1bq1k1r/pp3Q1p/3b1p2/3pNn2/4p3/2N5/PPP2PPP/R3KB1R b KQ - 3 13",
+              "label": "13. Qf7#",
+              "uci": "h5f7"
+            }
+          ],
+          [
+            {
+              "fen": "r1bq3r/pp2k2p/3b1p2/3pNn1Q/4p3/2N5/PPP2PPP/R3KB1R w KQ - 2 13",
+              "label": "12... Ke7",
+              "uci": "e8e7"
+            },
+            {
+              "fen": "r1bq3r/pp2kQ1p/3b1p2/3pNn2/4p3/2N5/PPP2PPP/R3KB1R b KQ - 3 13",
+              "label": "13. Qf7#",
+              "uci": "h5f7"
+            }
+          ]
+        ]
+      },
+      "forced": false
+    },
+    {
+      "case": "forced",
+      "move": "h8g8",
+      "ms": 0.1,
+      "proof": null,
+      "forced": true
+    }
+  ]
+}
