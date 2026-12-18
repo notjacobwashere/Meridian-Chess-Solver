@@ -82,6 +82,8 @@ namespace Meridian {
                 !new[]{"ui/vision.js","ui/capture-position.js","ui/capture.css"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             if (Release.Number(slot.logic) >= Release.Number("v1.1") &&
                 !new[]{"logic/src/certify.py","logic/src/reporting.py"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
+            if (Release.Number(slot.logic) >= Release.Number("v2.0") &&
+                !new[]{"logic/src/forced.py","logic/src/memory.py","logic/runtime/_sqlite3.pyd","logic/runtime/sqlite3.dll"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             return File.ReadAllText(Path.Combine(dir, "PRODUCT")).Trim() == Release.Solver
                 && File.ReadAllText(Path.Combine(dir, "logic/PRODUCT")).Trim() == Release.Logic
                 && "v" + File.ReadAllText(Path.Combine(dir, "VERSION")).Trim() == slot.tag

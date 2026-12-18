@@ -130,8 +130,9 @@ function setupUpdateControls() {
   paintUpdates();
   postUpdate('state');
 }
+const settingsTabs = ['general', 'engine', 'maximum', 'updates'];
 function switchSettings(tab) {
-  for (const name of ['general', 'engine', 'updates']) {
+  for (const name of settingsTabs) {
     const selected = name === tab;
     $(name + 'Tab').setAttribute('aria-selected', String(selected));
     $(name + 'Tab').tabIndex = selected ? 0 : -1;
@@ -141,23 +142,36 @@ function switchSettings(tab) {
   show('poweredInfo', tab === 'general');
   $('modal').scrollTop = 0;
 }
-$('settings').onclick = () => {
+$('settings').onclick = () => openSettings();
+$('advancedSettings').onclick = () => openSettings('maximum');
+function openSettings(initialTab) {
   if (!board || waiting) return;
   dialog('Settings', $('settingsTemplate').innerHTML);
   $('sidePref').innerHTML = $('analyzeSide').innerHTML;
-  $('endingSize').textContent = (tableCount >= 145 ? '3–5' : '3–4') + ' pieces';
-  const tabs = ['general', 'engine', 'updates'];
+  const complete = tableCoverage?.complete ?? (tableCount >= 145 ? 5 : 4);
+  $('endingSize').textContent =
+    complete < 3
+      ? 'Partial'
+      : (complete === 3 ? '3' : '3–' + complete) +
+        ' pieces' +
+        (tableCoverage?.six ? ' + ' + tableCoverage.six + ' six-piece sets' : '');
+  const tabs = settingsTabs;
   tabs.forEach((tab, index) => {
     $(tab + 'Tab').onclick = () => switchSettings(tab);
     $(tab + 'Tab').onkeydown = (event) => {
-      const i = { ArrowRight: (index + 1) % 3, ArrowLeft: (index + 2) % 3, Home: 0, End: 2 }[event.key];
+      const i = {
+        ArrowRight: (index + 1) % tabs.length,
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
       if (i === undefined) return;
       event.preventDefault();
       $(tabs[i] + 'Tab').focus();
       switchSettings(tabs[i]);
     };
   });
-  switchSettings(updateState?.available || updateState?.pending ? 'updates' : 'general');
+  switchSettings(initialTab || (updateState?.available || updateState?.pending ? 'updates' : 'general'));
   window.renderEngine();
   setupUpdateControls();
   let pendingSet = customSet;
@@ -207,10 +221,58 @@ $('settings').onclick = () => {
   $('arrowsPref').value = prefs.arrows;
   $('sidePref').value = prefs.side;
   $('auto').checked = prefs.auto;
+  $('rememberAnalysis').checked = prefs.rememberAnalysis;
+  $('thinkAhead').checked = prefs.thinkAhead;
+  const switches = all('#maximumPage [data-maximum]');
+  const draftOptions = () => Object.fromEntries(switches.map((el) => [el.dataset.maximum, el.checked]));
+  const describeMaximum = () => {
+    const max = draftOptions();
+    const threads = +$('threads').value || defaultThreads;
+    $('maxThreadInfo').textContent =
+      threads === 1
+        ? 'One CPU thread selected in Engine.'
+        : 'Use ' + threads + ' CPU threads. Turn off for one.';
+    $('maxTableInfo').textContent = 'Installed · ' + $('endingSize').textContent + '.';
+    $('maxReuseInfo').textContent = $('rememberAnalysis').checked
+      ? 'Reuse results with at least as much search time.'
+      : 'Session only. Remember analysis is off in Engine.';
+    $('maxSummary').textContent = 'Maximum only · ' + maximumSummary(max);
+    $('maxEarlyInfo').textContent = max.verify
+      ? 'Stop on proof in timed Focus or Practice.'
+      : max.tables
+        ? 'Use forced or exact endgame replies in Practice.'
+        : 'Play the only legal reply in Practice.';
+    $('maxAheadInfo').textContent =
+      $('sidePref').value === 'both'
+        ? 'Prepare a reply for up to 15 s in timed Practice or Auto for both sides.'
+        : 'Prepare up to 15 s in Practice. Single-side analysis skips this.';
+    $('maxDetails').textContent =
+      prefs.infinite && game === 'study'
+        ? 'Unlimited starts fresh. Early finish, reuse and Think ahead apply only to timed searches.'
+        : 'Full-strength NNUE stays on. Unlimited analysis continues after proof.';
+    $('maxEnableAll').disabled = maxKeys.every((name) => max[name]);
+  };
+  switches.forEach((input) => {
+    input.checked = prefs.maximum[input.dataset.maximum];
+    input.onchange = describeMaximum;
+  });
+  $('maxEnableAll').onclick = () => {
+    switches.forEach((input) => (input.checked = true));
+    describeMaximum();
+  };
+  $('threads').onchange = $('rememberAnalysis').onchange = $('sidePref').onchange = describeMaximum;
+  describeMaximum();
+  const clearAnalysis = () => {
+    cancelForecast();
+    results.clear();
+    ignoreThrough = key;
+    send('clearMemory');
+  };
+  $('clearAnalysis').onclick = clearAnalysis;
   $('forget').onclick = () => {
     localStorage.removeItem('study');
     localStorage.removeItem('beforeCapture');
-    results.clear();
+    clearAnalysis();
     $('forget').textContent = 'Cleared';
   };
   $('saveSettings').onclick = () => {
@@ -225,8 +287,27 @@ $('settings').onclick = () => {
       customSet = pendingSet;
       redrawPieces();
     }
-    const before = prefs.auto,
-      changed = +$('threads').value !== prefs.threads || +$('memory').value !== prefs.memory;
+    const before = prefs.auto;
+    const wasPredicting = mayForecast();
+    const couldStore = persistStudies();
+    const draft = draftOptions();
+    const changed =
+      +$('threads').value !== prefs.threads ||
+      +$('memory').value !== prefs.memory ||
+      (prefs.mode === 'maximum' &&
+        ['parallel', 'early', 'tables', 'verify'].some((k) => prefs.maximum[k] !== draft[k]));
+    prefs.maximum = draft;
+    describeAdvancedButton();
+    prefs.thinkAhead = $('thinkAhead').checked;
+    prefs.rememberAnalysis = $('rememberAnalysis').checked;
+    if (
+      changed ||
+      !mayForecast() ||
+      couldStore !== persistStudies() ||
+      (!$('auto').checked && game === 'study')
+    )
+      cancelForecast();
+    if (couldStore && !persistStudies()) send('disableMemory');
     prefs.threads = +$('threads').value;
     prefs.memory = +$('memory').value;
     prefs.auto = $('auto').checked;
@@ -242,10 +323,27 @@ $('settings').onclick = () => {
     const wasBusy = busy;
     const sideChanged = prefs.side !== $('sidePref').value;
     if (sideChanged) chooseSide($('sidePref').value);
-    else if (skipTurn()) lines();
-    if ((changed && wasBusy && busy) || (!sideChanged && !before && prefs.auto && game === 'study' && !busy))
+    if (changed && !busy && game === 'study') {
+      invalidate();
+      clearStats();
+      lines();
+      status(board.end ? 'Game over' : 'Ready', 'ok');
+      runButton();
+    }
+    if ((changed && wasBusy && busy) || ((changed || !before) && prefs.auto && game === 'study' && !busy))
       start();
+    else if (
+      !wasPredicting &&
+      mayForecast() &&
+      !busy &&
+      prefs.auto &&
+      game === 'study' &&
+      result?.done &&
+      !result.stopped &&
+      !result.cached
+    )
+      forecast(result.best);
   };
-};
+}
 
 postUpdate('state');

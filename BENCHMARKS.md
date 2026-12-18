@@ -1,5 +1,22 @@
 # Meridian Chess Solver measurements
 
+## Meridian Logic 2.0 in Solver 1.3
+
+[Comparison with Logic 1.1.1](benchmarks/v2.0/report.md) · [Trial plan](benchmarks/v2.0/plan.md) · [Reproduction](benchmarks/v2.0/reproduce.md) · [Results in JSON](benchmarks/v2.0/summary.json)
+
+**What changed in 2.0** · Both versions returned identical rankings, scores and continuations in all 640 fixed-budget comparisons across 320 positions. The same 70 tactical answers matched at all three clocks. Median times below measure the service on the test PC.
+
+| Workload | Logic 1.1.1 | Logic 2.0 |
+| --- | ---: | ---: |
+| Reopen a study, service ready, 18 positions | 705 ms | 4.6 ms |
+| Return a mate in three in Maximum Focus, 19 positions | 40.5 ms | 9.2 ms |
+| Play the unique quiet move in a six-piece ending, 80 positions with the same tables | 705 ms | 3.6 ms |
+| Fresh Light result including service startup, 9 launches | 1.97 s | 1.90 s |
+
+The mate and endgame samples specifically test provable decisions. Other positions still receive the full search budget. These measurements establish faster responses in the listed tasks. Playing strength requires a different test. [All 120 checks](benchmarks/v2.0/chess-tests.txt) · [Desktop workflows](benchmarks/v2.0/ui-tests.txt)
+
+The following sections describe earlier releases.
+
 ## Local v1.1
 
 [Full report, raw measurements and commands](benchmarks/v1.1/report.md) · [Chess and engine tests](benchmarks/v1.1/logic-final.txt) · [Desktop workflows](benchmarks/ui-tests.txt) · [Installer](benchmarks/updater-tests.txt)

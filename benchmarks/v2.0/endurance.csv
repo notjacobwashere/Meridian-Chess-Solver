@@ -1,0 +1,6 @@
+version,mode,move,updates,depth,nodes,wall_ms,stop_ms
+1.1.1,unlimited,a7a6,15,25,95091086,10004.24,2.762
+1.1.1,recovery,b8c6,7,17,3736903,705.91,
+2.0,unlimited,a7a6,16,26,100051899,10010.51,2.819
+2.0,cutoff,a7a6,0,0,0,15127.2,
+2.0,recovery,a7a6,7,15,1124848,748.76,

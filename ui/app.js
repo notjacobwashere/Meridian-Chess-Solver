@@ -72,12 +72,35 @@ let prefs = {
   arrows: 'one',
   threads: 0,
   memory: 512,
+  rememberAnalysis: true,
+  thinkAhead: false,
   theme: 'garden',
   appearance: 'dark',
   ...load('prefs', {}),
 };
+const maxKeys = ['parallel', 'tables', 'verify', 'early', 'reuse', 'ahead'];
+prefs.maximum = Object.fromEntries(maxKeys.map((name) => [name, prefs.maximum?.[name] !== false]));
+function maximumSummary(options) {
+  return maxKeys.filter((k) => options[k]).length + ' of ' + maxKeys.length + ' enabled';
+}
+function describeAdvancedButton() {
+  const text = 'Advanced Maximum reasoning settings, ' + maximumSummary(prefs.maximum);
+  $('advancedSettings').title = text;
+  $('advancedSettings').setAttribute('aria-label', text);
+}
+const maxEnabled = (name) => prefs.mode !== 'maximum' || prefs.maximum[name];
+const engineThreads = () => (maxEnabled('parallel') ? prefs.threads || defaultThreads : 1);
+const mayForecast = () => (prefs.mode === 'maximum' ? prefs.maximum.ahead : prefs.thinkAhead);
+const persistStudies = () => prefs.rememberAnalysis && maxEnabled('reuse') && game === 'study';
+const reasoningOptions = () => ({
+  tables: maxEnabled('tables'),
+  early: maxEnabled('early'),
+  verify: maxEnabled('verify'),
+});
 const save = () => store('prefs', prefs);
 let tableCount = 0,
+  tableCoverage = null,
+  forecasting = false,
   board = null,
   revision = 0,
   cpu = 1,
@@ -88,6 +111,7 @@ let tableCount = 0,
   paused = false;
 // Cache only completed study searches, never engine turns or interrupted analyses.
 const results = new Map();
+let ignoreThrough = -1;
 let practiceLimit = 0,
   practiceStart = 0,
   previous = null;
@@ -103,18 +127,30 @@ function identity() {
     board.root,
     board.moves.slice(0, board.ply).map((m) => m.uci),
     board.fen,
-    prefs.threads,
+    engineThreads(),
+    reasoningOptions(),
     prefs.memory,
     prefs.width,
   ]);
 }
 function remember(m) {
-  if (game !== 'study' || !m.done || m.stopped || !m.rows.length || m.key !== key || unlimited()) return;
+  if (
+    !maxEnabled('reuse') ||
+    m.key <= ignoreThrough ||
+    game !== 'study' ||
+    !m.done ||
+    m.stopped ||
+    !m.rows.length ||
+    m.key !== key ||
+    unlimited()
+  )
+    return;
   const id = identity();
   const previousSearch = results.get(id);
-  if (previousSearch && previousSearch.budget > budget()) return;
+  const spent = m.cached ? m.budget : budget();
+  if (previousSearch && previousSearch.budget > spent) return;
   results.delete(id);
-  results.set(id, { budget: budget(), value: m });
+  results.set(id, { budget: spent, value: m });
   if (results.size > 96) results.delete(results.keys().next().value);
 }
 let key = 0,
@@ -175,13 +211,25 @@ function change(action, data = {}, cb = null, shared = false) {
   if (waiting) return;
   if (!shared) window.sharingSession?.manualChange();
   previous = { result, status: $('status').textContent, live: busy };
-  invalidate();
+  invalidate(action === 'play' || action === 'synchronize');
   waiting = true;
   afterBoard = cb;
   send(action, { revision, ...data });
 }
-function invalidate() {
+function aheadIndicator(active) {
+  show('stopAhead', active);
+  show('status', !active);
+}
+$('stopAhead').onclick = () => cancelForecast();
+function cancelForecast() {
+  aheadIndicator(false);
+  if (forecasting) send('stop');
+  forecasting = false;
+}
+function invalidate(keepForecast = false) {
   clearTimeout(autoTimer);
+  if (!keepForecast) cancelForecast();
+  else aheadIndicator(false);
   if (busy) send('stop');
   busy = false;
   key++;
@@ -252,6 +300,7 @@ function render(msg) {
   otherLegal = msg.otherLegal || [];
   board = msg.state;
   tableCount = msg.tables;
+  tableCoverage = msg.coverage;
   revision = msg.revision;
   cpu = msg.cpu;
   defaultThreads = msg.threads;
@@ -273,7 +322,7 @@ function render(msg) {
   status(terminal ? 'Game over' : paused ? 'Paused' : 'Ready', 'ok');
   runButton();
   lines();
-  if (game === 'practice' && !terminal && board.turn !== human && !paused) start();
+  if (game === 'practice' && !terminal && board.turn !== human && !paused) start(true);
   else if (
     game === 'study' &&
     !terminal &&
@@ -281,15 +330,16 @@ function render(msg) {
     prefs.auto &&
     !(msg.action === 'init' && prefs.mode === 'maximum' && (prefs.infinite || prefs.duration > 60))
   ) {
-    const saved = !unlimited() && results.get(identity());
+    const saved = maxEnabled('reuse') && !unlimited() && results.get(identity());
     if (saved && saved.budget >= budget()) {
+      cancelForecast();
       result = saved.value;
       metrics(result);
       status(saved.budget > budget() ? 'Saved · ' + elapsed(saved.budget) : 'Saved result', 'ok');
       lines();
       runButton();
-    } else if (msg.action === 'init') start();
-    else autoTimer = setTimeout(start, msg.action === 'jump' ? 90 : 35);
+    } else if (msg.action === 'jump') autoTimer = setTimeout(() => start(true), 90);
+    else start(true);
   }
 }
 function error(m) {
@@ -324,6 +374,11 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
     }
     return;
   }
+  if (m.type === 'memoryCleared') {
+    if (!m.ok) toast('Saved analysis could not be cleared. Please try again.');
+    else if ($('clearAnalysis')) $('clearAnalysis').textContent = 'Cleared';
+    return;
+  }
   if (m.type === 'updates') return window.meridianUpdates?.receive(m);
   if (m.type === 'match') return window.sharingSession?.matched(m);
   if (m.type === 'primary') return window.sharingSession?.primary(m);
@@ -343,6 +398,7 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
   if (m.type === 'error' || m.type === 'failure') return error(m);
   if (m.type === 'warning' || m.type === 'unavailable') return toast(m.message);
   if (m.key !== key || game === 'edit' || skipTurn()) return;
+  if (m.type === 'ahead') return aheadIndicator(m.active && forecasting);
   if (m.type === 'retry') status('Restarting');
   if (m.type !== 'result') return;
   if (m.key === stoppedKey) {
@@ -353,11 +409,25 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
   remember(m);
   if (m.done) {
     busy = false;
-    status(m.stopped ? (game === 'practice' ? 'Paused' : 'Stopped') : 'Complete', 'ok');
+    status(
+      m.stopped
+        ? game === 'practice'
+          ? 'Paused'
+          : 'Stopped'
+        : m.cached
+          ? m.budget > budget()
+            ? 'Saved · ' + elapsed(m.budget)
+            : 'Saved result'
+          : m.predicted
+            ? 'Prepared'
+            : 'Complete',
+      'ok',
+    );
     if (game === 'practice' && !m.stopped && m.best && board.turn !== human) {
-      change('play', { uci: m.best });
+      change('play', { uci: m.best }, () => forecast(m.rows[0]?.moves[1]));
       return;
     }
+    if (game === 'study' && !m.stopped && !m.cached && prefs.auto) forecast(m.best);
   } else status(game === 'practice' ? 'Thinking' : 'Analyzing', 'live');
   metrics(m);
   lines();
@@ -373,7 +443,12 @@ function metrics(m) {
     (m.threads ? ' · ' + m.threads + (m.threads === 1 ? ' CPU thread' : ' CPU threads') : '') +
     (m.hashfull != null ? ' · ' + (m.hashfull / 10).toFixed(1) + '% hash usage' : '');
   $('time').textContent = elapsed(m.seconds);
-  $('time').title = m.nodes.toLocaleString() + ' nodes · ' + m.hits + ' tablebase hits';
+  $('time').title =
+    (m.cached ? 'Saved analysis · ' : m.predicted ? 'Includes advance calculation · ' : '') +
+    m.nodes.toLocaleString() +
+    ' nodes · ' +
+    m.hits +
+    ' tablebase hits';
 }
 const levels = ['light', 'balanced', 'maximum'];
 function slider(index) {
@@ -404,6 +479,7 @@ $('reasoning').onchange = (e) => {
 };
 function chooseSide(side, shared = false) {
   if (!shared) window.sharingSession?.sideChanged(side);
+  if (side !== 'both') cancelForecast();
   prefs.side = side;
   save();
   modes();
@@ -430,6 +506,7 @@ function modes() {
     b.setAttribute('aria-pressed', prefs.mode === b.dataset.mode);
   });
   show('limits', prefs.mode === 'maximum');
+  describeAdvancedButton();
   show('autoLabel', game === 'study');
   $('quickAuto').checked = prefs.auto;
   $('widthChoice').value = String(prefs.width);
@@ -440,6 +517,7 @@ function modes() {
   $('duration').disabled = $('infinite').checked;
 }
 function modeChange() {
+  cancelForecast();
   save();
   modes();
   if (busy || (prefs.auto && game === 'study' && !board.end)) start();
@@ -526,7 +604,42 @@ function runButton() {
   b.innerHTML =
     icon(busy ? 'stop' : 'play', 17) + text + (!busy && !board?.end ? '<small>· ' + limit + '</small>' : '');
 }
-function start() {
+function jobSettings() {
+  return {
+    key,
+    revision,
+    mode: prefs.mode,
+    duration: unlimited() ? 0 : prefs.duration,
+    threads: engineThreads(),
+    advanced: reasoningOptions(),
+    memory: prefs.memory,
+    practice: game === 'practice',
+    focus: prefs.width === 1,
+    side: game === 'study' ? prefs.side : 'both',
+  };
+}
+// A single quiet prediction. An incoming board must match every ply before
+// the service can expose this work. Never launch an unbounded prediction.
+function forecast(expected) {
+  if (
+    !mayForecast() ||
+    !expected ||
+    board.end ||
+    !board.legal.includes(expected) ||
+    window.sharingSession?.blocked ||
+    (game === 'study' && prefs.side !== 'both') ||
+    unlimited()
+  )
+    return;
+  forecasting = true;
+  send('ponder', {
+    ...jobSettings(),
+    expected,
+    notify: true,
+    persist: persistStudies(),
+  });
+}
+function start(reuse = false) {
   if (
     !board ||
     board.end ||
@@ -548,20 +661,13 @@ function start() {
   clearStats();
   runButton();
   lines();
-  send('start', {
-    key,
-    revision,
-    mode: prefs.mode,
-    duration: unlimited() ? 0 : prefs.duration,
-    threads: prefs.threads || defaultThreads,
-    memory: prefs.memory,
-    practice: game === 'practice',
-    focus: prefs.width === 1,
-    side: game === 'study' ? prefs.side : 'both',
-  });
+  forecasting = false;
+  aheadIndicator(false);
+  send('start', { ...jobSettings(), reuse, persist: persistStudies() });
 }
 $('quickAuto').onchange = () => {
   prefs.auto = $('quickAuto').checked;
+  if (!prefs.auto) cancelForecast();
   save();
   clearTimeout(autoTimer);
   if (skipTurn()) lines();
@@ -671,7 +777,7 @@ function lines() {
       sideName() +
       (prefs.auto ? '’s turn.' : ' only.');
   if (window.sharingSession?.blocked) msg = 'Looking for a matching position. Keep the full board visible.';
-  show('tb', !!board.tb && !p && !skipTurn() && !window.sharingSession?.blocked);
+  show('tb', maxEnabled('tables') && !!board.tb && !p && !skipTurn() && !window.sharingSession?.blocked);
   if (board.tb && !p) {
     const t = board.tb;
     $('tb').textContent =
@@ -742,7 +848,9 @@ function lines() {
     b.querySelector('.value').title = proof
       ? proof.mate === 1
         ? 'Checkmate verified on the board'
-        : 'Mate in two verified against ' +
+        : 'Mate in ' +
+          (proof.mate === 2 ? 'two' : 'three') +
+          ' verified against ' +
           proof.replies +
           (proof.replies === 1 ? ' legal reply' : ' legal replies')
       : "White's perspective · Positive favors White";

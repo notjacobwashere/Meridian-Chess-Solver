@@ -592,9 +592,6 @@ h2 span {
   margin: 12px 0;
   color: var(--muted);
 }
-#limits label:last-child {
-  margin-left: auto;
-}
 #duration {
   width: 81px;
   padding: 6px;

@@ -1,16 +1,16 @@
-# Meridian Chess Solver v1.2
+# Meridian Chess Solver v1.3
 
 **Find the best move, see the reply, then play the position yourself.**
 
 Meridian brings [Stockfish 19](https://stockfishchess.org/blog/2026/stockfish-19/), one of the [strongest chess engines in the world](https://stockfishchess.org/), to a Windows chessboard with local analysis. Compare three candidate moves, step through the opponent’s best responses, and switch to practice from any position.
 
-**[Download v1.2 for Windows x64](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/download/v1.2/Meridian-Chess-Solver.exe)** · [User guide](GUIDE.md) · [Performance](BENCHMARKS.md) · [Rebuilding](UPDATES.md#build-a-local-standalone-version)
+**Local Windows x64 build** · [Previous public release](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/tag/v1.2) · [User guide](GUIDE.md) · [Performance](BENCHMARKS.md) · [Rebuilding](UPDATES.md#build-a-local-standalone-version)
 
 ![Meridian in dark mode showing a live board, evaluation bar, three candidate moves and move history](benchmarks/desktop.png)
 
 ## One app, ready offline
 
-1. Open **Meridian-Chess-Solver.exe** from the release. The executable is self-contained and has no Windows Authenticode certificate.
+1. Open **Meridian-Chess-Solver.exe** from the local build. The executable is self-contained and has no Windows Authenticode certificate.
 2. On first launch it unpacks the board, Meridian Logic, Stockfish 19, openings and endgame data on this PC. It checks the engine and creates a desktop shortcut.
 3. Play a move, paste a FEN, import a PGN or open **Board editor**. Use the arrow beside a candidate to explore the continuation without changing your study.
 
@@ -18,11 +18,13 @@ No account, internet connection, separate Python installation or dedicated GPU i
 
 ## Powered by Meridian Logic
 
-This build contains Meridian Logic v1.1.1. The local publisher script builds and verifies Logic from source before embedding it. **Settings → Engine** shows the version reported by the running chess service, CPU threads, hash memory and endgame coverage. Stockfish supplies the search and neural evaluation.
+This build contains Meridian Logic v2.0. The local publisher script builds and verifies Logic from source before embedding it. **Settings → Engine** shows the version reported by the running chess service, CPU threads, hash memory and endgame coverage. Stockfish supplies the search and neural evaluation.
 
 ![Settings showing the running Meridian Logic version and Stockfish 19](benchmarks/engine.png)
 
 To update the board and engine together, open **Settings → Updates → Check for updates**. Install when a newer version is available and restart at your convenience. Automatic checks and automatic update installation are optional. [How updates and offline repair work](UPDATES.md)
+
+**Remember analysis** restores matching results after restarting. **Think ahead** can prepare one likely reply in Practice or automatic two-sided analysis. It starts enabled in Maximum and disabled in Light and Balanced. [How both controls work](GUIDE.md#faster-analysis)
 
 ## Choose how long to think
 
@@ -34,9 +36,11 @@ Every setting uses full-strength Stockfish NNUE. Drag the **Reasoning** slider t
 | Balanced | 3 seconds | Comparing lines at a critical decision |
 | Maximum | 1 second to 24 hours, or unlimited | Following a difficult line as the evaluation changes |
 
+Select **Maximum → Advanced** to change parallel search, endgame tables, mate verification, early finishes, reuse and prediction. [All six start enabled](GUIDE.md#maximum-reasoning). Unlimited analysis continues when a proof is found.
+
 Compare up to three continuations or switch to **Focus** to devote the search to one. The evaluation bar, arrows, depth, nodes per second and elapsed time update as Stockfish searches. Time limits cover engine work. Startup and rendering take additional time.
 
-In **Focus** or **Practice**, Meridian can finish a timed search early after independently verifying a forced mate in one or two. To try this in a study, paste the position below, analyze, then open the arrow next to **Nc6+**. The reply picker shows each legal defense and a checkmate for each.
+In **Focus** or **Practice**, Meridian can finish a timed search early after independently verifying a forced mate in one, two or three. To try this in a study, paste the position below, analyze, then open the arrow next to **Nc6+**. The reply picker shows each legal defense and a checkmate for each.
 
 ```text
 r2k1bnr/p1pp1Bpp/1p6/4N1q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 0 11
@@ -48,7 +52,7 @@ r2k1bnr/p1pp1Bpp/1p6/4N1q1/3p4/2P5/PP2QPbP/RN2K2R w KQ - 0 11
 
 - **Build a study.** Save branches, annotate moves and export PGN. Set the turn, castling rights, en passant square and clocks in the position editor.
 - **Explore 3,865 opening positions.** Search by name or ECO code, or let Meridian recognize the opening as you play.
-- **Check endgames offline.** Meridian Logic includes three- and four-piece Syzygy tables. [Add five-piece coverage](GUIDE.md#endings-and-local-data) with the optional table downloader.
+- **Check endgames offline.** Meridian Logic includes three- and four-piece Syzygy tables. [Add five-piece coverage and selected six-piece endings](GUIDE.md#endings-and-local-data) with the optional table downloader.
 - **Practice as either color.** Start from a critical position, hide suggestions while you play and return to analysis afterward.
 - **Make it yours.** Choose light or dark mode, switch board colors, import a PNG piece set and tune CPU threads and hash memory.
 
@@ -72,11 +76,13 @@ These are standalone engine measurements on one PC. They explain the choice of e
 
 In local v1.1 tests, the median time to the first three candidate moves from a warmed engine fell from 39.86 to 28.55 ms in Light. On a separate set of 320 positions with fixed search work, v1.0 and v1.1 returned the same rankings, evaluations and lines. The engine continues thinking after the first result.
 
-[Results, test conditions and limitations](BENCHMARKS.md) · [v1.1 test data](benchmarks/v1.1/report.md)
+Logic 2.0 matched all 640 fixed-budget reports from Logic 1.1.1. Reopening 18 exact matches with the service ready took a median 4.6 ms instead of 705 ms. Maximum Focus returned the correct move in all 19 mate-in-three tests in a median 9.2 ms, down from 40.5 ms. Other positions still use the requested search time.
+
+[Results, test conditions and limitations](BENCHMARKS.md) · [Logic 2.0 versus 1.1.1](benchmarks/v2.0/report.md)
 
 ## Build and verify
 
-The Windows release includes the corresponding source and notices for the built-in chess service, Stockfish and runtime. The Solver source tree contains the desktop app, offline launcher, tests and build tools. To reproduce this version, export the exact signed dependency from the matching v1.2 EXE. [Instructions for a new build from local Logic source](UPDATES.md#build-a-local-standalone-version).
+The Windows release includes the corresponding source and notices for the built-in chess service, Stockfish and runtime. The Solver source tree contains the desktop app, offline launcher, tests and build tools. To reproduce this version, export the exact signed dependency from the matching local v1.3 EXE. [Instructions for a new build from local Logic source](UPDATES.md#build-a-local-standalone-version).
 
 Use Windows 11 x64, PowerShell, .NET Framework 4.8, curl.exe and tar.exe. Save the matching standalone executable at the root of a fresh checkout and run the following there.
 

@@ -311,3 +311,99 @@
   color: var(--text);
   font-size: 14px;
 }
+
+#stopAhead {
+  padding: 2px 0;
+  gap: 5px;
+  color: var(--green);
+  font-size: 12px;
+  white-space: nowrap;
+}
+#stopAhead span {
+  font-size: 17px;
+  line-height: 1;
+}
+#stopAhead:hover {
+  color: var(--text);
+}
+#clearAnalysis {
+  margin-left: auto;
+}
+
+#limits .maxTime,
+#advancedSettings,
+#maximumPage .maximumHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#limits .maxTime {
+  margin-right: 4px;
+}
+#advancedSettings {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 6px 8px;
+  margin-left: auto;
+}
+#advancedSettings:hover,
+#advancedSettings:focus-visible {
+  background: var(--field);
+  color: var(--text);
+}
+#advancedSettings svg {
+  width: 15px;
+  height: 15px;
+}
+#maximumPage .maximumHeader {
+  justify-content: space-between;
+  padding: 0 0 14px;
+}
+#maximumPage .maximumHeader strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+#maximumPage .preference {
+  padding: 11px 0;
+  cursor: pointer;
+}
+#maxDetails {
+  border-top: 1px solid var(--stroke);
+  padding: 12px 0 0;
+}
+#maxEnableAll {
+  padding: 6px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+  background: var(--field);
+}
+@media (max-width: 450px) {
+  #settingsTabs button {
+    padding: 8px 1px;
+    font-size: 12px;
+  }
+  #limits {
+    gap: 5px;
+    font-size: 13px;
+  }
+  #limits #duration {
+    width: 69px;
+  }
+  #advancedSettings {
+    gap: 4px;
+    padding: 6px 3px;
+  }
+}
+
+@media (max-width: 500px), (max-height: 780px) {
+  #maximumPage .preference {
+    padding: 8px 0;
+  }
+  #settingsPage #maximumPage small {
+    font-size: 12px;
+    line-height: 1.32;
+  }
+  #maximumPage .maximumHeader {
+    padding-bottom: 10px;
+  }
+}

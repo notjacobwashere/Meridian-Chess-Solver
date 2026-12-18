@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
 [assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
-[assembly:System.Reflection.AssemblyVersion("1.2.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.3.0.0")]
 
 sealed class Host : Form {
     readonly string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -76,6 +76,8 @@ sealed class Host : Form {
             StandardOutputEncoding=utf8,StandardErrorEncoding=utf8
         };
         info.EnvironmentVariables["MERIDIAN_TABLES"] = Path.Combine(Installation.AppData,"Tables");
+        info.EnvironmentVariables["MERIDIAN_MEMORY"] = verify || timing
+            ? Path.Combine(profile,"Analysis") : Path.Combine(Installation.AppData,"Analysis");
         worker=new Process {StartInfo=info};
         worker.OutputDataReceived+=(s,e)=>{
             if(e.Data==null || closing || !IsHandleCreated) return;

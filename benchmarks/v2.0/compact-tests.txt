@@ -1,0 +1,136 @@
+test_default_on_and_maximum_scope (test_advanced.Options.test_default_on_and_maximum_scope) ... ok
+test_optional_decisions_respect_switches (test_advanced.Options.test_optional_decisions_respect_switches) ... ok
+test_prediction_requires_matching_reasoning (test_advanced.Options.test_prediction_requires_matching_reasoning) ... ok
+test_proof_cannot_be_attributed_to_a_different_pv (test_advanced.Options.test_proof_cannot_be_attributed_to_a_different_pv) ... ok
+<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Using 16 threads'
+<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Found 35 WDL and 35 DTZ tablebase files (up to 4-man).'
+test_disable_early_finish_requests_normal_lines (test_advanced.RealControls.test_disable_early_finish_requests_normal_lines) ... ok
+test_live_proof_can_be_disabled_and_never_stops_unlimited (test_advanced.RealControls.test_live_proof_can_be_disabled_and_never_stops_unlimited) ... ok
+test_long_prediction_expires_and_never_becomes_a_partial_hit (test_advanced.RealControls.test_long_prediction_expires_and_never_becomes_a_partial_hit) ... ok
+test_matching_prediction_keeps_original_clock (test_advanced.RealControls.test_matching_prediction_keeps_original_clock) ... ok
+test_table_probe_switch_applies_to_the_native_engine (test_advanced.RealControls.test_table_probe_switch_applies_to_the_native_engine) ... <ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Found 35 WDL and 35 DTZ tablebase files (up to 4-man).'
+<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Found 35 WDL and 35 DTZ tablebase files (up to 4-man).'
+ok
+test_prepared_subset_matches_full (test_build_cache.SourceCaches.test_prepared_subset_matches_full) ... ok
+test_relocatable_across_build_paths_and_timestamps (test_build_cache.SourceCaches.test_relocatable_across_build_paths_and_timestamps) ... ok
+test_same_size_same_timestamp_edit_invalidates_cache (test_build_cache.SourceCaches.test_same_size_same_timestamp_edit_invalidates_cache) ... ok
+test_black_checkmate_and_preserved_history (test_certify.Certify.test_black_checkmate_and_preserved_history) ... ok
+test_bounded_incomplete_and_invalid (test_certify.Certify.test_bounded_incomplete_and_invalid) ... ok
+test_cooperative_line_not_a_proof (test_certify.Certify.test_cooperative_line_not_a_proof) ... ok
+test_shorter_win_available (test_certify.Certify.test_shorter_win_available) ... ok
+test_three_defenses_and_draw_claim (test_certify.Certify.test_three_defenses_and_draw_claim) ... ok
+test_timeout_and_stop (test_certify.Certify.test_timeout_and_stop) ... ok
+test_branches_jumps_and_background_analysis (test_cursor.CursorTests.test_branches_jumps_and_background_analysis) ... ok
+test_export_custom_fens_results_annotations_and_variations (test_cursor.CursorTests.test_export_custom_fens_results_annotations_and_variations) ... ok
+test_incremental_special_moves (test_cursor.CursorTests.test_incremental_special_moves) ... ok
+test_invalid_edit_does_not_move_cursor (test_cursor.CursorTests.test_invalid_edit_does_not_move_cursor) ... ok
+test_opening_search_preserves_reference_order_and_limit (test_cursor.CursorTests.test_opening_search_preserves_reference_order_and_limit) ... ok
+test_repetition_backward_forward_and_edit (test_cursor.CursorTests.test_repetition_backward_forward_and_edit) ... ok
+test_round_trip_move_counter_preserves_text_and_rejects_null (test_cursor.CursorTests.test_round_trip_move_counter_preserves_text_and_rejects_null) ... ok
+test_token_export_matches_full_exporter_on_long_random_games (test_cursor.CursorTests.test_token_export_matches_full_exporter_on_long_random_games) ... ok
+test_endgame_wdl (test_engine.Integration.test_endgame_wdl) ... ok
+test_focus_and_switch_back (test_engine.Integration.test_focus_and_switch_back) ... ok
+test_mate_does_not_cut_short_three_lines_or_unlimited (test_engine.Integration.test_mate_does_not_cut_short_three_lines_or_unlimited) ... ok
+test_modes (test_engine.Integration.test_modes) ... ok
+test_one_legal_response (test_engine.Integration.test_one_legal_response) ... ok
+test_practice_single_line (test_engine.Integration.test_practice_single_line) ... ok
+test_proven_mate_shortcut (test_engine.Integration.test_proven_mate_shortcut) ... ok
+test_puzzles (test_engine.Integration.test_puzzles) ... ok
+test_rapid_replacements (test_engine.Integration.test_rapid_replacements) ... ok
+test_ready_has_full_evaluation_and_tablebases (test_engine.Integration.test_ready_has_full_evaluation_and_tablebases) ... ok
+test_standard_retry_after_reporting_failure (test_engine.Integration.test_standard_retry_after_reporting_failure) ... ok
+test_terminal_rejection (test_engine.Integration.test_terminal_rejection) ... ok
+test_unlimited_and_stop (test_engine.Integration.test_unlimited_and_stop) ... ok
+test_worker_recovers (test_engine.Integration.test_worker_recovers) ... ok
+test_bounds_and_partial_cycle (test_engine.RankingTests.test_bounds_and_partial_cycle) ... ok
+test_castling_ep_promotions_and_discoveries (test_forced.Proofs.test_castling_ep_promotions_and_discoveries) ... ok
+test_checks_not_excluded_in_random_play (test_forced.Proofs.test_checks_not_excluded_in_random_play) ... ok
+test_cooperation_and_slower_mate_rejected (test_forced.Proofs.test_cooperation_and_slower_mate_rejected) ... ok
+test_only_check_evasion_that_avoids_mate (test_forced.Proofs.test_only_check_evasion_that_avoids_mate) ... ok
+test_sacrifice_verified_and_draw_respected (test_forced.Proofs.test_sacrifice_verified_and_draw_respected) ... ok
+test_six_pieces (test_forced.Proofs.test_six_pieces) ... skipped 'Optional six-piece tables'
+test_unique_endgame_and_abstention (test_forced.Proofs.test_unique_endgame_and_abstention) ... ok
+test_bounded_and_opt_in (test_memory.Memory.test_bounded_and_opt_in) ... ok
+test_clear_invalidates_in_flight_work_and_skips_partials (test_memory.Memory.test_clear_invalidates_in_flight_work_and_skips_partials) ... ok
+test_corrupted_record_does_not_produce_a_move (test_memory.Memory.test_corrupted_record_does_not_produce_a_move) ... ok
+test_different_budget_settings_or_version (test_memory.Memory.test_different_budget_settings_or_version) ... ok
+test_legal_pv_and_metrics_required (test_memory.Memory.test_legal_pv_and_metrics_required) ... ok
+test_lock_contention_falls_back (test_memory.Memory.test_lock_contention_falls_back) ... ok
+test_no_speculative_writes (test_memory.Memory.test_no_speculative_writes) ... ok
+test_reopen_and_rebuild_san (test_memory.Memory.test_reopen_and_rebuild_san) ... ok
+test_same_fen_different_history (test_memory.Memory.test_same_fen_different_history) ... ok
+test_cancel_even_when_fully_prepared (test_prediction.Forecast.test_cancel_even_when_fully_prepared) ... ok
+test_different_history_move_or_settings_do_not_match (test_prediction.Forecast.test_different_history_move_or_settings_do_not_match) ... ok
+test_disable_or_clear_blocks_prepared_disk_result (test_prediction.Forecast.test_disable_or_clear_blocks_prepared_disk_result) ... ok
+test_manual_request_always_fresh (test_prediction.Forecast.test_manual_request_always_fresh) ... ok
+test_no_cold_cache_disclosure (test_prediction.Forecast.test_no_cold_cache_disclosure) ... ok
+test_pending_and_inflight_adoption (test_prediction.Forecast.test_pending_and_inflight_adoption) ... ok
+test_prediction_has_no_side_effects_until_matched (test_prediction.Forecast.test_prediction_has_no_side_effects_until_matched) ... ok
+test_prediction_rules (test_prediction.Forecast.test_prediction_rules) ... ok
+test_activity_notifications_and_manual_cancel (test_prediction.LivePrediction.test_activity_notifications_and_manual_cancel) ... WARNING:chess.engine:<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Using 16 threads'
+WARNING:chess.engine:<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Found 35 WDL and 35 DTZ tablebase files (up to 4-man).'
+ok
+test_reuse_current_and_completed_unseen_prediction (test_prediction.LivePrediction.test_reuse_current_and_completed_unseen_prediction) ... WARNING:chess.engine:<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Using 16 threads'
+WARNING:chess.engine:<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Found 35 WDL and 35 DTZ tablebase files (up to 4-man).'
+ok
+test_warm_result_suppresses_duplicate_speculation (test_prediction.LivePrediction.test_warm_result_suppresses_duplicate_speculation) ... WARNING:chess.engine:<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Using 16 threads'
+WARNING:chess.engine:<ReportingProtocol (pid=worker)>: Unexpected engine output: 'info string Found 35 WDL and 35 DTZ tablebase files (up to 4-man).'
+ok
+test_private_pipe (test_protocol.Protocol.test_private_pipe) ... ok
+test_product (test_protocol.Protocol.test_product) ... ok
+test_shared_tables (test_protocol.Protocol.test_shared_tables) ... ok
+test_castle_supplies_two_destinations (test_pruning.MatchPruning.test_castle_supplies_two_destinations) ... ok
+test_random_legal_histories (test_pruning.MatchPruning.test_random_legal_histories) ... ok
+test_against_reference_parser (test_reporting.Reporting.test_against_reference_parser) ... ok
+test_changing_suffix_rollback_and_bound (test_reporting.Reporting.test_changing_suffix_rollback_and_bound) ... ok
+test_discarded_intermediate_line_is_never_published (test_reporting.Reporting.test_discarded_intermediate_line_is_never_published) ... ok
+test_listener_released_on_error (test_reporting.Reporting.test_listener_released_on_error) ... ok
+test_pv_limit (test_reporting.Reporting.test_pv_limit) ... ok
+test_reject_partial_and_malformed (test_reporting.Reporting.test_reject_partial_and_malformed) ... ok
+test_annotation_and_branch (test_study.Rules.test_annotation_and_branch) ... ok
+test_bad_pgn (test_study.Rules.test_bad_pgn) ... ok
+test_cached_history_and_note (test_study.Rules.test_cached_history_and_note) ... ok
+test_castle_through_check (test_study.Rules.test_castle_through_check) ... ok
+test_castling (test_study.Rules.test_castling) ... ok
+test_checkmate_and_no_move (test_study.Rules.test_checkmate_and_no_move) ... ok
+test_dead_position (test_study.Rules.test_dead_position) ... ok
+test_draw_claim (test_study.Rules.test_draw_claim) ... ok
+test_en_passant_and_pin (test_study.Rules.test_en_passant_and_pin) ... ok
+test_fen_pgn_roundtrip (test_study.Rules.test_fen_pgn_roundtrip) ... ok
+test_five_man (test_study.Rules.test_five_man) ... skipped 'Optional five-piece tables not installed'
+test_illegal (test_study.Rules.test_illegal) ... ok
+test_kiwipete_perft (test_study.Rules.test_kiwipete_perft) ... ok
+test_library (test_study.Rules.test_library) ... ok
+test_opening (test_study.Rules.test_opening) ... ok
+test_pgn_delimiters_and_result (test_study.Rules.test_pgn_delimiters_and_result) ... ok
+test_promotions (test_study.Rules.test_promotions) ... ok
+test_stalemate (test_study.Rules.test_stalemate) ... ok
+test_start_perft (test_study.Rules.test_start_perft) ... ok
+test_tablebase (test_study.Rules.test_tablebase) ... ok
+test_variation (test_study.Rules.test_variation) ... ok
+test_ambiguous_and_special_moves (test_sync.WindowSync.test_ambiguous_and_special_moves) ... ok
+test_ambiguous_en_passant_reply (test_sync.WindowSync.test_ambiguous_en_passant_reply) ... ok
+test_ambiguous_promotion_and_non_pairs (test_sync.WindowSync.test_ambiguous_promotion_and_non_pairs) ... ok
+test_capture_and_en_passant_can_have_the_same_highlight (test_sync.WindowSync.test_capture_and_en_passant_can_have_the_same_highlight) ... ok
+test_catch_up_with_three_plies (test_sync.WindowSync.test_catch_up_with_three_plies) ... ok
+test_drag_correction_without_reply (test_sync.WindowSync.test_drag_correction_without_reply) ... ok
+test_drag_wrong_square_with_immediate_reply (test_sync.WindowSync.test_drag_wrong_square_with_immediate_reply) ... ok
+test_join_from_unrelated_sample (test_sync.WindowSync.test_join_from_unrelated_sample) ... ok
+test_legal_pairs (test_sync.WindowSync.test_legal_pairs) ... ok
+test_proposals_read_only_and_versioned (test_sync.WindowSync.test_proposals_read_only_and_versioned) ... ok
+test_returning_knights_and_takeback_look_alike (test_sync.WindowSync.test_returning_knights_and_takeback_look_alike) ... ok
+test_reverse_orientations_and_takeback (test_sync.WindowSync.test_reverse_orientations_and_takeback) ... ok
+test_square_order_and_input (test_sync.WindowSync.test_square_order_and_input) ... ok
+test_checksum_and_atomic_visibility (test_tablepacks.TablePacks.test_checksum_and_atomic_visibility) ... ok
+test_coverage_counts_and_bytes (test_tablepacks.TablePacks.test_coverage_counts_and_bytes) ... ok
+240 files needed, at most 1,669,358,272 bytes.
+test_no_network_on_plan (test_tablepacks.TablePacks.test_no_network_on_plan) ... ok
+test_promotion_dependencies (test_tablepacks.TablePacks.test_promotion_dependencies) ... ok
+test_bad_side_and_practice (test_turn_filter.TurnFilter.test_bad_side_and_practice) ... ok
+test_black_only (test_turn_filter.TurnFilter.test_black_only) ... ok
+test_white_only (test_turn_filter.TurnFilter.test_white_only) ... ok
+
+----------------------------------------------------------------------
+Ran 120 tests in 39.003s
+
+OK (skipped=2)

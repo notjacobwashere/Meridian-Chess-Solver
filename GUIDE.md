@@ -1,8 +1,8 @@
-# Meridian Chess Solver v1.1
+# Meridian Chess Solver v1.3
 
 ## Run it
 
-Use the local `Meridian-Chess-Solver.exe` for v1.1. The GitHub release may be older. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
+Use the local `Meridian-Chess-Solver.exe` for v1.3. The GitHub release may be older. Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
 
 The download contains Meridian Logic, the Stockfish 19 engine, the Python runtime, a local opening library and endgame data. Setup and analysis both work without internet access. The app uses .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) normally included in Windows 11. For a startup failure, check WebView2 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
@@ -14,11 +14,37 @@ On a fresh profile, the Italian Game example opens with Balanced analysis. On su
 
 - **General** controls appearance, pieces, move arrows, analysis side, automatic analysis and saved study data. **Apply** saves board and engine controls.
 - **Engine** shows **Powered by Meridian Logic** and the version reported by the local chess service. The bundled Logic version can differ from the Solver version. This page also controls CPU threads and hash memory and shows available tablebases.
+- **Maximum** contains the advanced controls for the highest reasoning level. You can also reach it from **Advanced** beside the time limit.
 - **Updates** shows the app version and the built-in Logic version. **Check for updates** checks only the public Solver release. **Install update** downloads one complete application, with its engine. Choose **Restart now** or finish the session and reopen from the shortcut. A restart ends sharing, practice and ongoing analysis. Save board edits first.
 
 ![Update settings and embedded engine version](benchmarks/settings.png)
 
 Setup and update switches save immediately. **Automatic setup** restores missing files at launch from the local executable. **Check at startup** and **Install updates automatically** default off. When both are on, a startup check can install a newer version for your next launch. Manual checks still let you decide. **Repair app** unpacks a fresh copy from your local executable. **Restore previous** appears after an update and turns off automatic installation. See [update details](UPDATES.md).
+
+## Faster analysis
+
+Open **Settings → Engine** and select **Apply** after changing the switches.
+
+- **Remember analysis** is on by default. The app can reuse up to 512 finished studies on this PC after it closes. The saved result must cover the requested time and match the position, move history, thread and hash settings, candidate count, Logic version and table inventory. **Saved result** shows the original search statistics. **Analyze again** does a new search. A longer saved search takes precedence over a shorter one.
+- **Clear** removes saved analysis and results in memory. Turning off the switch prevents new studies from being read from or written to disk. It leaves the existing file intact until you clear it. The local database is `%LOCALAPPDATA%\MeridianChess\Analysis\studies-v2.sqlite3`. It contains a hash of the position and history plus move sequences, scores and statistics. It contains no notes or screen images. The PGN currently open in the app is saved separately.
+- **Think ahead in Light and Balanced** starts off. Maximum has its own switch, which starts on. This can start calculating a likely response during Practice or **Auto** analysis of **Both sides**. **Thinking ahead ×** cancels that extra work. A matching move uses the prepared search, including work already completed. A different move receives a new search with its full time budget. Unlimited searches, one-color analysis and blocked capture sessions skip predictions. Extra calculation is capped at 15 seconds. For longer clocks, a matching move within that window continues the full search. A prediction left unconfirmed at the cutoff is discarded.
+
+### Maximum reasoning
+
+Choose **Maximum → Advanced** beside the time controls, or **Settings → Maximum**. All six options start on. Switch off individual options or select **Enable all**, then **Apply**. Closing without applying discards changes. Settings persist across launches. Changing the search configuration during a calculation can restart that calculation.
+
+![Maximum controls with every option enabled](benchmarks/maximum-settings.png)
+
+| Option | What it controls |
+| --- | --- |
+| Parallel search | Use the thread count from **Engine**. Turning it off gives Maximum a single thread. |
+| Endgame tablebases | Use local Syzygy information in search and show exact endgame information. Switching table use clears old engine search scores. |
+| Verify forced mates | Independently test mates in up to three against every defense. Confirmed proofs can appear during a search without stopping it. |
+| Finish solved positions early | Allow a verified mate to end a timed single-line search. Practice can also play a forced reply or a unique certified decision. A full three-line search continues. |
+| Reuse completed analysis | Use matching results from memory and, when **Remember analysis** permits it, local storage. The search settings and full position history must match. |
+| Think ahead | Prepare a single likely continuation in timed Practice or automatic two-sided analysis. Select **Thinking ahead ×** to cancel this extra work. |
+
+**Unlimited** never restores a timed result, launches another prediction or stops on proof. A manual **Analyze again** always requests a fresh search. Full-strength neural evaluation, move ordering and the engine’s search safeguards remain built in at every setting.
 
 ## Appearance and pieces
 
@@ -31,9 +57,9 @@ The default Meridian pieces are original SVGs. To use your own set, go to **Sett
 - Click a piece and a destination, or drag the piece. Dots and rings identify legal moves. Choose your piece after moving a pawn to the last rank. The gold arrow points to a ring around the predicted destination. Pieces slide from their original squares on clicks, drops, single-step navigation and tracked moves, including rapid replies. Windows reduced motion disables these effects. Hover over a candidate to preview its arrow. Settings can show one, all three or no arrows.
 - Drag the **Reasoning** slider or click one of its three labels. Choose **Light** for 700 ms of engine time, **Balanced** for 3 seconds, or **Maximum** for 1 to 86,400 seconds or an unlimited search. All use full-strength NNUE. Stop keeps the latest result. An unlimited search can also end if Stockfish reaches its internal limit. Starting the program or reallocating the hash table takes extra time. Searches longer than 60 seconds and unlimited searches do not automatically restart when the app reopens.
 - Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. This setting controls engine suggestions only. You can move either color in Analysis. Moving out of turn starts a separate line from the current position and clears en passant. Use Previous to return to the earlier game and Next to reopen the line. A check must be answered first. On the other side’s turn the app pauses suggestions. With Auto on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
-- **Auto** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. The starting position, every preceding move, current FEN, line count, CPU threads and hash setting must match. The in-memory cache holds 96 positions. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
+- **Auto** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. The starting position, every preceding move, current FEN, line count, CPU threads and hash setting must match. The in-memory cache holds 96 positions. For reuse across restarts, see **Remember analysis** under Settings → Engine. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
 - **3 lines** compares up to three choices. For more depth on the leading choice, switch to **Focus · 1 line** in the Best moves panel. Depth is shown beside each move. An inequality marks a search bound. Stockfish chooses the recommendation, even if a partial score from a different depth looks higher. Positive values favor White, negative values favor Black, regardless of orientation. Units are approximate pawn equivalents. M3 means White can force mate in three, and −M3 means Black can. Hover over a line for its depth and continuation. The bar's white portion grows with White's advantage. It is a visual scale, not a win percentage.
-- **Mate verified** means the local rules service confirmed a mate in one or two. For mate in two it checks every legal defense, draw claims and shorter wins. In **Explore continuation**, choose an opponent reply to see one forced finish after it. Timed Focus and Practice can finish early when the result is proven. Three-line and unlimited searches receive no early-stop request from the verifier. If there is only one legal reply, Practice plays it immediately. Analysis still evaluates the position.
+- **Mate verified** means the local rules service confirmed a mate in one, two or three. For a longer proof it checks every legal defense, draw claims and shorter wins. For a verified mate in two, **Explore continuation** lets you choose an opponent reply and see one forced finish after it. Timed Focus and Practice can finish early when the result is proven. Three-line and unlimited searches receive no early-stop request from the verifier. Practice can play immediately when there is only one legal move, one check evasion that avoids immediate mate, or a single verified way to preserve a win or draw in a covered endgame. Analysis still evaluates the position.
 - Hover over the nodes per second figure to see the thread count and Stockfish’s sampled hash usage. The percentage describes its search table. It does not measure system memory use.
 - Click the candidate move to play it. Click the arrow **at the right of the row** to step through the continuation, then choose **Add to study** to keep the displayed portion as a variation.
 - Use the transport buttons, an entry in **Moves**, or Left, Right, Home and End. A move made from an earlier position creates a variation. Use the branch button to switch lines. The pencil adds a PGN comment to the current position. **F** flips the board. With a board square focused, arrows move keyboard focus and Enter or Space selects a square.
@@ -41,7 +67,7 @@ The default Meridian pieces are original SVGs. To use your own set, go to **Sett
 - **Import** accepts a complete six-field FEN or a single standard PGN game. Paste text or open a UTF-8 file up to 1 MB. **Export** copies or saves the current FEN or the PGN game tree with headers, notes and alternatives. PGN preserves the original mainline. Export a FEN when you need only the exact board displayed.
 - **Board editor** allows free placement. Click a palette piece, then squares, or drag from the palette. Click it again to return to moving existing pieces. Right-click removes a piece. Set the turn, castling rights, en passant target square, halfmove clock and fullmove number. Use the square crossed by the pawn for en passant. Undo and redo work inside the editor. **Use position** creates a new study after validation.
 - **Practice** starts from the current position or a new game, as either color. The engine uses one principal variation at full strength with a finite time per move. Unlimited mode switches to the configured seconds in practice. Pause the engine before navigating if desired. Use **Review in analysis** to see the evaluation again. Practice is untimed for the human.
-- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. [Tests at 22 threads](benchmarks/v1.1/report.md#processor-and-memory) showed higher throughput and mixed move quality. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
+- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. [Tests with all 24 threads](benchmarks/v2.0/report.md#scheduling-follow-up) showed higher throughput and mixed move quality in Balanced. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
 
 The application is for learning, offline practice and post-game review. Use it only where outside assistance is permitted.
 
@@ -97,9 +123,19 @@ $tables = Join-Path $homeFolder 'Tables'
 & "$logic\runtime\python.exe" -B "$logic\tools\tables.py" --verify $tables
 ```
 
-A full installation supplies 145 WDL and 145 DTZ tables. See [endgame interpretation](BENCHMARKS.md#endgames). The updater uses HTTPS for release checks and downloads. Chess analysis, position recognition, saved games and custom pieces remain local. See [update details](UPDATES.md).
+Five-piece coverage supplies 145 WDL and 145 DTZ tables. To add ten selected six-piece material combinations, keep the same PowerShell session and run the commands below. This adds approximately 690 MB to the five-piece installation. **Settings → Engine** reports the number of extra sets on the next launch.
 
-To uninstall, exit Meridian, remove the desktop shortcut and remove `%LOCALAPPDATA%\MeridianChess\Install`. Keep `%LOCALAPPDATA%\MeridianChess\Profile` to preserve settings and studies. Delete the profile and the optional `Tables` folder only if you no longer need them. A developer build in another folder is independent.
+```powershell
+& "$logic\runtime\python.exe" -B "$logic\tools\tables.py" --plan --six core $tables
+& "$logic\runtime\python.exe" -B "$logic\tools\tables.py" --six core $tables
+& "$logic\runtime\python.exe" -B "$logic\tools\tables.py" --verify --six core $tables
+```
+
+Use `--plan --six KRPvKRP` to check a particular ending and its promotion dependencies before downloading it. A complete six-piece set is much larger. `--plan --six all` prints the cost without downloading. The engine falls back to search for missing material combinations. A win/draw/loss (WDL) value assumes the halfmove clock was reset. Distance to zeroing (DTZ) counts plies to a pawn move or capture under tablebase play, with special treatment of mate. A draw claim near the fifty-move limit can change the practical result.
+
+See [endgame interpretation](BENCHMARKS.md#endgames). The updater uses HTTPS for release checks and downloads. Chess analysis, position recognition, saved games and custom pieces remain local. See [update details](UPDATES.md).
+
+To uninstall, exit Meridian, remove the desktop shortcut and remove `%LOCALAPPDATA%\MeridianChess\Install`. Keep `%LOCALAPPDATA%\MeridianChess\Profile` to preserve settings and studies. Delete the profile, the `Analysis` folder and the optional `Tables` folder only if you no longer need them. A developer build in another folder is independent.
 
 ## Verification
 

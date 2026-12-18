@@ -97,6 +97,9 @@
                 <label id="autoLabel" title="Automatically analyze after each move"
                   ><input id="quickAuto" type="checkbox" />Auto</label
                 ><span id="status" role="status">Starting</span>
+                <button hidden id="stopAhead" title="Stop thinking ahead" aria-label="Stop thinking ahead">
+                  Thinking ahead <span aria-hidden="true">×</span>
+                </button>
               </div>
             </div>
             <div class="effort">
@@ -108,11 +111,19 @@
               </div>
             </div>
             <div id="limits" hidden>
-              <label for="duration">Time limit</label>
-              <input id="duration" type="number" min="1" max="86400" value="15" aria-label="Seconds" /><span
-                >sec</span
-              >
+              <label title="Maximum time limit" class="maxTime">
+                <input id="duration" type="number" min="1" max="86400" value="15" aria-label="Seconds" />
+                <span>sec</span>
+              </label>
               <label><input type="checkbox" id="infinite" /> Unlimited</label>
+              <button
+                id="advancedSettings"
+                aria-haspopup="dialog"
+                title="Advanced Maximum reasoning settings"
+                data-icon="settings"
+              >
+                Advanced
+              </button>
             </div>
             <div class="runrow">
               <label id="sideLabel" title="Choose which side gets analysis"
@@ -281,7 +292,8 @@
           >
         </div>
         <div id="positionFields" hidden>
-          <label>Side to move
+          <label
+            >Side to move
             <select id="scanTurn">
               <option value="">Choose turn</option>
               <option value="w">White</option>
@@ -291,13 +303,25 @@
           <fieldset id="scanCastle">
             <legend>Castling rights</legend>
             <span>White</span>
-            <label title="White kingside"><input type="checkbox" value="K" aria-label="White kingside" />O-O</label>
-            <label title="White queenside"><input type="checkbox" value="Q" aria-label="White queenside" />O-O-O</label>
+            <label title="White kingside"
+              ><input type="checkbox" value="K" aria-label="White kingside" />O-O</label
+            >
+            <label title="White queenside"
+              ><input type="checkbox" value="Q" aria-label="White queenside" />O-O-O</label
+            >
             <span>Black</span>
-            <label title="Black kingside"><input type="checkbox" value="k" aria-label="Black kingside" />O-O</label>
-            <label title="Black queenside"><input type="checkbox" value="q" aria-label="Black queenside" />O-O-O</label>
+            <label title="Black kingside"
+              ><input type="checkbox" value="k" aria-label="Black kingside" />O-O</label
+            >
+            <label title="Black queenside"
+              ><input type="checkbox" value="q" aria-label="Black queenside" />O-O-O</label
+            >
           </fieldset>
-          <label>En passant<select id="scanEP"><option value="-">None</option></select></label>
+          <label
+            >En passant<select id="scanEP">
+              <option value="-">None</option>
+            </select></label
+          >
         </div>
         <div id="matchHint" role="status"></div>
         <div class="actions">
@@ -314,6 +338,7 @@
         <div role="tablist" aria-label="Preferences" id="settingsTabs">
           <button role="tab" id="generalTab" aria-controls="generalPage">General</button>
           <button role="tab" id="engineTab" aria-controls="enginePage">Engine</button>
+          <button role="tab" id="maximumTab" aria-controls="maximumPage">Maximum</button>
           <button role="tab" id="updatesTab" aria-controls="updatesPage">Updates</button>
         </div>
         <section id="generalPage" role="tabpanel" aria-labelledby="generalTab">
@@ -371,6 +396,21 @@
             <label>Hash memory<select id="memory"></select></label>
           </div>
           <div class="preference">
+            <label for="rememberAnalysis"
+              >Remember analysis<small>Reuse completed lines on this PC across sessions.</small></label
+            >
+            <button id="clearAnalysis">Clear</button>
+            <input type="checkbox" role="switch" id="rememberAnalysis" />
+          </div>
+          <label class="preference">
+            <span
+              >Think ahead in Light and Balanced<small
+                >Prepare one reply in Practice or Auto for both sides. Maximum has its own settings.</small
+              ></span
+            >
+            <input type="checkbox" role="switch" id="thinkAhead" />
+          </label>
+          <div class="preference">
             <span>Offline endgames<small>Syzygy tables available on this PC.</small></span
             ><b id="endingSize"></b>
           </div>
@@ -383,6 +423,62 @@
             >
           </div>
           <p>All levels use full strength. Only use analysis where outside help is allowed.</p>
+        </section>
+        <section id="maximumPage" role="tabpanel" aria-labelledby="maximumTab" hidden>
+          <div class="maximumHeader">
+            <div>
+              <strong>Advanced reasoning</strong>
+              <small id="maxSummary" aria-live="polite">Maximum only</small>
+            </div>
+            <button id="maxEnableAll">Enable all</button>
+          </div>
+          <label class="preference">
+            <span
+              >Parallel search<small id="maxThreadInfo"
+                >Use the CPU threads selected under Engine.</small
+              ></span
+            >
+            <input id="maxParallel" type="checkbox" role="switch" data-maximum="parallel" />
+          </label>
+          <label class="preference">
+            <span
+              >Endgame tablebases<small id="maxTableInfo"
+                >Use installed Syzygy data for exact endgame outcomes.</small
+              ></span
+            >
+            <input id="maxTables" type="checkbox" role="switch" data-maximum="tables" />
+          </label>
+          <label class="preference">
+            <span>Verify forced mates<small>Check every reply for mates in 1–3 moves.</small></span>
+            <input id="maxVerify" type="checkbox" role="switch" data-maximum="verify" />
+          </label>
+          <label class="preference">
+            <span
+              >Finish solved positions early<small id="maxEarlyInfo"
+                >Stop on proof in timed Focus or Practice.</small
+              ></span
+            >
+            <input id="maxEarly" type="checkbox" role="switch" data-maximum="early" />
+          </label>
+          <label class="preference">
+            <span
+              >Reuse completed analysis<small id="maxReuseInfo"
+                >Reuse matching studies with an equal or longer time budget.</small
+              ></span
+            >
+            <input id="maxReuse" type="checkbox" role="switch" data-maximum="reuse" />
+          </label>
+          <label class="preference">
+            <span
+              >Think ahead<small id="maxAheadInfo"
+                >Prepare a reply for up to 15 s in timed Practice or Auto for both sides.</small
+              ></span
+            >
+            <input id="maxAhead" type="checkbox" role="switch" data-maximum="ahead" />
+          </label>
+          <small id="maxDetails"
+            >Full-strength NNUE stays on. Unlimited analysis continues after proof.</small
+          >
         </section>
         <section id="updatesPage" role="tabpanel" aria-labelledby="updatesTab" hidden>
           <div id="updatePanel" data-phase="idle">

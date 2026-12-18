@@ -5,6 +5,7 @@ import asyncio
 import json
 import sys
 import tempfile
+import os
 from playwright.async_api import async_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,6 +98,9 @@ async def exercise(page):
     await page.wait_for_timeout(270)
     await shot("engine-settings")
     await page.keyboard.press("ArrowRight")
+    assert await page.locator("#maximumPage").is_visible()
+    assert await page.locator("#maximumPage input:checked").count() == 6
+    await page.keyboard.press("ArrowRight")
     assert await page.locator("#updatesPage").is_visible()
     await until("!$('checkUpdates').disabled")
     assert await page.is_checked("#autoSetup") and not await page.is_checked("#checkOnStart")
@@ -119,13 +123,13 @@ async def exercise(page):
     await click("#backUpdate")
     await click("#checkUpdates")
     assert await page.locator("#installUpdates").is_visible()
-    assert "v1.3" in await page.locator("#solverNew").inner_text()
+    assert "v1.4" in await page.locator("#solverNew").inner_text()
     await click("#installUpdates")
     await until("$('updateMeter').value===55")
     await click("#cancelUpdate")
     await page.evaluate("pushUpdate({phase:'error',note:'Signature check failed.'})")
     assert "Signature" in await page.locator("#updateDetails").inner_text()
-    await page.evaluate("pushUpdate({pending:true,available:false,nextLogic:'v1.1.1',nextSolver:'v1.3',phase:'installed',restore:true,note:''})")
+    await page.evaluate("pushUpdate({pending:true,available:false,nextLogic:'v2.0',nextSolver:'v1.4',phase:'installed',restore:true,note:''})")
     await click("#restartUpdates")
     await click("#backUpdate")
     assert await page.evaluate("!updateLog.includes('restart')")
@@ -321,7 +325,55 @@ async def exercise(page):
     await shot("practice")
     await click("#exitPractice")
     await click("[data-mode=maximum]")
+    await until("!busy && !prefs.auto && !$('advancedSettings').hidden")
+    await click("#advancedSettings")
+    assert await page.locator("#maximumPage").is_visible()
+    assert await page.locator("#maximumPage input:checked").count() == 6
+    assert await page.evaluate("""$('maxSummary').textContent.includes('6 of 6') &&
+        $('maxEnableAll').disabled && $('advancedSettings').getAttribute('aria-label').includes('6 of 6')""")
+    await shot("maximum-settings")
+    await page.set_viewport_size({"width": 390, "height": 740})
+    await shot("maximum-small")
+    assert await page.evaluate("""$('saveSettings').getBoundingClientRect().bottom <=
+      Math.min(innerHeight, $('modal').getBoundingClientRect().bottom)""")
+    assert await page.evaluate("$('modal').scrollWidth <= $('modal').clientWidth && all('#settingsTabs button').every(b=>b.scrollWidth<=b.clientWidth)")
+    await page.set_viewport_size({"width": 1330, "height": 900})
+    for choice in ("Parallel", "Tables", "Verify", "Early", "Reuse", "Ahead"):
+        await click("#max"+choice)
+    assert await page.evaluate("""$('maxSummary').textContent.includes('0 of 6') &&
+      !$('maxEnableAll').disabled && $('maxEarlyInfo').textContent.includes('only legal reply')""")
+    await click("#saveSettings")
+    await until("maxKeys.every(k => !prefs.maximum[k]) && engineThreads()===1 && !persistStudies() && !mayForecast()")
+    await page.reload()
+    await until("board && !busy && prefs.mode==='maximum' && maxKeys.every(k=>!prefs.maximum[k])")
+    await page.fill("#duration","1")
+    await page.press("#duration","Tab")
+    await until("prefs.duration===1")
+    await click("#run")
+    await until("!busy && result?.done && result.threads===1 && !result.cached && !result.proof")
+    assert await page.evaluate("$('advancedSettings').getAttribute('aria-label').includes('0 of 6')")
+    assert await page.evaluate("Object.values(jobSettings().advanced).every(v=>v===false) && results.size===0")
+    await click("[data-mode=light]")
+    assert await page.evaluate("engineThreads()===defaultThreads && Object.values(jobSettings().advanced).every(Boolean) && !mayForecast()")
+    await click("[data-mode=maximum]")
+    await click("#advancedSettings")
+    await click("#maxEnableAll")
+    await click("#close")
+    assert await page.evaluate("maxKeys.every(k=>!prefs.maximum[k])")
+    await click("#advancedSettings")
+    await click("#maxEnableAll")
+    await click("#saveSettings")
+    await until("maxKeys.every(k=>prefs.maximum[k]) && engineThreads()===defaultThreads && mayForecast()")
+    await click("#quickAuto")
+    await until("result?.done && forecasting && !$('stopAhead').hidden")
+    await click("#quickAuto")
+    await until("!forecasting && !busy && !prefs.auto")
+    await shot("maximum")
+    print("PASS Maximum default-on switches, narrow layout, apply, cancel, persistence, one thread, mode isolation and reset.")
     await click("#infinite")
+    await click("#advancedSettings")
+    assert await page.evaluate("$('maxDetails').textContent.includes('Unlimited starts fresh')")
+    await click("#close")
     await click("#run")
     await until("busy && result && result.seconds>1")
     await click("#run")
@@ -420,6 +472,48 @@ async def exercise(page):
     await click("#prev")
     await until("board.ply===2 && !!pieces.c2 && !waiting")
     print("PASS Both colors out of turn, drag slide, undo and redo.")
+    await page.select_option("#analyzeSide", "both")
+    await click("[data-mode=light]")
+    if await page.is_checked("#quickAuto"):
+        await click("#quickAuto")
+    await load_game("1. d4 d5 2. c4 e6 3. Nc3 *")
+    await click("#settings")
+    await click("#engineTab")
+    assert await page.is_checked("#rememberAnalysis")
+    assert not await page.is_checked("#thinkAhead")
+    await click("#clearAnalysis")
+    await until("$('clearAnalysis').textContent==='Cleared'")
+    await click("#thinkAhead")
+    await shot("engine-v2")
+    await click("#saveSettings")
+    await click("#quickAuto")
+    await until("result?.done && !busy && forecasting && !$('stopAhead').hidden")
+    await click("#stopAhead")
+    await until("!forecasting && !busy && result?.done && !$('status').hidden")
+    await click("#run")
+    await until("result?.done && !busy && forecasting")
+    await click("#rows .playmove")
+    await until("board.ply===6 && !busy && result?.predicted && result.done")
+    previous = await page.evaluate("result.rows")
+    await click("#settings")
+    await click("#engineTab")
+    await click("#thinkAhead")
+    await click("#saveSettings")
+    await page.reload()
+    await until("board?.ply===6 && result?.cached && !busy")
+    assert await page.evaluate("result.rows") == previous
+    await click("#run")
+    await until("busy && $('status').textContent==='Analyzing'")
+    await until("!busy && result?.done && !result.cached")
+    await click("#settings")
+    await click("#engineTab")
+    await click("#clearAnalysis")
+    await until("$('clearAnalysis').textContent==='Cleared'")
+    await click("#rememberAnalysis")
+    await click("#saveSettings")
+    await page.reload()
+    await until("board?.ply===6 && result?.done && !busy && !result.cached && !prefs.rememberAnalysis")
+    print("PASS Exact prediction adoption, persistent verified continuations, fresh reanalysis, clear and opt-out.")
     for w, h in [(1920, 1080), (1260, 720), (1024, 768), (780, 840), (430, 890)]:
         await page.set_viewport_size({"width": w, "height": h})
         await page.wait_for_timeout(120)
@@ -780,6 +874,7 @@ async def main():
             "utf8",
             "src/main.py",
             cwd=LOGIC,
+            env={**os.environ,"MERIDIAN_MEMORY":str((OUT/"memory").resolve())},
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
         )
@@ -799,7 +894,7 @@ async def main():
         await page.expose_function("sendNative", send)
         await page.add_init_script("""
         window.testUpdates = {
-          type:'updates', managed:true, solver:'v1.2', logic:'v1.1.1', prefs:{
+          type:'updates', managed:true, solver:'v1.3', logic:'v2.0', prefs:{
             automaticSetup:true, checkOnStart:false, automaticInstall:false, checkedAt:'',
             latest:''
           }, phase:'idle', percent:-1, busy:false, restore:false, pending:false, available:false, note:''
@@ -821,7 +916,7 @@ async def main():
                 testUpdates.prefs.automaticInstall=action[8]==='1'&&testUpdates.prefs.checkOnStart;
               }
               if(action==='check') {
-                testUpdates.prefs.latest='v1.3';
+                testUpdates.prefs.latest='v1.4';
                 pushUpdate({phase:'available',available:true});
               } else if(action==='install') pushUpdate({phase:'installing',busy:true,note:'Downloading Meridian',percent:55});
               else if(action==='cancel') pushUpdate({phase:'idle',busy:false,note:'Cancelled',percent:-1});
