@@ -4,7 +4,7 @@
 
 Meridian brings [Stockfish 19](https://stockfishchess.org/blog/2026/stockfish-19/), one of the [strongest chess engines in the world](https://stockfishchess.org/), to a Windows chessboard with local analysis. Compare three candidate moves, step through the opponent’s best responses, and switch to practice from any position.
 
-**Local Windows x64 build** · [Previous public release](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/tag/v1.3) · [User guide](GUIDE.md) · [Performance](BENCHMARKS.md) · [Rebuilding](UPDATES.md#build-a-local-standalone-version)
+[**Download v1.4 for Windows x64**](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/download/v1.4/Meridian-Chess-Solver.exe) · [User guide](GUIDE.md) · [Performance](BENCHMARKS.md) · [Rebuilding](UPDATES.md#build-a-local-standalone-version)
 
 ![Meridian in dark mode showing a live board, evaluation bar, three candidate moves and move history](benchmarks/desktop.png)
 
@@ -29,7 +29,7 @@ Meridian brings [Stockfish 19](https://stockfishchess.org/blog/2026/stockfish-19
 
 ## One app, ready offline
 
-1. Open **Meridian-Chess-Solver.exe** from the local build. The executable is self-contained and has no Windows Authenticode certificate.
+1. Open **Meridian-Chess-Solver.exe** from the v1.4 release. The executable is self-contained and has no Windows Authenticode certificate.
 2. On first launch it unpacks the board, Meridian Logic, Stockfish 19, openings and endgame data on this PC. It checks the engine and creates a desktop shortcut.
 3. Play a move, paste a FEN, import a PGN or open **Board editor**. Use the arrow beside a candidate to explore the continuation without changing your study.
 
@@ -101,7 +101,7 @@ Logic 2.0 matched all 640 fixed-budget reports from Logic 1.1.1. Reopening 18 ex
 
 ## Build and verify
 
-The Windows release includes the corresponding source and notices for the built-in chess service, Stockfish and runtime. The Solver source tree contains the desktop app, offline launcher, tests and build tools. To reproduce this version, export the exact signed dependency from the matching local v1.4 EXE. [Instructions for a new build from local Logic source](UPDATES.md#build-a-local-standalone-version).
+The Windows release includes the corresponding source and notices for the built-in chess service, Stockfish and runtime. The Solver source tree contains the desktop app, offline launcher, tests and build tools. To reproduce this version, export the exact signed dependency from the matching v1.4 EXE. [Instructions for a new build from local Logic source](UPDATES.md#build-a-local-standalone-version).
 
 Use Windows 11 x64, PowerShell, .NET Framework 4.8, curl.exe and tar.exe. Save the matching standalone executable at the root of a fresh checkout and run the following there.
 
