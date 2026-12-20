@@ -1,0 +1,328 @@
+{
+  "arms": {
+    "physical-8": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 10.6783,
+            "full": 870,
+            "ms": 702.323,
+            "n": 998,
+            "points": 9202
+          },
+          {
+            "cpu_s": 3.9108,
+            "full": 873,
+            "ms": 583.186,
+            "n": 998,
+            "points": 9215
+          }
+        ],
+        "limited": [
+          {
+            "cpu_s": 7.8594,
+            "full": 2,
+            "ms": 703.373,
+            "n": 2,
+            "points": 20
+          },
+          {
+            "cpu_s": 1.9219,
+            "full": 2,
+            "ms": 354.521,
+            "n": 2,
+            "points": 20
+          }
+        ]
+      },
+      "changes": 78,
+      "confidence": {
+        "changing": {
+          "full": 78,
+          "n": 123,
+          "same": 94
+        },
+        "close": {
+          "full": 94,
+          "n": 124,
+          "same": 101
+        },
+        "confirmed": {
+          "full": 133,
+          "n": 136,
+          "same": 135
+        },
+        "developing": {
+          "full": 214,
+          "n": 223,
+          "same": 219
+        },
+        "steady": {
+          "full": 329,
+          "n": 346,
+          "same": 344
+        },
+        "unavailable": {
+          "full": 27,
+          "n": 48,
+          "same": 29
+        }
+      },
+      "cpu_s": {
+        "max": 5.3125,
+        "mean": 3.90684,
+        "median": 4.625,
+        "p95": 5.09375,
+        "total": 3906.84375
+      },
+      "cpu_s_saved_percent": 63.394,
+      "decisions": {
+        "confirmed": 136,
+        "full": 601,
+        "proven": 100,
+        "rechecked": 163
+      },
+      "engine_s": {
+        "max": 5.296875,
+        "mean": 3.89444,
+        "median": 4.625,
+        "p95": 5.078125,
+        "total": 3894.4375
+      },
+      "exact": 875,
+      "first_ms": {
+        "max": 178.918,
+        "mean": 34.80423,
+        "median": 29.467,
+        "p95": 40.363,
+        "total": 34804.228
+      },
+      "first_ms_saved_percent": -12.103,
+      "groups": {
+        "confirmed": {
+          "changes": 1,
+          "mean_ms": 326.576,
+          "n": 136,
+          "new": 1337,
+          "old": 1347
+        },
+        "full": {
+          "changes": 74,
+          "mean_ms": 702.367,
+          "n": 601,
+          "new": 5298,
+          "old": 5287
+        },
+        "proven": {
+          "changes": 0,
+          "mean_ms": 17.031,
+          "n": 100,
+          "new": 1000,
+          "old": 1000
+        },
+        "rechecked": {
+          "changes": 3,
+          "mean_ms": 702.387,
+          "n": 163,
+          "new": 1600,
+          "old": 1588
+        }
+      },
+      "high_qos": false,
+      "key_delta": 13,
+      "key_mean_delta_interval": [
+        -0.096,
+        0.124
+      ],
+      "mean_depth": 15.559,
+      "median_depth": 16.0,
+      "median_nodes": 5801962.5,
+      "ms": {
+        "max": 757.171,
+        "mean": 582.72888,
+        "median": 701.7565,
+        "p95": 703.451,
+        "total": 582728.884
+      },
+      "ms_saved_percent": 17.029,
+      "n": 1000,
+      "placed": 1000,
+      "points": 9235,
+      "primed": 47,
+      "reference": {
+        "confirmed": {
+          "differences": 1,
+          "loss_delta": -50,
+          "worst": 0
+        },
+        "disagreements": 78,
+        "full": {
+          "differences": 74,
+          "loss_delta": -299,
+          "worst": 760
+        },
+        "improvements": 42,
+        "interval_cp": [
+          -2.224,
+          1.708
+        ],
+        "mean_delta_cp": -0.379,
+        "ms": [
+          3000
+        ],
+        "n": 122,
+        "new_loss": 1562,
+        "old_loss": 1941,
+        "over_50_better": [
+          398,
+          666,
+          709,
+          810,
+          854,
+          939,
+          960
+        ],
+        "over_50_worse": [
+          363,
+          575,
+          584,
+          946
+        ],
+        "proven": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 3,
+          "loss_delta": -30,
+          "worst": 0
+        },
+        "regressions": 26,
+        "severe_better": [
+          398,
+          666,
+          810,
+          854,
+          960
+        ],
+        "severe_worse": [
+          363,
+          584
+        ],
+        "ties": 10
+      },
+      "service_s": {
+        "max": 0.109375,
+        "mean": 0.01241,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 12.40625
+      },
+      "stable_ms": {
+        "max": 713.867,
+        "mean": 133.6936,
+        "median": 31.8955,
+        "p95": 701.632,
+        "total": 133693.603
+      },
+      "stable_ms_saved_percent": 2.881,
+      "suites": {
+        "arasan": {
+          "exact": 92,
+          "n": 100,
+          "points": 920
+        },
+        "puzzle": {
+          "exact": 300,
+          "n": 300,
+          "points": 3000
+        },
+        "sts": {
+          "exact": 483,
+          "n": 600,
+          "points": 5315
+        }
+      }
+    },
+    "v2.2": {
+      "cpu_s": {
+        "max": 11.140625,
+        "mean": 10.67266,
+        "median": 10.75,
+        "p95": 11.03125,
+        "total": 10672.65625
+      },
+      "decisions": {
+        "full": 1000
+      },
+      "engine_s": {
+        "max": 11.125,
+        "mean": 10.66014,
+        "median": 10.73438,
+        "p95": 11.03125,
+        "total": 10660.14062
+      },
+      "exact": 872,
+      "first_ms": {
+        "max": 41.728,
+        "mean": 31.04657,
+        "median": 30.3285,
+        "p95": 39.012,
+        "total": 31046.567
+      },
+      "high_qos": false,
+      "mean_depth": 16.542,
+      "median_depth": 16.0,
+      "median_nodes": 8959162.5,
+      "ms": {
+        "max": 827.678,
+        "mean": 702.32534,
+        "median": 701.9625,
+        "p95": 703.148,
+        "total": 702325.339
+      },
+      "n": 1000,
+      "placed": 0,
+      "points": 9222,
+      "primed": 0,
+      "service_s": {
+        "max": 0.078125,
+        "mean": 0.01252,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 12.51562
+      },
+      "stable_ms": {
+        "max": 703.225,
+        "mean": 137.65944,
+        "median": 33.46,
+        "p95": 701.61,
+        "total": 137659.442
+      },
+      "suites": {
+        "arasan": {
+          "exact": 92,
+          "n": 100,
+          "points": 920
+        },
+        "puzzle": {
+          "exact": 300,
+          "n": 300,
+          "points": 3000
+        },
+        "sts": {
+          "exact": 480,
+          "n": 600,
+          "points": 5302
+        }
+      }
+    }
+  },
+  "duration": 15,
+  "mode": "light",
+  "n": 1000,
+  "section": "test",
+  "start": 0,
+  "stop": 0.0
+}

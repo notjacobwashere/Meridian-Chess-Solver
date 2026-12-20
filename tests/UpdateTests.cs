@@ -42,6 +42,10 @@ namespace Meridian {
                     "logic/runtime/chess/__init__.py","logic/src/main.py","logic/src/study.py","logic/src/search.py","logic/src/sync.py","logic/src/certify.py","logic/src/reporting.py","logic/src/forced.py","logic/src/memory.py","logic/runtime/_sqlite3.pyd","logic/runtime/sqlite3.dll",
                     "logic/src/insights.py","logic/src/mate_filter.py","logic/src/expansion.py","logic/runtime/meridian_checks.dll","logic/runtime/continuations.json","logic/tools/tables.py","logic/tools/tables.sha256","logic/tools/six.sha256",
                     "logic/engine/stockfish-windows-x86-64-universal.exe","logic/tables/KRvK.rtbw","logic/tables/KRvK.rtbz"};
+                if(Release.Number(tag)>=Release.Number("v1.5"))
+                    foreach (string f in new[]{"ui/workspace.css","ui/board-tools.js","ui/autoplay.js"}) FileIn(z,f,"Test data only");
+                if(Release.Number(logic)>=Release.Number("v2.3"))
+                    foreach (string f in new[]{"logic/src/adaptive.py","logic/src/strategy.py","logic/src/placement.py"}) FileIn(z,f,"Test data only");
                 if(Release.Number(logic)>=Release.Number("v2.2"))
                     foreach (string f in new[]{"ui/companion.js","ui/companion.css","logic/src/openbook.py","logic/src/coach.py","logic/src/usage.py","logic/src/openings-verified.json","logic/src/openings.sha256"}) FileIn(z,f,"Test data only");
                 foreach (string f in files) {
@@ -125,6 +129,28 @@ namespace Meridian {
                 finally{File.Move(path+".hold",path);}
             }
             Check(local.Restore(p=>{}).Same(old),"rollback with matching application tag");
+            var bundle=new Installation(Path.Combine(work,"standalone progression"));
+            var prior=Local(bundle,"v2.2");
+            Make(Release.Solver,"v1.5","v2.3");
+            var adaptive=Local(bundle,"v2.3");
+            Check(bundle.Ready(adaptive) && adaptive.tag=="v1.5" && adaptive.logic=="v2.3","v1.5 embeds v2.3");
+            foreach (string file in new[]{"logic/src/adaptive.py","logic/src/strategy.py","logic/src/placement.py"}) {
+                var path=Path.Combine(bundle.Files(adaptive),file);
+                File.Move(path,path+".hold");
+                try { Check(!bundle.Ready(adaptive) && bundle.Ready(prior),"detect missing v2.3 file "+file); }
+                finally { File.Move(path+".hold",path); }
+            }
+            Check(bundle.Restore(p=>{}).Same(prior),"rollback v1.5 to v1.4 with v2.2");
+            Make(Release.Solver,"v1.5","v2.3");
+            var workspace=Local(bundle,"v2.3");
+            Check(bundle.Ready(workspace) && workspace.tag=="v1.5","v1.5 embeds v2.3");
+            foreach (string file in new[]{"ui/workspace.css","ui/board-tools.js","ui/autoplay.js"}) {
+                var path=Path.Combine(bundle.Files(workspace),file);
+                File.Move(path,path+".hold");
+                try { Check(!bundle.Ready(workspace) && bundle.Ready(prior),"detect missing UI file "+file); }
+                finally { File.Move(path+".hold",path); }
+            }
+            Check(bundle.Restore(p=>{}).Same(prior),"rollback v1.5 with bundled Logic");
             Make(Release.Solver,initial.tag);
 
             var fresh = Apply(site);

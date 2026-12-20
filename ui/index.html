@@ -15,28 +15,28 @@
     <script defer src="app.js"></script>
     <script defer src="vision.js"></script>
     <script defer src="capture-position.js"></script>
+    <script defer src="autoplay.js"></script>
     <script defer src="share.js"></script>
+    <script defer src="board-tools.js"></script>
     <script defer src="settings.js"></script>
     <script defer src="companion.js"></script>
     <link rel="stylesheet" href="companion.css" />
+    <link rel="stylesheet" href="workspace.css" />
   </head>
   <body>
     <header>
       <div class="top">
         <div class="brand">
-          <img src="mark.svg" alt="" /><span>Meridian <small>Chess Solver</small></span>
+          <img src="mark.svg" alt="" /><span>Meridian<small>Chess Solver</small></span>
         </div>
-        <nav>
+        <nav aria-label="Mode">
           <button id="study" class="active" data-icon="study">Analysis</button>
           <button id="practice" data-icon="practice">Practice</button>
-          <button id="edit" data-icon="edit">Board editor</button>
         </nav>
         <div class="files">
-          <button id="share" data-icon="share" title="Share a window with Meridian" aria-label="Share window">
-            Share window
-          </button>
-          <button id="import" data-icon="import" title="Import FEN or PGN">Import</button>
-          <button id="export" data-icon="export" title="Export FEN or PGN">Export</button>
+          <button id="import" data-icon="import" title="Import FEN or PGN" aria-label="Import FEN or PGN"><span>Import</span></button>
+          <button id="export" data-icon="export" title="Export FEN or PGN" aria-label="Export FEN or PGN"><span>Export</span></button>
+          <button id="share" data-icon="share" title="Share a window with Meridian" aria-label="Share window">Share window</button>
           <button id="settings" data-icon="settings" title="Settings" aria-label="Settings"></button>
         </div>
       </div>
@@ -52,13 +52,17 @@
           <button id="hud" hidden aria-pressed="false" title="Show a click-through HUD over the shared game">
             HUD
           </button>
-          <button id="holdShare" hidden>Pause</button
-          ><button id="endShare" title="Stop sharing">Stop sharing</button>
+          <button id="autoPlay" role="switch" aria-label="AutoPlay Beta" aria-checked="false" hidden title="Play completed moves on the tracked practice board">
+            <span class="switchKnob"></span>AutoPlay <span class="betaTag">Beta</span>
+          </button>
+          <button id="holdShare" hidden>Pause</button>
+          <button id="endShare" data-icon="close" title="Stop sharing" aria-label="Stop sharing"></button>
+          <div id="autoHint" role="status" hidden></div>
         </div>
         <div id="context">
           <div id="heading">
-            <span id="eco"></span>
             <h1 id="title">Chess Solver</h1>
+            <span id="eco"></span>
             <button data-icon="book" id="book" aria-label="Browse openings" title="Browse openings"></button>
           </div>
           <span id="turn"></span>
@@ -74,7 +78,10 @@
           </div>
         </div>
         <div class="toolbar">
-          <button id="new" data-icon="plus">New game</button>
+          <div class="toolGroup">
+            <button id="new" data-icon="plus" title="New game" aria-label="New game"><span>New game</span></button>
+            <button id="edit" data-icon="pen" aria-controls="editor" aria-expanded="false" title="Edit pieces here or right-click a square (E)" aria-label="Edit pieces"><span>Edit pieces</span></button>
+          </div>
           <div class="transport">
             <button
               id="first"
@@ -91,28 +98,115 @@
               aria-label="Last position"
             ></button>
           </div>
-          <button id="flip" data-icon="flip" title="Flip board (F)">Flip board</button>
+          <div class="toolGroup">
+            <button id="flip" data-icon="flip" title="Flip board (F)" aria-label="Flip board"><span>Flip</span></button>
+            <button id="boardLook" data-icon="palette" popovertarget="lookMenu" title="Board colors and pieces" aria-label="Board colors and pieces"></button>
+          </div>
+        </div>
+        <div id="squareMenu" popover="auto" role="group" aria-label="Change a piece">
+          <div class="row"><b id="squareTitle"></b><button id="removeHere" data-icon="trash">Remove</button></div>
+          <div id="replacePieces"></div>
+        </div>
+        <div id="lookMenu" popover="auto" role="group" aria-label="Board appearance">
+          <div class="row"><h2>Board colors</h2><button popovertarget="lookMenu" popovertargetaction="hide" data-icon="close" aria-label="Close board appearance"></button></div>
+          <div id="looks"></div>
+          <h2>Pieces</h2>
+          <div id="pieceLooks"></div>
+          <div class="row"><button id="importPieces" data-icon="import">Import PNGs</button>
+          <button id="resetPieces" hidden>Reset</button></div>
+          <input type="file" hidden multiple accept="image/png" id="quickFiles" />
+          <small id="lookHint" role="status">Use 12 square PNGs named wK, wQ, wR, wB, wN, wP and the same with b for Black.</small>
         </div>
       </section>
       <aside>
+        <section class="card setup" id="editor" hidden>
+          <div class="row">
+            <h2>Edit pieces</h2>
+            <div class="editBack">
+              <button id="back" data-icon="undo" aria-label="Undo edit" title="Undo edit"></button>
+              <button id="forward" data-icon="redo" aria-label="Redo edit" title="Redo edit"></button>
+            </div>
+          </div>
+          <p>Drag a piece onto the board, or pick one and click a square. Right-click to remove.</p>
+          <div id="palette"></div>
+          <div class="row">
+            <button id="erase" data-icon="trash">Erase</button><button id="clear">Clear</button
+            ><button id="initial">Starting position</button>
+          </div>
+          <div class="formgrid editFields">
+            <label
+              >Side to move<select id="side">
+                <option value="w">White</option>
+                <option value="b">Black</option>
+              </select></label
+            >
+            <label
+              >En passant<select id="ep">
+                <option value="-">None</option>
+              </select></label
+            >
+          </div>
+          <details id="editDetails"><summary>Castling &amp; move counters</summary>
+          <div class="formgrid">
+            <label>Halfmove clock<input id="half" type="number" min="0" /></label>
+            <label>Move number<input id="full" type="number" min="1" /></label>
+          </div>
+          <h3>Castling rights</h3>
+          <div class="rights">
+            <span>White</span><label><input type="checkbox" id="K" /> O-O</label
+            ><label><input type="checkbox" id="Q" /> O-O-O</label> <span>Black</span
+            ><label><input type="checkbox" id="k" /> O-O</label
+            ><label><input type="checkbox" id="q" /> O-O-O</label>
+          </div>
+          </details>
+          <div id="validation" role="status"></div>
+          <div class="row editDone">
+            <button class="outline" id="cancelEdit">Cancel</button>
+            <button class="primary wide" id="apply" data-icon="check" disabled>Use position</button>
+          </div>
+        </section>
         <div id="normal">
-          <section class="card engine">
+          <section class="card candidates">
             <div class="row">
-              <h2><label for="reasoning">Reasoning</label></h2>
-              <div class="engine-state">
-                <label id="autoLabel" title="Automatically analyze after each move"
-                  ><input id="quickAuto" type="checkbox" />Auto</label
-                ><span id="status" role="status">Starting</span>
+              <h2 id="candTitle">Best moves</h2>
+              <div id="bestState">
+                <span id="status" role="status">Starting</span>
                 <button hidden id="stopAhead" title="Stop thinking ahead" aria-label="Stop thinking ahead">
                   Thinking ahead <span aria-hidden="true">×</span>
                 </button>
+              </div>
+              <select
+                id="widthChoice"
+                aria-label="Analysis lines"
+                title="Compare three moves or focus on one for deeper search"
+              >
+                <option value="3">3 lines</option>
+                <option value="1">1 line</option>
+              </select>
+            </div>
+            <div id="rows"></div>
+            <div class="lineTools" id="lineTools" hidden>
+              <button id="whyMove"></button>
+              <button id="bookMoves" hidden>Openings</button>
+              <button id="compareMove">Compare</button>
+            </div>
+            <button id="positionChecks" hidden></button>
+            <div id="tb" hidden></div>
+          </section>
+          <section class="card engine">
+            <div class="row">
+              <h2 data-icon="tune"><label for="reasoning">Reasoning</label></h2>
+              <div class="engine-state">
+                <label id="autoLabel" title="Automatically analyze after each move"
+                  >Auto-analyze<input id="quickAuto" type="checkbox" role="switch" /></label
+                >
               </div>
             </div>
             <div class="effort">
               <input type="range" id="reasoning" min="0" max="2" step="1" value="1" />
               <div class="stops">
-                <button data-mode="light" title="0.7 seconds">Light</button>
-                <button data-mode="balanced" title="3 seconds">Balanced</button>
+                <button data-mode="light" data-time="0.7 s" title="0.7 seconds">Light</button>
+                <button data-mode="balanced" data-time="3 s" title="3 seconds">Balanced</button>
                 <button data-mode="maximum" id="maxLabel">Maximum</button>
               </div>
             </div>
@@ -133,7 +227,7 @@
             </div>
             <div class="runrow">
               <label id="sideLabel" title="Choose which side gets analysis"
-                >Analyze
+                ><span>Analyze</span>
                 <select id="analyzeSide" aria-label="Analyze moves for">
                   <option value="both">Both sides</option>
                   <option value="w">White only</option>
@@ -142,36 +236,15 @@
               </label>
               <button id="run" class="primary wide" disabled>Start analysis</button>
             </div>
-            <div class="stats" title="Stockfish 19 · NNUE">
+            <div class="stats" aria-label="Search details" title="Stockfish 19 · NNUE">
               <div><span>Depth</span><strong id="depth">–</strong></div>
               <div title="Nodes per second"><span id="rateLabel">Nodes/sec</span><strong id="nps">–</strong></div>
               <div><span>Elapsed</span><strong id="time">0.0s</strong></div>
             </div>
           </section>
-          <section class="card candidates">
-            <div class="row">
-              <h2 id="candTitle">Best moves</h2>
-              <select
-                id="widthChoice"
-                aria-label="Analysis lines"
-                title="Compare three moves or focus on one for deeper search"
-              >
-                <option value="3">3 lines</option>
-                <option value="1">Focus · 1 line</option>
-              </select>
-            </div>
-            <div id="rows"></div>
-            <div class="lineTools" id="lineTools" hidden>
-              <button id="whyMove"></button>
-              <button id="bookMoves" hidden>Openings</button>
-              <button id="compareMove">Compare</button>
-            </div>
-            <button id="positionChecks" hidden></button>
-            <div id="tb" hidden></div>
-          </section>
           <section class="card history">
             <div class="row">
-              <h2>Moves</h2>
+              <h2 data-icon="history">Move history</h2>
               <div class="label">
                 <button id="reviewGame" hidden>Review</button>
                 <span class="sub" id="count"></span
@@ -187,46 +260,6 @@
             <div id="comment" hidden></div>
           </section>
         </div>
-        <section class="card setup" id="editor" hidden>
-          <div class="row">
-            <h2>Board editor</h2>
-            <button id="cancelEdit" data-icon="close" aria-label="Close editor"></button>
-          </div>
-          <p>Select a piece and click a square, or drag pieces onto the board. Right-click to remove.</p>
-          <div id="palette"></div>
-          <div class="row">
-            <button id="erase" data-icon="trash">Erase</button><button id="clear">Clear</button
-            ><button id="initial">Starting position</button>
-          </div>
-          <div class="row editBack">
-            <button id="back" data-icon="undo">Undo</button
-            ><button id="forward" data-icon="redo">Redo</button>
-          </div>
-          <div class="formgrid">
-            <label
-              >Side to move<select id="side">
-                <option value="w">White</option>
-                <option value="b">Black</option>
-              </select></label
-            >
-            <label
-              >En passant<select id="ep">
-                <option value="-">None</option>
-              </select></label
-            >
-            <label>Halfmove clock<input id="half" type="number" min="0" /></label>
-            <label>Move number<input id="full" type="number" min="1" /></label>
-          </div>
-          <h3>Castling rights</h3>
-          <div class="rights">
-            <span>White</span><label><input type="checkbox" id="K" /> O-O</label
-            ><label><input type="checkbox" id="Q" /> O-O-O</label> <span>Black</span
-            ><label><input type="checkbox" id="k" /> O-O</label
-            ><label><input type="checkbox" id="q" /> O-O-O</label>
-          </div>
-          <div id="validation" role="status"></div>
-          <button class="primary wide" id="apply">Use position</button>
-        </section>
       </aside>
     </main>
     <dialog id="modal" aria-labelledby="modalTitle">
@@ -249,14 +282,12 @@
       </div>
       <div id="shareIntro">
         <p>
-          Choose a Chess.com window for bot practice or a completed game. Keep the board visible in its own
-          window.
+          Choose a separate window with your practice board or a completed game. Keep all 64 squares visible.
         </p>
         <div class="privacy">
-          Video stays on this PC. Meridian checks whether the mouse button is down to ignore drags. No audio
-          or recording.
+          Video stays on this PC. Meridian checks for held pieces and skips drags. AutoPlay (Beta) also checks the visible board before each move. No audio or recording.
         </div>
-        <p>Chess.com prohibits engine assistance in ongoing games against people.</p>
+        <p>Use only where engine assistance is allowed. AutoPlay (Beta) is optional and for permitted practice boards only.</p>
         <div class="actions">
           <button class="primary wide" id="chooseShare" data-icon="share">Choose window</button>
         </div>
@@ -345,6 +376,16 @@
       </div>
       <p id="shareError" role="alert" hidden></p>
     </dialog>
+    <dialog id="autoDialog" aria-labelledby="autoHead">
+      <div class="row"><h2 id="autoHead">Enable AutoPlay? <span class="betaTag">Beta</span></h2><button id="dismissAuto" data-icon="close" aria-label="Close"></button></div>
+      <div id="autoSide"></div>
+      <p id="retryPlay" hidden>Check that the previous move did not happen. Clear any selected piece before trying again.</p>
+      <p>AutoPlay is in beta. Keep the board in view and check each move.</p>
+      <p>Bring the practice window to the front within 20 seconds. When analysis finishes, Meridian checks the visible board and drags the piece to its destination. Keep the mouse still.</p>
+      <p>Only use this on practice boards that allow automated moves. Keep it off for games against people and competitions.</p>
+      <div class="stopHint"><kbd>Esc</kbd> stops AutoPlay. It also stops if you leave the linked window, pause tracking or turn off the HUD.</div>
+      <div class="actions"><button id="cancelAuto">Cancel</button><button id="enableAuto" class="primary">Enable AutoPlay</button></div>
+    </dialog>
     <div id="toast" hidden role="status"></div>
     <template id="settingsTemplate">
       <div id="settingsPage">
@@ -387,7 +428,7 @@
               <label>Placement<select id="hudPlacement"><option value="auto">Automatic</option><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></label>
               <label>Information<select id="hudDetail"><option value="normal">Standard</option><option value="compact">Compact</option><option value="history">Evaluation history</option></select></label>
             </div>
-            <small>The HUD stays over the linked window while you drag. It never clicks or plays a move.</small>
+            <small>AutoPlay (Beta) starts off each time. Enable it in the sharing bar for a permitted practice board. Press Esc to stop it.</small>
           </details>
           <div class="pieceSelect">
             <span id="pieceSample"></span><span id="pieceName"></span
@@ -421,6 +462,14 @@
             <label>Hash memory<select id="memory"></select></label>
           </div>
           <div class="resourceInfo"><small id="resourceHint"></small><button id="usageView">Performance</button></div>
+          <label class="preference">
+            <span>Adaptive middlegame search<small>Auto can finish early after a second search agrees or a mate is proven. Applies to three lines in Light and Balanced. Analyze again uses the full clock.</small></span>
+            <input type="checkbox" role="switch" id="crossCheck" />
+          </label>
+          <label class="preference">
+            <span>Position insights<small>Show tactics, pawn structure and piece activity when you open a move explanation.</small></span>
+            <input type="checkbox" role="switch" id="showStrategy" />
+          </label>
           <div class="preference">
             <label for="rememberAnalysis"
               >Remember analysis<small>Reuse completed lines on this PC across sessions.</small></label
@@ -458,7 +507,7 @@
           <div class="preference">
             <span
               >Search time<small
-                >Light uses 0.7 seconds and Balanced uses 3 seconds. Set a time limit or choose an unlimited
+                >Light uses up to 0.7 seconds and Balanced up to 3 seconds. Set a time limit or choose an unlimited
                 search in Maximum.</small
               ></span
             >
@@ -615,7 +664,7 @@
         </section>
         <div class="actions" id="settingsActions">
           <small id="poweredInfo">Powered by Meridian Logic <span data-logic-version></span></small
-          ><button id="saveSettings" class="primary">Apply</button>
+          ><button id="saveSettings" class="primary">Save settings</button>
         </div>
       </div>
     </template>

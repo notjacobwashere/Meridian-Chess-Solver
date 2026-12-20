@@ -1,0 +1,10 @@
+number,suite,id,mode,arm,ms,decision,reference,ref_cp,ref_depth,ref_nodes,old,new,old_loss,new_loss,scores
+200,puzzle,02xa0,balanced,physical-8,7500,rechecked,c2a4,667,21,83800471,c2a4,c2a4,0,0,"{""c2a4"":[667,21,83800471]}"
+220,sts,327,balanced,physical-8,7500,full,d2h6,459,26,119925097,d2h6,d2h6,0,0,"{""d2h6"":[459,26,119925097]}"
+229,sts,717,balanced,physical-8,7500,full,f2f4,177,25,75449581,a1c1,f2f4,4,0,"{""a1c1"":[157,25,74791262],""f2f4"":[161,25,74324235]}"
+232,sts,784,balanced,physical-8,7500,full,a8b8,0,46,76095855,a8b8,f5f4,0,0,"{""a8b8"":[0,45,77970075],""f5f4"":[0,40,78433913]}"
+240,puzzle,01gQ1,balanced,physical-8,7500,full,h3f5,304,22,83581774,h3f5,h3f5,0,0,"{""h3f5"":[304,22,83581774]}"
+260,sts,235,balanced,physical-8,7500,rechecked,f3d4,261,26,98436743,f3d4,f3d4,0,0,"{""f3d4"":[261,26,98436743]}"
+280,sts,665,balanced,physical-8,7500,full,e2e4,164,26,91573130,e2e4,e2e4,0,0,"{""e2e4"":[164,26,91573130]}"
+281,sts,764,balanced,physical-8,7500,full,e6e5,0,41,86693260,a6a5,c6c5,0,0,"{""a6a5"":[0,42,88387603],""c6c5"":[0,43,86726365],""e6e5"":[0,44,92587964]}"
+297,sts,402,balanced,physical-8,7500,full,g4e2,253,24,92638157,g4e2,g4f5,0,40,"{""g4e2"":[260,24,91207220],""g4f5"":[220,24,82538797]}"

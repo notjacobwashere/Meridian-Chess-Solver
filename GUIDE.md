@@ -1,8 +1,8 @@
-# Meridian Chess Solver v1.4
+# Meridian Chess Solver v1.5
 
 ## Run it
 
-Download [Meridian Chess Solver v1.4](https://github.com/notjacobwashere/Meridian-Chess-Solver/releases/download/v1.4/Meridian-Chess-Solver.exe). Run the single file on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
+Run **Meridian-Chess-Solver.exe** from the v1.5 package on Windows 11 x64. First launch unpacks its embedded data, tests the board and engine, creates a desktop shortcut and opens the app. No separate engine install, account or administrator access is needed. Allow about 500 MB of free space for setup and additional space for a previous version during updates.
 
 The download contains Meridian Logic, the Stockfish 19 engine, the Python runtime, a local opening library and endgame data. Setup and analysis both work without internet access. The app uses .NET Framework 4.8 and the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) normally included in Windows 11. For a startup failure, check WebView2 and the [Microsoft Visual C++ x64 runtime](https://aka.ms/vs/17/release/vc_redist.x64.exe).
 
@@ -10,20 +10,30 @@ The executable has no Windows Authenticode certificate. Compare its SHA-256 dige
 
 A fresh profile opens the starting board with Smart book enabled. The Italian Game example remains available as a sample. On subsequent starts, the app restores the last study for your Windows user. Export a PGN before replacing a study you want to keep.
 
+## The workspace
+
+The left side keeps the position, evaluation and board controls together. On the right, the leading move comes first, followed by the reasoning slider, calculation controls and move history. In a narrow window, the same controls continue below the board.
+
+- **Analysis** lets you test either color, edit squares and inspect variations.
+- **Practice** lets you play against the local engine. Choose your color, then start from the current board or a new game.
+- **Auto-analyze** runs the engine as the position changes. **AutoPlay (Beta)** is a separate, opt-in switch for a linked practice window. [How AutoPlay works](#autoplay-on-a-practice-board)
+
+![The analysis workspace with a prepared opening](benchmarks/v1.5/workspace.png)
+
 ## Settings
 
-- **General** controls appearance, pieces, move arrows, analysis side, automatic analysis and saved study data. **Apply** saves board and engine controls.
+- **General** controls appearance, pieces, move arrows, analysis side, automatic analysis and saved study data. **Save settings** saves board and engine controls.
 - **Engine** shows **Powered by Meridian Logic** and the version reported by the local chess service. The bundled Logic version can differ from the Solver version. This page also controls CPU threads and hash memory and shows available tablebases.
 - **Maximum** contains the advanced controls for the highest reasoning level. You can also reach it from **Advanced** beside the time limit.
 - **Updates** shows the app version and the built-in Logic version. **Check for updates** checks only the public Solver release. **Install update** downloads one complete application, with its engine. Choose **Restart now** or finish the session and reopen from the shortcut. A restart ends sharing, practice and ongoing analysis. Save board edits first.
 
-![Update settings and embedded engine version](benchmarks/settings.png)
+![Update settings and embedded engine version](benchmarks/v1.5/settings.png)
 
 Setup and update switches save immediately. **Automatic setup** restores missing files at launch from the local executable. **Check at startup** and **Install updates automatically** default off. When both are on, a startup check can install a newer version for your next launch. Manual checks still let you decide. **Repair app** unpacks a fresh copy from your local executable. **Restore previous** appears after an update and turns off automatic installation. See [update details](UPDATES.md).
 
 ## Faster analysis
 
-Open **Settings → Engine** and select **Apply** after changing the switches.
+Open **Settings → Engine** and select **Save settings** after changing the switches.
 
 - **Remember analysis** is on by default. The app can reuse up to 2,048 finished studies on this PC after it closes. The saved result must cover the requested time and match the position, repetition-relevant history, thread and hash settings, candidate count, Logic version and table inventory. **Saved result** shows the original search statistics. **Analyze again** does a new search. A longer saved search takes precedence over a shorter one.
 - **Clear** removes saved analysis and results in memory. Turning off the switch prevents new studies from being read from or written to disk. It leaves the existing file intact until you clear it. The local database is `%LOCALAPPDATA%\MeridianChess\Analysis\studies-v2.sqlite3`. It contains a hash of the position and history plus move sequences, scores and statistics. It contains no notes or screen images. The PGN currently open in the app is saved separately.
@@ -45,6 +55,28 @@ The opening analysis covers selected paths from the standard start up to ten hal
 
 [Prepared opening](benchmarks/v2.2/smart-book.png) · [Repertoire](benchmarks/v2.2/repertoire.png) · [Selected move while sharing](benchmarks/v2.2/opening-shared.png)
 
+### Adaptive middlegame analysis
+
+![Engine controls for adaptive search and move explanations](benchmarks/v2.3/adaptive-settings.png)
+
+With Auto and three candidates selected, **Settings → Engine → Adaptive middlegame search** is on by default. Stockfish compares all legal moves. For a sufficiently stable lead, Meridian uses part of the remaining clock for a separate search that concentrates on finding the single strongest move. It starts from the same board, keeps the hash and considers every legal move again.
+
+If a sacrifice gives check, Meridian can spend a small part of the existing clock checking the attack first. This includes a king taking an offered piece and a later pawn push creating a mating threat. Only the full comparison from your position appears on the board or HUD. **Analyze again** keeps this tactical check and runs the full clock. Turn off **Adaptive middlegame search** to use the ordinary three-line search. [Explore an example with Bxh7+](benchmarks/v2.3/results.html#bishop).
+
+| What you see | What happened |
+|---|---|
+| Checked | The second search agreed on the leader. The displayed three lines and scores come from the same completed depth. Hover over depth to see the second search depth. |
+| Reviewed | The second check was inconclusive. Meridian used the remaining time to compare three lines again. |
+| Proven | Meridian verified a short checkmate against every legal defense. |
+| Close | Less than 0.20 separated the two leaders at a complete depth. |
+| Changing | A different move recently took the lead. A longer look may help. |
+
+For a forcing sacrifice, Meridian may spend up to a quarter of the clock (at most 300 ms) checking what happens after the sacrifice. That restricted search only prepares the engine. The displayed ranking always comes from an unrestricted search.
+
+A stable lead describes the search so far. A deeper search can still change the recommendation. Use **Analyze again** for a fresh full-clock study or select **Maximum** and set a longer time. A shortened result can only answer the same automatic mode. A saved full-length study takes precedence. Fresh three-line manual searches and Maximum never stop on this evidence.
+
+Choose **Why** to see the legal replies. With **Position insights** on, the explanation can also show a fork, a new pin, an uncovered attack, a passed or isolated pawn, an open file or a supported outpost. The app checks the board when you ask. It does not start another background search to generate these notes.
+
 ### Resource profiles
 
 | Profile | Behavior |
@@ -53,7 +85,7 @@ The opening analysis covers selected paths from the standard start up to ten hal
 | Efficient | Defers Stockfish until a calculation needs it and turns off speculative searches. The first uncached move may take longer. |
 | Performance | Prepares the engine at the first book hit. Allows every eligible prediction enabled by your reasoning settings. |
 
-All profiles keep the requested thread count, neural evaluation and foreground time limits. Selecting a lower number of threads separately can reduce CPU load during a long calculation. Only preparation and prediction policies differ. Under **Settings → Engine**, click **Performance** to see controller and Stockfish CPU shares, engine CPU time, book and cache hits, live search counts and prediction use. CPU shares use the machine's total logical processors. Skipped time adds the requested search budgets for lookups. The estimate reflects avoided search budgets. Measuring energy requires separate hardware counters. [View CPU and lookup counts](benchmarks/v2.2/usage.png)
+All profiles keep the full neural evaluation and honor an explicit thread count. Under **Settings → Engine**, select **Performance** to see the service and Stockfish CPU shares, CPU time, cache hits, predictions and early finishes. CPU share uses all logical processors on the PC. Skipped time includes completed lookups and unused time from early finishes. These counters do not measure energy use.
 
 ### Explain, compare and review
 
@@ -68,7 +100,7 @@ All profiles keep the requested thread count, neural evaluation and foreground t
 
 ### Maximum reasoning
 
-Choose **Maximum → Advanced** beside the time controls, or **Settings → Maximum**. The **Search** and **Position checks** tabs contain eleven options, all on by default. Switch off individual options or select **Enable all**, then **Apply**. Closing without applying discards changes. Settings persist across launches. Changing the search configuration during a calculation can restart that calculation.
+Choose **Maximum → Advanced** beside the time controls, or **Settings → Maximum**. The **Search** and **Position checks** tabs contain eleven options, all on by default. Switch off individual options or select **Enable all**, then **Save settings**. Closing without applying discards changes. Settings persist across launches. Changing the search configuration during a calculation can restart that calculation.
 
 ![The five new Position checks in Maximum](benchmarks/v2.1/maximum-checks.png)
 
@@ -92,26 +124,37 @@ Open the label under **Best moves** for details. A quiet check means the stated 
 
 ## Appearance and pieces
 
-Meridian opens in dark mode. To switch, open **Settings → General → Appearance**, choose Light or Dark, then **Apply**. Board colors are independent. New profiles start with Garden. Saved board colors are retained on upgrade. Move animations respect reduced motion.
+Meridian opens in dark mode. Use **Settings → General → Appearance** and **Save settings** to switch between Light and Dark. Board colors are independent. New profiles start with Sage. An upgrade keeps your saved colors. Move animations respect reduced motion.
 
-The default Meridian pieces are original SVGs. To use your own set, go to **Settings → General → Import PNGs** and select all 12 square PNGs together. Use `wK.png`, `wQ.png`, `wR.png`, `wB.png`, `wN.png`, `wP.png` for White and the same names starting with `b` for Black. Transparent backgrounds work best. Each file must be 2 MB or smaller and at most 2048 pixels per side. Check the knight preview, then **Apply**. The app saves resized copies locally. **Reset** followed by **Apply** restores the built-in set.
+Select the board icon beside **Flip**. Choose Sage, Garden, Walnut or Slate and either Meridian or Ink pieces. Changes take effect on the board immediately. To change the position itself, use **Edit pieces** or right-click a square in Analysis.
+
+**Import PNGs** accepts 12 square PNGs together. Use `wK.png`, `wQ.png`, `wR.png`, `wB.png`, `wN.png`, `wP.png` for White and the same names starting with `b` for Black. Use transparent backgrounds for best results. Each file must be 2 MB or smaller and at most 2048 pixels per side. The app saves resized copies locally. You can switch to a built-in style and keep the custom set. **Reset** in the board menu removes the imported set. The same import is also available in General settings.
+
+### Edit pieces on the board
+
+1. Right-click any square in **Analysis** to replace or remove a piece, or select **Edit pieces** under the board. Press **E** to open or close the tools. Pause tracking first if you are following a window.
+2. Drag pieces onto the board or select a piece in the tray and click squares. Select it again to move existing pieces. Right-click during editing to remove a piece. The two curved arrows undo and redo edits.
+3. Check the side to move and en passant target. For en passant, use the square the pawn passed over. Open **Castling & move counters** for castling rights and move numbers.
+4. Fix any validation message, then select **Use position**. **Cancel** discards the draft. If you applied a new position, use **Previous** at its start to return to the original game.
+
+![Editing a position beside the same chessboard](benchmarks/v1.5/edit.png)
 
 ## Study a position
 
 - Click a piece and a destination, or drag the piece. Dots and rings identify legal moves. Choose your piece after moving a pawn to the last rank. The gold arrow points to a ring around the predicted destination. Pieces slide from their original squares on clicks, drops, single-step navigation and tracked moves, including rapid replies. Windows reduced motion disables these effects. Hover over a candidate to preview its arrow. Settings can show one, all three or no arrows.
 - Drag the **Reasoning** slider or click one of its three labels. Choose **Light** for 700 ms of engine time, **Balanced** for 3 seconds, or **Maximum** for 1 to 86,400 seconds or an unlimited search. All use full-strength NNUE. Stop keeps the latest result. An unlimited search can also end if Stockfish reaches its internal limit. Starting the program or reallocating the hash table takes extra time. Searches longer than 60 seconds and unlimited searches do not automatically restart when the app reopens.
-- Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. This setting controls engine suggestions only. You can move either color in Analysis. Moving out of turn starts a separate line from the current position and clears en passant. Use Previous to return to the earlier game and Next to reopen the line. A check must be answered first. On the other side’s turn the app pauses suggestions. With Auto on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
-- **Auto** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. The starting position, every preceding move, current FEN, line count, CPU threads and hash setting must match. The in-memory cache holds 256 positions. For reuse across restarts, see **Remember analysis** under Settings → Engine. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
+- Under **Analyze**, choose **Both sides**, **White only** or **Black only**. You can also change this in Settings. The choice stays fixed when you flip the board and persists after restart. This setting controls engine suggestions only. You can move either color in Analysis. Moving out of turn starts a separate line from the current position and clears en passant. Use Previous to return to the earlier game and Next to reopen the line. A check must be answered first. On the other side’s turn the app pauses suggestions. With Auto-analyze on it resumes when your color is to move. Stockfish still evaluates the opponent’s best replies when planning your move. Practice mode needs the engine to play the opposing side, so the filter applies to Analysis only.
+- **Auto-analyze** starts analysis after a move. On a return visit it can show a completed result from the same or a longer time budget. Reuse checks the position, draw history, line count, search settings, CPU profile and hash size. In the local database, different move orders can share work after an irreversible move. A pawn move, capture or loss of castling rights prevents earlier positions from repeating. The in-memory cache holds 256 positions. For reuse across restarts, see **Remember analysis** under Settings → Engine. Interrupted searches, unlimited mode and practice are excluded. Choose **Analyze again** for a fresh calculation.
 - **3 lines** compares up to three choices. For more depth on the leading choice, switch to **Focus · 1 line** in the Best moves panel. Depth is shown beside each move. An inequality marks a search bound. Stockfish chooses the recommendation, even if a partial score from a different depth looks higher. Positive values favor White, negative values favor Black, regardless of orientation. Units are approximate pawn equivalents. M3 means White can force mate in three, and −M3 means Black can. Hover over a line for its depth and continuation. The bar's white portion grows with White's advantage. It is a visual scale, not a win percentage.
 - **Mate verified** means the local rules service confirmed a mate in one, two or three. For a longer proof it checks every legal defense, draw claims and shorter wins. For a verified mate in two, **Explore continuation** lets you choose an opponent reply and see one forced finish after it. Timed Focus and Practice can finish early when the result is proven. Three-line and unlimited searches receive no early-stop request from the verifier. Practice can play immediately when there is only one legal move, one check evasion that avoids immediate mate, or a single verified way to preserve a win or draw in a covered endgame. Analysis still evaluates the position.
 - Hover over the nodes per second figure to see the thread count and Stockfish’s sampled hash usage. The percentage describes its search table. It does not measure system memory use.
 - Click the candidate move to play it. Click the arrow **at the right of the row** to step through the continuation, then choose **Add to study** to keep the displayed portion as a variation.
-- Use the transport buttons, an entry in **Moves**, or Left, Right, Home and End. A move made from an earlier position creates a variation. Use the branch button to switch lines. The pencil adds a PGN comment to the current position. **F** flips the board. With a board square focused, arrows move keyboard focus and Enter or Space selects a square.
+- Use the transport buttons, an entry in **Move history**, or Left, Right, Home and End. A move made from an earlier position creates a variation. Use the branch button to switch lines. The pencil adds a PGN comment to the current position. **F** flips the board. With a board square focused, arrows move keyboard focus and Enter or Space selects a square.
 - Click the book beside the position title to search by opening name or ECO code. It returns up to 50 matches. Select a result to load the complete move sequence. Opening names are for reference. Stockfish always evaluates the board independently.
 - **Import** accepts a complete six-field FEN or a single standard PGN game. Paste text or open a UTF-8 file up to 1 MB. **Export** copies or saves the current FEN or the PGN game tree with headers, notes and alternatives. PGN preserves the original mainline. Export a FEN when you need only the exact board displayed.
-- **Board editor** allows free placement. Click a palette piece, then squares, or drag from the palette. Click it again to return to moving existing pieces. Right-click removes a piece. Set the turn, castling rights, en passant target square, halfmove clock and fullmove number. Use the square crossed by the pawn for en passant. Undo and redo work inside the editor. **Use position** creates a new study after validation.
+- **Edit pieces** opens the tools beside the board. [Edit squares, turn, rights and move numbers](#edit-pieces-on-the-board)
 - **Practice** starts from the current position or a new game, as either color. The engine uses one principal variation at full strength with a finite time per move. Unlimited mode switches to the configured seconds in practice. Pause the engine before navigating if desired. Use **Review in analysis** to see the evaluation again. Practice is untimed for the human.
-- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. The default on the tested i7-13700KF is 16 threads and 512 MiB. [Tests with all 24 threads](benchmarks/v2.0/report.md#scheduling-follow-up) showed higher throughput and mixed move quality in Balanced. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
+- In Settings, choose a board palette, thread count, hash size and automatic analysis behavior. On the tested i7-13700KF, Auto selects eight performance cores for three-line Light and Balanced studies with adaptive search enabled. Maximum, Focus, Practice and the Performance profile use 16 threads by default. Other CPUs use their ordinary automatic setting. Hash memory defaults to 512 MiB. [Tests with all 24 threads](benchmarks/v2.0/report.md#scheduling-follow-up) showed higher throughput and mixed move quality in Balanced. Lower the thread count if other demanding apps are running. Hover over elapsed time for nodes and tablebase hits.
 
 The application is for learning, offline practice and post-game review. Use it only where outside assistance is permitted.
 
@@ -138,7 +181,7 @@ Use this for a computer opponent or a completed game. [Chess.com’s Fair Play r
 1. Keep a complete, flat 2D board visible in its own browser window. Use contrasting pieces. Export any study you want to keep before replacing it.
 2. In **Analysis**, select **Share window** → **Choose window**, then select the browser window. Meridian requests video only. Switching tabs inside a shared window can expose other content. Choose **Preview only** for a reference without tracking.
 3. Check the outline. Use **Find board** or drag over the 64 squares if necessary. Leave **Bottom color** on **Auto**, **Match with** on **Auto match**, and **Analyze** on **Bottom player**. The labels show the detected color when a position matches.
-4. Confirm that the listed moves and side are correct, then select **Follow moves**. Turn **Auto** on to get suggestions when the player at the bottom is to move. **White only**, **Black only** and **Both sides** override automatic color selection. A manual flip in Meridian only changes the local view.
+4. Confirm that the listed moves and side are correct, then select **Follow moves**. Turn **Auto-analyze** on to get suggestions when the player at the bottom is to move. **White only**, **Black only** and **Both sides** override automatic color selection. A manual flip in Meridian only changes the local view.
 
 | Match with | When to use it |
 | --- | --- |
@@ -150,14 +193,35 @@ Use this for a computer opponent or a completed game. [Chess.com’s Fair Play r
 
 ### Meridian HUD
 
-1. Start **Follow moves** on an analysis board, bot game or completed replay. Enable **Auto** to get recommendations whenever analysis is allowed for the side to move.
+1. Start **Follow moves** on an analysis board, bot game or completed replay. Enable **Auto-analyze** to get recommendations whenever analysis is allowed for the side to move.
 2. Click **HUD** in the sharing strip. Within 20 seconds, bring the same shared browser window to the front. Meridian links the first external foreground window with compatible dimensions. Activating a different maximized window can link the wrong window. Click **HUD on** to disconnect and try again.
 3. The card shows the leading move, depth, evaluation and any promotion piece. An arrow and destination ring use the tracked board’s orientation. Disabling arrows removes these marks. **Waiting** respects the side filter.
 4. Keep the window visible. The overlay hides on focus loss, a changed window title or stale updates. While you hold a piece, the arrow, ring and score stay on the last confirmed line. After release a neutral card remains until the position is verified. A filtered turn has no move or score. If the web page changes its title, reconnect the HUD. Pausing or stopping disconnects it. It starts off with every new share.
 
 Under **Settings → General → Window HUD**, adjust card size and opacity, choose a corner or automatic placement, and select Standard, Compact or Evaluation history. History shows the last twelve completed visible evaluations in the current line. It omits filtered turns.
 
-The HUD uses two [layered windows](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features) that pass clicks through. It reads a caption hash in memory for the linked window. It does not inject code into the browser, send clicks or include the overlay in the chess tracker. A separate full-desktop recording may still show it. Prefer sharing the whole browser window. A tab with unusual toolbars or a split viewport can be misaligned.
+The two HUD surfaces pass clicks through to the window. The HUD uses a temporary caption hash to recognize the linked window. Prefer a whole window. A tab with unusual toolbars or a split viewport can be misaligned. A separate full-desktop recording may show the overlay.
+
+### AutoPlay on a practice board
+
+AutoPlay is in beta. Check each move and keep the board visible. **Use this only on a practice board that allows automated input.** Meridian cannot determine the rules of a site or identify an opponent. Keep AutoPlay off for games against people and competitions.
+
+1. Open a permitted practice board with drag and drop enabled. Share its window, verify the highlighted board, the side to move and the bottom color, then select **Follow moves**. A replay, whole-monitor share or unlimited search is unsuitable. For Maximum, set a finite duration.
+2. Select **HUD**, then **AutoPlay (Beta)** in the sharing bar. Confirm **Play as White** or **Play as Black**. The color is always the player at the bottom, even if the analysis filter allows both. If the color is wrong, cancel and correct **Bottom color**.
+3. Bring that practice window to the front within 20 seconds. Keep all 64 squares unobstructed on one display. The HUD shows the active color and the Esc reminder. Keep the mouse still while the move is sent.
+4. Press **Esc** to stop. Leaving the linked window, changing the tab, moving or resizing the board, pausing tracking, or turning off the HUD can also end AutoPlay. Each new session starts with it off.
+
+Meridian waits for a finished recommendation, checks that it is legal for the confirmed board, then compares the live video with the foreground board. It drags the piece to its destination and returns the pointer to its previous location. If a vertical promotion menu is recognized, it can choose the recommended piece, including an underpromotion. If the site always promotes to a queen, disable that site setting before testing underpromotions.
+
+**Smart book** can supply a completed opening immediately. When **Choose opening** is selected, AutoPlay requests an engine result instead of picking one of the interactive choices. AutoPlay can request analysis for its own side even with **Auto-analyze** off. Neither the edit tray nor a stopped analysis can send a move.
+
+If only the pointer moves, check the message in Meridian. A missing press means Windows did not report the button as held. A changed source without a move means the tracker saw a highlight or move hints. An unchanged board after a registered press means the position did not change in the shared video. Confirm you can move the same color manually on a permitted practice board and that the pointer hits the centers of the intended squares. Leave the mouse still during the move.
+
+If video arrives late before a drag, AutoPlay waits for a newer frame once and checks the board again. Repeated delays or a frozen feed stop AutoPlay. If the recommendation expires before any input and the same position is still confirmed, AutoPlay can request one fresh analysis. A second disagreement stops AutoPlay. A drag that has already started is never replayed automatically.
+
+The video must confirm the move before another can be played. An uncertain position, unrecognized promotion or missing confirmation stops automatic moves. Check the board, finish any pending promotion, correct the position if needed, then reconnect the HUD. An unconfirmed move is never sent a second time automatically.
+
+![AutoPlay waiting for the bottom player on a generated practice board](benchmarks/v1.5/autoplay.png)
 
 [Window HUD settings](benchmarks/v2.2/hud-settings.png) · [Evaluation history](benchmarks/v2.2/hud-history.png) · [Transparent arrow and card](benchmarks/v2.2/hud-layer.png)
 
@@ -175,13 +239,13 @@ Both sides’ possible castling rights are checked by default when their king an
 - **Checking move** means Meridian is comparing the layout with legal continuations. A quick bot reply can be applied together with your move. A mistaken recent move can be corrected by returning to an earlier position and adding a variation. Existing branches and notes stay available.
 - **Retrying** means the image does not match. Meridian clears stale suggestions and keeps trying. Make the board fully visible. The tracker can find it again after a move or resize. Keep last-move highlighting on for better recovery.
 - **Reading promotion** waits for the final piece. Finish the selection in the shared game. If Meridian shows [**Confirm** and a square](benchmarks/v2.1/confirm-promotion.png), choose the piece you actually played from the small buttons in the sharing strip. Only legal options are shown. This can also recover a promotion followed by an immediate capture.
-- **Multiple matches** means the image could fit different legal histories. If recovery remains ambiguous, use the preview to import the matching FEN or PGN. Repeated positions in replay can also require selecting a turn in **Moves**.
+- **Multiple matches** means the image could fit different legal histories. If recovery remains ambiguous, use the preview to import the matching FEN or PGN. Repeated positions in replay can also require selecting a turn in **Move history**.
 
 The detector uses the checkerboard, piece colors, shape and last-move highlights. It can misread unusual styles, annotations, occlusion or perspective. Keep the board flat, visible and clear of arrows when connecting. The tracker will not create a new study automatically during a mismatch. Choose **Review shared position** and then **Match with → Read position** to reconnect if the history no longer fits.
 
-**Pause** holds tracking until **Resume**. **Stop sharing** releases the stream. Switching to Practice or Board editor also ends sharing. Select the window again after restarting.
+**Pause** holds tracking until **Resume**. **Stop sharing** releases the stream. Practice ends the share. Editing the local board pauses tracking. Select the window again after restarting.
 
-The video stays in the local preview. While tracking a changed layout, the Windows app checks whether the primary mouse button is held. Meridian records no cursor path or keystrokes, requests no audio, does not upload video and never plays browser moves. Matched moves become part of your locally saved study.
+Video stays on this PC. The tracker checks whether the primary mouse button is held to avoid reading a drag as a move. AutoPlay also checks the active window, mouse activity, modifiers and Esc. Just before input, it briefly compares a local image of the visible board with a 24 × 24 color sample from the shared frame. These images stay in memory and are discarded. Meridian saves no audio, video, keystroke log or cursor history. Matched moves become part of the saved study.
 
 ## Endings and local data
 
@@ -221,7 +285,7 @@ To uninstall, exit Meridian, remove the desktop shortcut and remove `%LOCALAPPDA
 
 Build the desktop app using the [public rebuild instructions](README.md#build-and-verify). Run `.\tests\run.ps1` for isolated update tests with synthetic data and an ephemeral signing key. Add `-Packages C:\path\to\release` for the signed application and JSON descriptor or `-Online` for the public release. These additional checks use a fresh temporary installation and the real engine without changing the active installation. See the [updater test log](benchmarks/updater-tests.txt).
 
-The [interface test](benchmarks/v2.2/ui-tests.txt) runs in Edge with the real chess service, generated board video and simulated update events. It tests the settings, engine version, board tracking, drag and drop, practice, variations, special moves, validation, import and export. Run these commands from a built checkout.
+The [Solver v1.5 interface suite](benchmarks/v1.5/ui-tests.txt) runs in Edge with the real chess service, generated board video and simulated update events. It tests in-place editing, settings, practice, automatic board correction, completed move selection, Windows drag coordinates, pause and promotion. The [earlier test suite](benchmarks/v2.2/ui-tests.txt) covers additional study and export flows. Run these commands from a built checkout.
 
 ```powershell
 $folder = Get-Content .\.cache\logic-input.txt -Raw
@@ -229,8 +293,12 @@ $logic = Join-Path $PWD.Path ('.cache\' + $folder + '\logic')
 & "$logic\tests\run.ps1"
 python -m venv .qa
 .\.qa\Scripts\python.exe -m pip install playwright==1.66.0
+.\.qa\Scripts\python.exe -B -X utf8 tests\workspace_flow.py .qa\workspace $logic
+.\.qa\Scripts\python.exe -B -X utf8 tests\autoplay_flow.py .qa\practice $logic --native .\.cache\Meridian.HudTests.exe
 .\.qa\Scripts\python.exe -B -X utf8 tests\ui_flow.py .qa\screenshots $logic
 ```
+
+Run `tests\run.ps1` first to compile the native test fixture. The AutoPlay check uses a generated video and an isolated browser drag. It decodes the Windows input packet without sending physical input to the desktop. It also checks a knight promotion that gives mate.
 
 Use `--companion`, `--book-share` and `--book-share --callback-only` in separate runs to check the opening picker, saved favorites, review, practice, resource profiles, frozen video and HUD drag behavior. Use `--promotion` and `--checks` as separate final arguments to `tests\ui_flow.py` to exercise both promotion colors, capture promotions, the selector, handling an immediate reply, uncertain-image recovery, Maximum checks, in-place book moves and the offline table planner. The native suite also draws a real click-through HUD over an offscreen test window and checks focus, title and heartbeat behavior.
 

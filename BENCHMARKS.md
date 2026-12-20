@@ -1,5 +1,11 @@
 # Meridian Chess Solver measurements
 
+## Meridian Logic 2.3 in Solver 1.5
+
+[Explore the results](benchmarks/v2.3/results.html) · [Replay Bxh7+](benchmarks/v2.3/results.html#bishop) · [Findings and limitations](benchmarks/v2.3/report.md) · [Reproduce](benchmarks/v2.3/reproduce.md)
+
+The final 100 Light and 50 Balanced middlegame pairs took 12.8% and 19.0% less time on average, with 57.1% and 60.1% less service and engine CPU time. The final build matched one fewer published answer in Light and two fewer in Balanced. All 34 early results chose the same first move as Logic 2.2. The targeted bishop sacrifice succeeded on 8 of 8 attempts after the fix and 3 of 8 before it. The original 1,000-position Light run predates that fix. No Elo increase or exact equality of playing strength has been established.
+
 ## Meridian Logic 2.2 in Solver 1.4
 
 [View results offline](benchmarks/v2.2/results.html) · [Comparison with v2.1](benchmarks/v2.2/report.md) · [Reproduce the trials](benchmarks/v2.2/reproduce.md) · [Raw measurements and summaries](benchmarks/v2.2/summary.json)

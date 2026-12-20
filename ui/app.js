@@ -62,7 +62,9 @@ async function readPieces(files) {
   return set;
 }
 function redrawPieces() {
-  for (const el of all('#palette [data-piece]')) el.innerHTML = piece(el.dataset.piece);
+  for (const el of all('#palette [data-piece], #replacePieces [data-replace]'))
+    el.innerHTML = piece(el.dataset.piece || el.dataset.replace);
+  for (const el of all('.linePiece[data-symbol]')) if (el.dataset.symbol) el.innerHTML = piece(el.dataset.symbol);
   draw();
 }
 let prefs = {
@@ -78,13 +80,16 @@ let prefs = {
   memory: 512,
   rememberAnalysis: true,
   thinkAhead: false,
+  crossCheck: true,
+  showStrategy: true,
   bookMode: 'smart',
   resources: 'adaptive',
   hudSize: '100',
   hudOpacity: '100',
   hudPlacement: 'auto',
   hudDetail: 'normal',
-  theme: 'garden',
+  theme: 'sage',
+  pieceStyle: 'meridian',
   appearance: 'dark',
   ...load('prefs', {}),
 };
@@ -111,7 +116,18 @@ function describeAdvancedButton() {
   $('advancedSettings').setAttribute('aria-label', text);
 }
 const maxEnabled = (name) => prefs.mode !== 'maximum' || prefs.maximum[name];
-const engineThreads = () => (maxEnabled('parallel') ? prefs.threads || defaultThreads : 1);
+// Use the measured profile only when the native service reports compatible
+// hardware. A manual CPU choice always takes precedence.
+const usePerformanceCores = () =>
+  performanceThreads === 8 &&
+  prefs.threads === 0 &&
+  prefs.resources !== 'performance' &&
+  prefs.crossCheck &&
+  game === 'study' &&
+  prefs.width === 3 &&
+  ['light', 'balanced'].includes(prefs.mode);
+const engineThreads = () =>
+  maxEnabled('parallel') ? prefs.threads || (usePerformanceCores() ? performanceThreads : defaultThreads) : 1;
 const mayForecast = () =>
   prefs.resources !== 'efficient' && (prefs.mode === 'maximum' ? prefs.maximum.ahead : prefs.thinkAhead);
 const persistStudies = () => prefs.rememberAnalysis && maxEnabled('reuse') && game === 'study';
@@ -125,6 +141,11 @@ const reasoningOptions = () => ({
   endings: maxEnabled('endings'),
   transpositions: maxEnabled('transpositions'),
 });
+const adaptiveOptions = () => ({
+  enabled: game === 'study' && maxEnabled('stability'),
+  confirm: prefs.crossCheck !== false,
+  strategy: prefs.showStrategy !== false,
+});
 const save = () => store('prefs', prefs);
 let tableCount = 0,
   tableCoverage = null,
@@ -133,6 +154,7 @@ let tableCount = 0,
   revision = 0,
   cpu = 1,
   defaultThreads = 1,
+  performanceThreads = 0,
   game = 'study',
   human = 'w',
   waiting = false,
@@ -156,10 +178,28 @@ function identity() {
     board.moves.slice(0, board.ply).map((m) => m.uci),
     board.fen,
     engineThreads(),
+    usePerformanceCores(),
     reasoningOptions(),
     prefs.memory,
     prefs.width,
   ]);
+}
+// Short studies have separate keys and can never replace a full-clock search.
+const shortKey = (id) => id + '|cross-check|' + prefs.mode;
+function recallStudy() {
+  const id = identity();
+  let entry = results.get(id);
+  let keyToUse = id;
+  if (!entry || entry.budget < budget()) {
+    if (!prefs.crossCheck || prefs.mode === 'maximum') return;
+    keyToUse = shortKey(id);
+    entry = results.get(keyToUse);
+  }
+  if (entry) {
+    results.delete(keyToUse);
+    results.set(keyToUse, entry);
+  }
+  return entry;
 }
 function remember(m) {
   if (
@@ -174,9 +214,9 @@ function remember(m) {
     unlimited()
   )
     return;
-  const id = identity();
+  const id = m.early ? shortKey(identity()) : identity();
   const previousSearch = results.get(id);
-  const spent = m.cached ? m.budget : budget();
+  const spent = m.cached && !m.early ? m.budget : budget();
   if (previousSearch && previousSearch.budget > spent) return;
   results.delete(id);
   results.set(id, { budget: spent, value: m });
@@ -204,6 +244,7 @@ function toast(s) {
   toastTimer = setTimeout(() => show('toast', false), 3500);
 }
 function dialog(title, content) {
+  window.sharingSession?.cancelAuto?.();
   $('modalTitle').textContent = title;
   $('body').innerHTML = content;
   $('err').textContent = '';
@@ -220,16 +261,31 @@ $('modal').addEventListener('click', (e) => {
     closeModal();
 });
 function setGame(next) {
-  if (next !== 'study') window.sharingSession?.stop();
+  if (next === 'edit') window.sharingSession?.manualChange();
+  if (next === 'practice') window.sharingSession?.stop();
   $('share').disabled = next !== 'study';
   game = next;
   paused = false;
   selected = null;
-  ['study', 'practice', 'edit'].forEach((k) => $(k).classList.toggle('active', k === game));
+  document.body.dataset.workspace = next;
+  for (const id of ['study', 'practice']) {
+    const current = id === (next === 'edit' ? 'study' : next);
+    $(id).classList.toggle('active', current);
+    $(id).setAttribute('aria-pressed', String(current));
+  }
+  $('practice').disabled = next === 'edit';
+  $('edit').disabled = next === 'practice';
+  $('edit').classList.toggle('active', next === 'edit');
+  $('edit').setAttribute('aria-expanded', String(next === 'edit'));
+  document.querySelector('.history').inert = next === 'edit';
+  document.querySelector('.engine').inert = next === 'edit';
   show('book', game === 'study');
   show('note', game === 'study');
-  show('normal', game !== 'edit');
   show('editor', game === 'edit');
+  if (next !== 'edit') {
+    $('squareMenu').hidePopover();
+    $('editor').removeAttribute('data-square');
+  }
   $('board').classList.toggle('editing', game === 'edit');
   for (const id of ['first', 'prev', 'next', 'last', 'new', 'import', 'export'])
     $(id).disabled = game === 'edit';
@@ -334,6 +390,7 @@ function render(msg) {
   revision = msg.revision;
   cpu = msg.cpu;
   defaultThreads = msg.threads;
+  performanceThreads = msg.performanceThreads || 0;
   prefs.threads = Math.min(prefs.threads, cpu);
   waiting = false;
   const callback = afterBoard;
@@ -360,7 +417,7 @@ function render(msg) {
     prefs.auto &&
     !(msg.action === 'init' && prefs.mode === 'maximum' && (prefs.infinite || prefs.duration > 60))
   ) {
-    const saved = maxEnabled('reuse') && !unlimited() && !wantsChoice() && results.get(identity());
+    const saved = !window.trackedPlay?.active && maxEnabled('reuse') && !unlimited() && !wantsChoice() && recallStudy();
     if (saved && saved.budget >= budget() && (prefs.mode !== 'maximum' || saved.value.review)) {
       cancelForecast();
       result = { ...saved.value, key };
@@ -375,6 +432,7 @@ function render(msg) {
 }
 function error(m) {
   if (m.key != null && m.key !== key) return;
+  window.sharingSession?.cancelAuto?.();
   if (m.type === 'error') {
     waiting = false;
     afterBoard = null;
@@ -421,6 +479,7 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
     return promotionDialog.receive(m);
   }
   if (m.type === 'hud') return window.sharingSession?.hud(m.state);
+  if (m.type === 'autoPlay') return window.trackedPlay?.receive(m);
   if (m.type === 'match') return window.sharingSession?.matched(m);
   if (m.type === 'primary') return window.sharingSession?.primary(m);
   if (m.type === 'board') return render(m);
@@ -466,7 +525,11 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
               : 'Saved result'
             : m.predicted
               ? 'Prepared'
-              : 'Complete',
+              : m.early
+                ? m.proof
+                  ? 'Mate verified'
+                  : 'Cross-checked'
+                : 'Complete',
       'ok',
     );
     if (game === 'practice' && !m.stopped && m.best && board.turn !== human) {
@@ -476,14 +539,30 @@ window.chrome.webview.addEventListener('message', ({ data: m }) => {
     window.studyTools?.finished(m);
     if (game === 'study' && !m.stopped && !m.book && !m.cached && prefs.auto && !promotionDialog)
       forecast(m.best);
-  } else status(game === 'practice' ? 'Thinking' : 'Analyzing', 'live');
+  } else
+    status(
+      game === 'practice'
+        ? 'Thinking'
+        : m.phase === 'checking'
+          ? 'Cross-checking'
+          : m.phase === 'comparing'
+            ? 'Comparing'
+            : 'Analyzing',
+      'live',
+    );
   metrics(m);
   lines();
   runButton();
 });
 function metrics(m) {
   $('depth').textContent = m.depth || '–';
-  $('depth').title = 'Stockfish search depth in plies. A forced mate can reach the depth limit quickly.';
+  $('depth').title = m.evidence?.checkDepth
+    ? 'Three lines at depth ' +
+      m.depth +
+      '. A separate single-line search agreed at depth ' +
+      m.evidence.checkDepth +
+      '.'
+    : 'Stockfish search depth in plies. A forced mate can reach the depth limit quickly.';
   $('rateLabel').textContent = m.book ? 'Source' : 'Nodes/sec';
   if (m.book) {
     $('nps').textContent = 'Book';
@@ -496,7 +575,11 @@ function metrics(m) {
   $('nps').title =
     m.nps.toLocaleString() +
     ' nodes/sec' +
-    (m.threads ? ' · ' + m.threads + (m.threads === 1 ? ' CPU thread' : ' CPU threads') : '') +
+    (m.threads
+      ? ' · ' +
+        m.threads +
+        (m.performanceCores ? ' P-cores' : m.threads === 1 ? ' CPU thread' : ' CPU threads')
+      : '') +
     (m.hashfull != null ? ' · ' + (m.hashfull / 10).toFixed(1) + '% hash usage' : '');
   $('time').textContent = elapsed(m.seconds);
   $('time').title =
@@ -553,6 +636,10 @@ function chooseSide(side, shared = false) {
   }
 }
 $('analyzeSide').onchange = (e) => chooseSide(e.target.value);
+function elapsedLimit(seconds) {
+  return seconds % 3600 === 0 ? seconds / 3600 + ' h'
+    : seconds % 60 === 0 ? seconds / 60 + ' min' : seconds + ' s';
+}
 function modes() {
   slider(levels.indexOf(prefs.mode));
   show('sideLabel', game === 'study');
@@ -567,12 +654,14 @@ function modes() {
   $('quickAuto').checked = prefs.auto;
   $('widthChoice').value = String(prefs.width);
   $('maxLabel').title = prefs.infinite && game !== 'practice' ? 'Unlimited' : prefs.duration + ' s';
+  $('maxLabel').dataset.time = prefs.infinite && game !== 'practice' ? '∞' : elapsedLimit(prefs.duration);
   $('infinite').checked = prefs.infinite && game !== 'practice';
   $('infinite').disabled = game === 'practice';
   $('duration').value = prefs.duration;
   $('duration').disabled = $('infinite').checked;
 }
 function modeChange() {
+  window.sharingSession?.cancelAuto?.();
   cancelForecast();
   save();
   modes();
@@ -608,7 +697,7 @@ function status(t, cls = '') {
     cls = '';
   }
   $('status').className = cls;
-  $('status').textContent = t;
+  $('status').title = $('status').textContent = t;
 }
 function clearStats() {
   $('rateLabel').textContent = 'Nodes/sec';
@@ -628,7 +717,7 @@ function runButton() {
       ? '0.7s'
       : '3s';
   show('run', !p || (!board?.end && board?.turn !== human));
-  document.querySelector('.stats').hidden = p || skipTurn() || !!window.sharingSession?.blocked;
+  document.querySelector('.stats').hidden = p || skipTurn() || game === 'edit' || !!window.sharingSession?.blocked;
   if (window.sharingSession?.blocked) {
     b.textContent = 'Syncing board';
     b.classList.remove('busy');
@@ -670,7 +759,9 @@ function jobSettings() {
     mode: prefs.mode,
     duration: unlimited() ? 0 : prefs.duration,
     threads: engineThreads(),
+    performanceCores: usePerformanceCores(),
     advanced: reasoningOptions(),
+    adaptive: adaptiveOptions(),
     memory: prefs.memory,
     practice: game === 'practice',
     resources: prefs.resources,
@@ -723,11 +814,13 @@ function start(reuse = false) {
     budget(),
     unlimited(),
     engineThreads(),
+    usePerformanceCores(),
     prefs.memory,
     prefs.width,
     game,
     prefs.side,
     reasoningOptions(),
+    adaptiveOptions(),
     prefs.bookMode,
   ]);
   if (reuse && busy && start.request === request) return;
@@ -746,12 +839,16 @@ function start(reuse = false) {
   aheadIndicator(false);
   const autoBook =
     reuse && game === 'study' && prefs.mode !== 'maximum' && board.ply <= 10 ? prefs.bookMode : '';
-  send('start', { ...jobSettings(), reuse, autoBook, persist: persistStudies() });
+  const opening = window.trackedPlay?.active && autoBook === 'choose' ? '' : autoBook;
+  send('start', { ...jobSettings(), reuse, autoBook:opening, persist:persistStudies() });
   tickElapsed();
 }
 $('quickAuto').onchange = () => {
   prefs.auto = $('quickAuto').checked;
-  if (!prefs.auto) cancelForecast();
+  if (!prefs.auto) {
+    window.sharingSession?.cancelAuto?.();
+    cancelForecast();
+  }
   save();
   clearTimeout(autoTimer);
   if (skipTurn()) lines();
@@ -763,6 +860,7 @@ $('widthChoice').onchange = () => {
 };
 function toggle() {
   if (busy) {
+    window.sharingSession?.cancelAuto?.();
     send('stop');
     stoppedKey = key;
     busy = false;
@@ -936,6 +1034,9 @@ function lines() {
   const rows = $('rows'),
     p = game === 'practice';
   const vs = p || skipTurn() ? [] : result?.rows || [];
+  const footprint = !p && !skipTurn() && !board.end && !window.sharingSession?.blocked && (busy || vs.length)
+    ? String(prefs.width) : '';
+  if (rows.dataset.lines !== footprint) rows.dataset.lines = footprint;
   window.studyTools?.refresh(vs);
   window.sharingSession?.refreshHud();
   checksPanel(vs);
@@ -952,14 +1053,15 @@ function lines() {
       : busy
         ? 'Calculating the strongest lines…'
         : 'Start analysis to compare legal moves.');
-  if (skipTurn())
-    msg =
-      'Move a ' +
-      (board.turn === 'b' ? 'black' : 'white') +
-      ' piece on the board. ' +
-      (prefs.auto ? 'Analysis resumes on ' : 'Analysis is enabled for ') +
-      sideName() +
-      (prefs.auto ? '’s turn.' : ' only.');
+  if (skipTurn()) {
+    const turn = board.turn === 'b' ? 'Black' : 'White';
+    msg = window.sharingSession?.following
+      ? 'Waiting for ' + turn + ' on the shared board.'
+      : 'Move a ' + turn.toLowerCase() + ' piece on the board.';
+    msg += prefs.auto || window.trackedPlay?.active
+      ? ' Analysis resumes on ' + sideName() + '’s turn.'
+      : ' Analysis is enabled for ' + sideName() + ' only.';
+  }
   if (window.sharingSession?.blocked)
     msg = !$('promoted').hidden
       ? 'Select the piece that was played using the buttons above the board. Tracking will resume.'
@@ -1016,7 +1118,7 @@ function lines() {
       const b = document.createElement('div');
       b.className = 'line';
       b.innerHTML =
-        '<button class="playmove"><span class="value"></span><span class="linebody"><strong></strong><small class="detail"></small><span></span></span></button><button class="inspect" title="Explore continuation" aria-label="Explore continuation">' +
+        '<button class="playmove"><span class="linePiece" aria-hidden="true"></span><span class="linebody"><strong></strong><small class="detail"></small><span></span></span><span class="value"></span></button><button class="inspect" title="Explore continuation" aria-label="Explore continuation">' +
         icon('next', 17) +
         '</button>';
       b.onmouseenter = b.onfocusin = () => {
@@ -1045,6 +1147,12 @@ function lines() {
     b.classList.toggle('leading', selected);
     const verb = result.book && window.sharingSession?.following ? 'Show ' : 'Play ';
     b.classList.toggle('favorited', !!result.book && !!window.studyTools?.favorite(v.uci));
+    const mark = b.querySelector('.linePiece');
+    const symbol = pieces[v.uci.slice(0, 2)];
+    if (mark.dataset.symbol !== symbol || !mark.firstChild) {
+      mark.innerHTML = symbol ? piece(symbol) : '';
+      mark.dataset.symbol = symbol || '';
+    }
     b.querySelector('.value').textContent = (v.bound || '') + score(v);
     const proof = i === 0 && result?.proof;
     b.querySelector('.value').title = proof
@@ -1174,7 +1282,7 @@ function review() {
   if (prefs.auto) start(true);
 }
 $('study').onclick = () => {
-  if (game !== 'study') review();
+  if (game === 'practice') review();
 };
 $('new').onclick = () => {
   dialog(
@@ -1267,7 +1375,7 @@ function draw() {
   $('eco').textContent = opening?.[0] || '';
   const name = board.white !== '?' || board.black !== '?' ? board.white + ' vs ' + board.black : '';
   $('title').textContent = ed
-    ? 'Set up a position'
+    ? 'Editing position'
     : game === 'practice'
       ? 'You vs Stockfish'
       : name ||
@@ -1493,7 +1601,7 @@ function touch(s) {
       toast(
         board.check && isWhite(pieces[s]) !== (board.turn === 'w')
           ? (board.turn === 'w' ? 'White' : 'Black') +
-              ' to move. Use Board editor to move either color freely.'
+              ' to move. Use Edit pieces for free placement.'
           : 'This piece has no legal move.',
       );
     selected = selected !== s && playable(s) ? s : null;
@@ -1527,7 +1635,9 @@ $('squares').onpointerdown = $('palette').onpointerdown = pointer;
 $('squares').oncontextmenu = (e) => {
   e.preventDefault();
   const s = e.target.closest('[data-square]')?.dataset.square;
+  if (waiting || !board || drag) return;
   if (s && game === 'edit') place(null, s, 'erase');
+  else if (s && game === 'study') window.boardTools?.onSquare(s);
   else {
     selected = null;
     draw();
@@ -1585,6 +1695,11 @@ window.addEventListener('pointerup', (e) => {
 $('squares').onkeydown = (e) => {
   const s = e.target.dataset.square;
   if (!s) return;
+  if ((e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) && game === 'study') {
+    e.preventDefault();
+    window.boardTools?.onSquare(s);
+    return;
+  }
   const moves = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -8, ArrowDown: 8 };
   if (e.key === 'Enter' || e.key === ' ' || e.key in moves) {
     e.stopPropagation();
@@ -1656,7 +1771,10 @@ function editLoad(fen, record = true) {
 function chooseTool(p) {
   selected = null;
   tool = tool === p ? '' : p;
-  all('#palette button').forEach((el) => el.classList.toggle('active', el.dataset.piece === tool));
+  all('#palette button').forEach((el) => {
+    el.classList.toggle('active', el.dataset.piece === tool);
+    el.setAttribute('aria-pressed', String(el.dataset.piece === tool));
+  });
   $('erase').classList.toggle('active', tool === 'erase');
   draw();
 }
@@ -1676,7 +1794,7 @@ function place(src, dest, p) {
   editDraw();
 }
 function checkEditor(m) {
-  if (m.check !== check) return;
+  if (m.check !== check || game !== 'edit') return;
   $('validation').textContent = m.error || 'Valid position';
   $('validation').className = m.error ? 'bad' : '';
   $('apply').disabled = !!m.error;
@@ -1687,24 +1805,37 @@ for (const p of 'KQRBNPkqrbnp') {
   el.dataset.piece = p;
   el.innerHTML = piece(p);
   el.title = (isWhite(p) ? 'White ' : 'Black ') + names[p.toLowerCase()];
+  el.setAttribute('aria-label', el.title);
+  el.setAttribute('aria-pressed', 'false');
   el.onclick = (e) => {
     if (!e.detail) chooseTool(p);
   };
   $('palette').appendChild(el);
 }
 for (const id of ['side', 'ep', 'half', 'full', ...rights]) $(id).oninput = () => editDraw();
-$('edit').onclick = () => {
-  if (!board || waiting || game === 'edit') return;
+function openPieces() {
+  if (!board || waiting || game !== 'study' || drag) return false;
   invalidate();
   setGame('edit');
   editHistory = [];
   editAt = -1;
-  chooseTool('');
+  tool = '';
   editLoad(board.fen);
+  chooseTool('');
+  clearStats();
   gauge(null);
+  runButton();
+  return true;
+}
+$('edit').onclick = () => {
+  if (game === 'edit') return $('cancelEdit').click();
+  if (openPieces() && matchMedia('(max-width: 740px)').matches)
+    $('palette').scrollIntoView({ block: 'nearest' });
 };
 $('erase').onclick = () => chooseTool('erase');
-$('cancelEdit').onclick = review;
+$('cancelEdit').onclick = () => {
+  if (game === 'edit' && !waiting) review();
+};
 $('clear').onclick = () => editLoad('8/8/8/8/8/8/8/8 w - - 0 1');
 $('initial').onclick = () => editLoad(initial);
 $('back').onclick = () => {
@@ -1713,7 +1844,15 @@ $('back').onclick = () => {
 $('forward').onclick = () => {
   if (editAt + 1 < editHistory.length) editLoad(editHistory[++editAt], false);
 };
-$('apply').onclick = () => change('fen', { text: compose() }, () => setGame('study'));
+$('apply').onclick = () => {
+  if (waiting || game !== 'edit' || $('apply').disabled) return;
+  if (compose() === board.fen) return review();
+  const original = { ...snapshot(), branches };
+  change('fen', { text: compose() }, () => {
+    branches = [...original.branches.slice(-31), { pgn: original.pgn, path: original.path, ply: original.ply }];
+    setGame('study');
+  });
+};
 function transfer(read) {
   if (!board || game === 'edit' || waiting) return;
   let fmt = 'fen';
@@ -1787,7 +1926,7 @@ function theme() {
   window.chrome.webview.postMessage('appearance:' + appearance);
   const palette = {
     garden: ['#ebedcf', '#78985d'],
-    sage: ['#f1efda', '#729887'],
+    sage: ['#e7ecdb', '#73988a'],
     walnut: ['#f3e1c6', '#b6815e'],
     slate: ['#e2ebf1', '#738fa6'],
   }[prefs.theme] || ['#ebedcf', '#78985d'];
@@ -1800,6 +1939,8 @@ window.addEventListener('keydown', (e) => {
     waiting ||
     $('modal').open ||
     $('shareDialog').open ||
+    $('autoDialog').open ||
+    document.querySelector(':popover-open') ||
     e.ctrlKey ||
     e.altKey ||
     e.metaKey ||
@@ -1807,10 +1948,12 @@ window.addEventListener('keydown', (e) => {
   )
     return;
   const button = {
-    ArrowLeft: 'prev',
-    ArrowRight: 'next',
+    ArrowLeft: game === 'edit' ? 'back' : 'prev',
+    ArrowRight: game === 'edit' ? 'forward' : 'next',
     Home: 'first',
     End: 'last',
+    e: 'edit',
+    E: 'edit',
     f: 'flip',
     F: 'flip',
     ' ': 'run',
@@ -1820,7 +1963,10 @@ window.addEventListener('keydown', (e) => {
     $(button).click();
   } else if (e.key === 'Escape') {
     if (drag) cancelDrag();
-    else if (game === 'edit') chooseTool('');
+    else if (game === 'edit') {
+      if (tool || selected) chooseTool('');
+      else $('cancelEdit').click();
+    }
     else {
       selected = null;
       draw();
@@ -1829,6 +1975,7 @@ window.addEventListener('keydown', (e) => {
 });
 theme();
 modes();
+setGame('study');
 send('info');
 send('init', load('study', { emptyBoard: prefs.bookMode !== 'always' }));
 

@@ -1,0 +1,11 @@
+Solver 1.5 / Meridian Logic 2.3 | Offline UI tests
+Generated video, embedded service and headless Edge. Mouse input was confined to the test canvas. No live games or physical mouse input.
+
+PASS workspace, board styles, quick edits, validation, restore, settings and practice
+PASS Windows packet coordinates replayed as a drag on the captured browser board
+PASS HUD-only opt-in, final White moves, confirmed video echo, no duplicates, idle guard, pause and Esc
+PASS transient stale result refreshed, persistent disagreement stops without input
+PASS fresh video requested without a new search, repeated delay stops before input
+PASS missing move, no automatic duplicate, explicit retry with drag only
+PASS Black-only orientation, mismatch, no replay on failure
+PASS real engine underpromotion, recognized picker order and confirmed knight mate

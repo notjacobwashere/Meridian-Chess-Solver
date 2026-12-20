@@ -90,6 +90,10 @@ namespace Meridian {
                     "logic/tools/tables.sha256","logic/tools/six.sha256"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             if (Release.Number(slot.logic) >= Release.Number("v2.2") &&
                 !new[]{"ui/companion.js","ui/companion.css","logic/src/openbook.py","logic/src/coach.py","logic/src/usage.py","logic/src/openings-verified.json","logic/src/openings.sha256"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
+            if (Release.Number(slot.tag) >= Release.Number("v1.5") &&
+                !new[]{"ui/workspace.css","ui/board-tools.js","ui/autoplay.js"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
+            if (Release.Number(slot.logic) >= Release.Number("v2.3") &&
+                !new[]{"logic/src/adaptive.py","logic/src/strategy.py","logic/src/placement.py"}.All(n=>File.Exists(Path.Combine(dir,n)))) return false;
             return File.ReadAllText(Path.Combine(dir, "PRODUCT")).Trim() == Release.Solver
                 && File.ReadAllText(Path.Combine(dir, "logic/PRODUCT")).Trim() == Release.Logic
                 && "v" + File.ReadAllText(Path.Combine(dir, "VERSION")).Trim() == slot.tag

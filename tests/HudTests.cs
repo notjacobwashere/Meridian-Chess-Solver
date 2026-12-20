@@ -147,6 +147,9 @@ static class HudTests {
     }
     [STAThread] static void Main(string[] args) {
         if(args[0]=="--source") {Source();return;}
+        if(args[0]=="--replay") {PlayTests.Replay(args[1]);return;}
+        PlayTests.Run();
+        if(args[0]=="--play") return;
         Crops();
         var events=new List<string>();
         var f=new HudFrame{w=1320,h=850,x=96.0/1320,y=78.0/850,size=704.0/1320,

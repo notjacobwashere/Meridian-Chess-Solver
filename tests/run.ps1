@@ -10,7 +10,7 @@ try {
     & $csc /nologo /target:exe /platform:x64 /deterministic /optimize+ /define:MERIDIAN_TEST /win32manifest:src\app.manifest "/out:$test" /resource:src\Publisher.xml,Meridian.Publisher /r:System.Web.Extensions.dll /r:System.IO.Compression.dll /r:System.IO.Compression.FileSystem.dll src\Release.cs src\Installation.cs src\Updates.cs tests\UpdateTests.cs
     if ($LASTEXITCODE) {throw 'Updater test compilation failed'}
     $hudTest=Join-Path $Cache 'Meridian.HudTests.exe'
-    & $csc /nologo /target:exe /platform:x64 /deterministic /optimize+ "/out:$hudTest" /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll src/Hud.cs tests/HudTests.cs
+    & $csc /nologo /target:exe /platform:x64 /deterministic /optimize+ "/out:$hudTest" /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll src/Hud.cs src/TrackedPlay.cs tests/PlayTests.cs tests/HudTests.cs
     if ($LASTEXITCODE) {throw 'HUD test compilation failed'}
     & $hudTest $Cache
     if ($LASTEXITCODE) {throw 'HUD checks failed'}

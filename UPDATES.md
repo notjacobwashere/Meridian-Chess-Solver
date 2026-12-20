@@ -1,6 +1,6 @@
 # Standalone installation and updates
 
-Meridian Chess Solver ships as one Windows executable. The v1.4 release includes Logic v2.2. The earlier local Solver v1.4 with Logic v2.1 can be upgraded directly by running the new executable. For the same Solver version, a higher embedded Logic version distinguishes the newer bundle. Update checks still read the public Solver feed and skip older versions. The board, Stockfish engine, Meridian Logic, endgame data and runtime travel together. No GitHub credentials or separate engine download are required to install, use or update the application.
+Meridian Chess Solver v1.5 includes Meridian Logic v2.3 in one Windows executable. Run the supplied package to update a previous installation. The installer checks the workspace styles, board tools, AutoPlay controller, analysis modules, Stockfish engine and bundled data. AutoPlay (Beta) always starts off, including after updates and rollback. It keeps the previous working version for rollback. Update checks read the public Solver feed and skip older versions. No separate engine install or GitHub account is needed.
 
 ## Settings
 

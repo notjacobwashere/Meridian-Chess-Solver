@@ -128,6 +128,8 @@
   }
   function syncing(reason) {
     message(reason, 'retry');
+    if (trackedPlay.active && !trackedPlay.promoting)
+      trackedPlay.off('AutoPlay off · Check the board before resuming.');
     if (blocked || waiting || !follow) return;
     blocked = true;
     show('toast', false);
@@ -136,8 +138,8 @@
     lines();
     runButton();
   }
-  // The optional native window receives normalized geometry and a short
-  // description only. No image data, titles or captured text leave this view.
+  // HUD data stays in this process. Only an opted-in AutoPlay attempt
+  // supplies the host with a coarse 24 x 24 color check of the board.
   let hudState = '',
     hudLast = '',
     hudTime = 0;
@@ -147,12 +149,13 @@
   function hudIdentity() {
     return [revision, key, orientation, prefs.side, prefs.arrows, generation, rect?.join(',')].join('/');
   }
+  const linkTip = 'Bring the shared chess window to the front to link the HUD.';
   const hudPost = (data) => window.chrome.webview.postMessage('hud:' + data);
   function hudUpdate() {
     if (!hudState) return;
     const w = video.videoWidth,
       h = video.videoHeight;
-    let data = 'hide';
+    let data = 'hide', auto = null;
     if (
       stream &&
       follow &&
@@ -229,7 +232,7 @@
         value: move ? score(best) : '',
       };
       if (confirmed) {
-        hudSnapshot = { id, card };
+        hudSnapshot = { id, card:{...card} };
       } else if (holding && !hidden && hudSnapshot?.id === id) {
         // Retain the exact ring, arrow and score, even during a long hover.
         Object.assign(card, hudSnapshot.card);
@@ -240,17 +243,29 @@
         card.move = card.value = '';
         card.history = [];
       }
+      if (trackedPlay.active) {
+        const surface = stream.getVideoTracks()[0]?.getSettings().displaySurface;
+        const layout = [w,h,card.x,card.y,card.size,+card.flip,+card.tab];
+        const geometry = [generation,...layout].join('/');
+        card.automated = true;
+        card.next = trackedPlay.candidate(move,confirmed) ? move : '';
+        auto = {confirmed, move, layout, geometry, surface, holding, frameNumber:sequence(), verify:verifyForPlay};
+      }
       data = JSON.stringify(card);
     } else {
       hudSnapshot = null;
     }
     const now = performance.now();
-    if (data === hudLast && now - hudTime < 600) return;
-    hudLast = data;
-    hudTime = now;
-    hudPost(data);
+    if (data !== hudLast || now - hudTime >= 600) {
+      hudLast = data;
+      hudTime = now;
+      hudPost(data);
+    }
+    // Decisions must run even when a repeated display frame was deduplicated.
+    if (auto) trackedPlay.pulse(auto);
   }
   function hudEnd() {
+    trackedPlay.linkState('', '', false);
     if (hudState) hudPost('off');
     hudState = hudLast = '';
     hudSnapshot = null;
@@ -262,10 +277,11 @@
     if (hudState) return hudEnd();
     if (!stream || !follow) return;
     hudState = 'armed';
+    trackedPlay.linkState(hudState,orientation,mode === 'review');
     $('hud').setAttribute('aria-pressed', 'true');
     $('hud').textContent = 'Linking…';
     $('hud').title = 'Switch to the shared chess window within 20 seconds. Click again to cancel.';
-    toast('Bring the shared chess window to the front to link the HUD.');
+    toast(linkTip);
     hudPost('arm');
     hudUpdate();
   };
@@ -322,7 +338,9 @@
     hud(state) {
       if (!hudState || state === 'armed') return;
       if (state === 'bound') {
+        if ($('toast').textContent === linkTip) show('toast', false);
         hudState = state;
+        trackedPlay.linkState(state, orientation, mode === 'review');
         $('hud').textContent = 'HUD on';
         $('hud').title = 'Hide the HUD. Switch off and on to link a different window.';
       } else {
@@ -334,6 +352,17 @@
       return follow;
     },
     refreshHud: hudUpdate,
+    renewLink() {
+      // Give the user the full link interval after reading the confirmation.
+      // Preserve a HUD that has already selected its target.
+      if (hudState === 'armed') {
+        hudLast = '';
+        hudPost('renew');
+      }
+    },
+    cancelAuto() {
+      if (trackedPlay.active) trackedPlay.off();
+    },
     get blocked() {
       return blocked;
     },
@@ -368,6 +397,7 @@
         return;
       if (choiceOpen) return;
       if (m.down) {
+        if (trackedPlay.active) trackedPlay.off('AutoPlay off · Manual input detected.');
         held = true;
         discard();
         dirtySince = 0;
@@ -403,6 +433,7 @@
     },
     sideChanged(side) {
       if (stream) sideChoice = side;
+      if (trackedPlay.active) trackedPlay.off();
     },
     manualChange: () => {
       if (follow) pause('Board changed · Resume');
@@ -522,6 +553,7 @@
       track.onmute = () => {
         if (id !== generation) return;
         muted = true;
+        if (trackedPlay.active) trackedPlay.off('AutoPlay off · Window unavailable');
         reset();
         $('follow').disabled = true;
         if (follow) syncing('Waiting for window');
@@ -643,6 +675,60 @@
     if (dialog.open) frame.pixels = data;
     return frame;
   }
+  // Sample nine small patches per square. The host compares these with
+  // the foreground board immediately before sending any input.
+  function colorCheck(data) {
+    const step = BoardVision.size / 24;
+    let bytes = '';
+    for (let row = 0; row < 24; row++) for (let col = 0; col < 24; col++) {
+      const x = (col + .5) * step, y = (row + .5) * step;
+      for (let channel = 0; channel < 3; channel++) {
+        let sum = 0;
+        for (let j = -2; j <= 2; j += 2) for (let i = -2; i <= 2; i += 2)
+          sum += data[((y + j) * BoardVision.size + x + i) * 4 + channel];
+        bytes += String.fromCharCode(Math.round(sum / 9));
+      }
+    }
+    return btoa(bytes);
+  }
+  function verifyForPlay(move) {
+    if (!rect || !follow || !stream || muted || dialog.open || waitForNew || mouse || observation ||
+        dirtySince || blocked || drag || held || waiting || resumePending || choiceOpen ||
+        video.readyState < 2 || stream.getVideoTracks()[0]?.readyState !== 'live') return null;
+    const fresh = sampleBoard(true);
+    const grid = oriented(fresh.grid,orientation);
+    if (grid !== signature(pieces) || inMotion(fresh,baseline)) return null;
+    const data = ctx.getImageData(0,0,BoardVision.size,BoardVision.size).data;
+    const seen = BoardVision.identify(data,fresh,true);
+    const index = squares.indexOf(move.slice(0,2)), cell = orientation === 'w' ? index : 63-index;
+    if (seen.uncertain.includes(cell) || seen.placement[cell] !== pieces[squares[index]])
+      return {error:'uncertain'};
+    // Reject a look-alike board with the same color occupancy but other men.
+    for (let i=0; i<64; i++) {
+      if (seen.placement[i] === '.' || seen.uncertain.includes(i)) continue;
+      if (seen.placement[i] !== pieces[squares[orientation === 'w' ? i : 63-i]]) return {error:'uncertain'};
+    }
+    return {grid, proof:colorCheck(data)};
+  }
+  function readPicker(move) {
+    if (waiting || held || drag || !rect || !follow || muted || choiceOpen) return null;
+    // A bottom-player promotion opens at the top rank. Recognize all four
+    // choices in their actual order. Never assume a particular menu order.
+    const fresh = sampleBoard(true);
+    const data = ctx.getImageData(0,0,BoardVision.size,BoardVision.size).data;
+    const col = orientation === 'w' ? files.indexOf(move[2]) : 7-files.indexOf(move[2]);
+    const seen = BoardVision.identify(data,fresh,true);
+    const slots = [col,col+8,col+16,col+24];
+    if (slots.some(i => seen.uncertain.includes(i) || fresh.grid[i] !== orientation)) return null;
+    const options = slots.map(i => seen.placement[i].toLowerCase()).join('');
+    if ([...options].sort().join('') !== 'bnqr') return null;
+    const before = oriented(signature(pieces),orientation);
+    const src = squares.indexOf(move.slice(0,2)), from = orientation === 'w' ? src : 63-src;
+    for(let i=0;i<64;i++) {
+      if (!slots.includes(i) && i !== from && before[i] !== fresh.grid[i]) return null;
+    }
+    return {options,proof:colorCheck(data)};
+  }
   function rememberFrame(frame) {
     baseline = { grid: frame.grid, mark: frame.mark, changed: frame.changed };
   }
@@ -756,6 +842,8 @@
     save();
   }
   function applyPlan(plan, frame, connecting = false) {
+    trackedPlay.progressed(plan);
+    if (hudState && orientation !== plan.orientation) trackedPlay.linkState(hudState,plan.orientation,mode === 'review');
     resumePending = false;
     const changedSide = orientation !== plan.orientation;
     const correcting = plan.at < board.ply && mode !== 'review' && !plan.fresh && !plan.snapshot;
@@ -908,6 +996,7 @@
     }
   }
   function followFrame(frame, now) {
+    if (trackedPlay.promoting) trackedPlay.promotion(readPicker);
     if (oriented(frame.grid, orientation) === signature(pieces)) {
       unchanged();
       return;
@@ -988,6 +1077,7 @@
     if (!rect || box.some((v, i) => Math.abs(v - rect[i]) > 2)) {
       // Changing the crop only restarts the observation period. A location
       // found by edge detection is never in itself permission to apply a move.
+      if (trackedPlay.active) trackedPlay.off('AutoPlay off · Board moved');
       rect = box;
       discard();
     }
@@ -1110,7 +1200,7 @@
       if (decoded) lastDecoded = now;
       if (now - lastRead < 75) return;
       lastRead = now;
-      const pending = held || mouse || dirtySince || waitForNew || blocked || resumePending || !rect;
+      const pending = trackedPlay.confirming || held || mouse || dirtySince || waitForNew || blocked || resumePending || !rect;
       // On hosts without rVFC or with a hidden video, fall back to polling
       // the decoder sequence. Never skip reconfirmation or recovery work.
       if (
@@ -1146,6 +1236,7 @@
     if (!stream || video.readyState < 2 || !video.videoWidth || muted) return;
     const size = video.videoWidth + 'x' + video.videoHeight;
     if (dimensions !== size) {
+      if (trackedPlay.active) trackedPlay.off('AutoPlay off · Window resized');
       dimensions = size;
       reset();
       rect = null;
@@ -1196,6 +1287,7 @@
     // Skip repeated decoding only when a stable position is already in
     // sync. Pending moves and Windows button checks always see fresh samples.
     const stable =
+      !trackedPlay.confirming &&
       !force &&
       !blocked &&
       !waitForNew &&
@@ -1211,6 +1303,7 @@
       return;
     }
     const frame = sampleBoard(!stable);
+    if (trackedPlay.confirming) trackedPlay.observeInput(frame);
     if (oriented(frame.grid, orientation) === signature(pieces) && !held && !waitForNew) {
       idleSequence = frame.seq;
       idleUntil = now + 650;

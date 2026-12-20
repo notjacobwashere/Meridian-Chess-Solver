@@ -1,0 +1,249 @@
+"""Evidence for finite analysis. The unmodified UCI engine always chooses the move.
+
+The first pass compares all moves with three variations. A well separated
+leader can earn a second pass over ALL legal moves at MultiPV 1. Doubt or
+disagreement leaves the remaining time for a full-width search. A score
+bound, a mixed-depth ranking or a repeated info packet is never a vote.
+"""
+
+from collections import deque
+from typing import NamedTuple
+
+import chess
+
+
+class Adaptive(NamedTuple):
+    enabled: bool = False
+    confirm: bool = True
+    strategy: bool = False
+
+    @classmethod
+    def read(cls, request):
+        settings = request.get("adaptive", {})
+        if not isinstance(settings, dict) or any(
+            k not in cls._fields or type(v) is not bool for k, v in settings.items()
+        ):
+            raise ValueError("Invalid adaptive analysis settings.")
+        return cls(**settings)
+
+
+def middlegame(b):
+    return (
+        chess.popcount(b.occupied) >= 15
+        and chess.popcount(b.occupied & ~(b.kings | b.pawns)) >= 6
+        and b.board_fen() != chess.STARTING_BOARD_FEN
+    )
+
+
+def eligible(job, width):
+    return (
+        job.adaptive.enabled
+        and job.adaptive.confirm
+        and width == 3
+        and job.reuse
+        and job.mode in ("light", "balanced")
+        and not job.practice
+        and not job.focus
+        and not job.promotion
+        and not job.speculative
+        and not job.adopted
+        and middlegame(job.board)
+    )
+
+
+class Sample(NamedTuple):
+    depth: int
+    first: str
+    reply: str
+    score: int
+    gap: int | None
+
+
+def frame(records):
+    if not records or any(
+        r.get("lowerbound") or r.get("upperbound") or not r.get("pv") or "score" not in r
+        for r in records
+    ):
+        return
+    d = records[0].get("depth", 0)
+    if (
+        not d
+        or any(r.get("depth") != d for r in records)
+        or len({r["pv"][0] for r in records}) != len(records)
+    ):
+        return
+    row = records[0]
+    first = row["pv"][0].uci()
+    if "variation" in row:
+        words = row["variation"].split(None, 2)
+        reply = words[1] if len(words) > 1 else ""
+    else:
+        reply = row["pv"][1].uci() if len(row["pv"]) > 1 else ""
+    scores = [r["score"].relative.score(mate_score=32000) for r in records]
+    gap = (
+        scores[0] - scores[1] if len(scores) == 3 and scores[0] >= scores[1] >= scores[2] else None
+    )
+    return Sample(d, first, reply, scores[0], gap)
+
+
+def caution(board, first):
+    """Conservative exclusions, never a bonus or penalty in the evaluation."""
+    flags = []
+    if board.is_check():
+        flags.append("check")
+    if board.halfmove_clock >= 90 or board.is_repetition(2):
+        flags.append("draw")
+    if board.pawns & (
+        (board.occupied_co[chess.WHITE] & chess.BB_RANK_7)
+        | (board.occupied_co[chess.BLACK] & chess.BB_RANK_2)
+    ):
+        flags.append("promotion")
+    move = chess.Move.from_uci(first)
+    if move not in board.legal_moves:
+        return ("illegal",)
+    values = (0, 1, 3, 3, 5, 9, 0)
+    cost = values[board.piece_type_at(move.from_square)]
+    gain = 1 if board.is_en_passant(move) else values[board.piece_type_at(move.to_square) or 0]
+    b = board.copy(stack=False)
+    b.push(move)
+    if cost - gain >= 2 and any(
+        b.generate_legal_captures(to_mask=chess.BB_SQUARES[move.to_square])
+    ):
+        flags.append("offer")
+    return tuple(flags)
+
+
+class Evidence:
+    def __init__(self, board):
+        self.board = board
+        self.samples = deque(maxlen=6)
+        self.run = 0
+        self.changes = 0
+        self.hazards = {}
+
+    def add(self, record):
+        if record is None:
+            return False
+        if self.samples:
+            prev = self.samples[-1]
+            if record.depth <= prev.depth:
+                return False
+            if prev.first != record.first:
+                self.changes += 1
+            if prev.first != record.first or record.depth != prev.depth + 1:
+                self.run = 0
+        self.samples.append(record)
+        self.run += 1
+        return True
+
+    def flags(self, first):
+        if first not in self.hazards:
+            self.hazards[first] = caution(self.board, first)
+        return self.hazards[first]
+
+    def ready(self, elapsed, budget):
+        """Only request a cross-check while enough time remains for recovery."""
+        light = budget <= 1
+        if self.run < 4 or elapsed < budget * (0.16 if light else 0.24) or elapsed > budget * 0.61:
+            return False
+        last = self.samples[-1]
+        if last.depth < (12 if light else 15):
+            return False
+        recent = list(self.samples)[-4:]
+        if any(s.gap is None or s.gap < 25 or s.score <= -27000 for s in recent):
+            return False
+        span = max(s.score for s in recent) - min(s.score for s in recent)
+        margin = min(s.gap for s in recent)
+        # A stable winning mate needs a matching distance in the second
+        # pass. Centipawns and mates are never treated as interchangeable.
+        # For mates within reach of our exact verifier, require the proof.
+        # Two correlated searches cannot take its place after a timeout.
+        if last.score >= 31997:
+            return False
+        if last.score >= 27000:
+            if span:
+                return False
+        elif span > (min(250, margin) if margin >= 100 else 38):
+            return False
+        if margin < 65 and (not last.reply or sum(s.reply == last.reply for s in recent) < 3):
+            return False
+        return not self.flags(last.first)
+
+    def confirms(self, scout, best):
+        """An exact, stable, sufficiently deep single-PV search must agree."""
+        lead = self.samples[-1]
+        if not best or best.uci() != lead.first or scout.run < 3:
+            return False
+        checked = scout.samples[-1]
+        if checked.first != lead.first or checked.depth < lead.depth:
+            return False
+        tolerance = 0 if lead.score >= 27000 else min(140, max(25, lead.gap // 2))
+        return all(abs(s.score - lead.score) <= tolerance for s in list(scout.samples)[-2:])
+
+    def report(self, rows, checked=None):
+        if not rows or not self.samples or rows[0].get("bound"):
+            return None
+        last = self.samples[-1]
+        if rows[0]["uci"] != last.first:
+            return None
+        recent = list(self.samples)[-min(self.run, 4) :]
+        span = max(s.score for s in recent) - min(s.score for s in recent)
+        flags = self.flags(last.first)
+        if checked:
+            level = "confirmed"
+        elif self.run < 2 and self.changes:
+            level = "changing"
+        elif last.gap is not None and last.gap < 20:
+            level = "close"
+        elif self.run >= 4 and span <= 35:
+            level = "steady"
+        else:
+            level = "developing"
+        z = dict(
+            level=level,
+            run=self.run,
+            through=last.depth,
+            changes=self.changes,
+            gap=last.gap,
+            swing=span,
+            flags=list(flags),
+        )
+        if checked:
+            z["checkDepth"] = checked.samples[-1].depth
+            z["checkRun"] = checked.run
+        return z
+
+
+def checking_offers(board, stop):
+    """Find forcing sacrifices without evaluating or playing a single one.
+
+    After every legal capture of the checker a recapture must give check.
+    The selection can only prime the hash. Ordinary ranking still starts
+    from the original board and considers every legal move.
+    """
+    if board.is_check() or board.halfmove_clock >= 90 or board.is_repetition(2):
+        return ()
+    b = board.copy(stack=False)
+    found = []
+    values = (0, 1, 3, 3, 5, 9, 0)
+    for offer in b.generate_legal_moves(from_mask=b.occupied & ~(b.pawns | b.kings)):
+        if stop.is_set():
+            return ()
+        spent = values[b.piece_type_at(offer.from_square)]
+        captured = values[b.piece_type_at(offer.to_square) or 0]
+        if spent - captured < 2 or not b.gives_check(offer):
+            continue
+        target = chess.BB_SQUARES[offer.to_square]
+        b.push(offer)
+        captures = list(b.generate_legal_captures(to_mask=target))
+        for take in captures:
+            b.push(take)
+            reply = any(b.gives_check(r) for r in b.generate_legal_captures(to_mask=target))
+            b.pop()
+            if not reply:
+                break
+        else:
+            if captures:
+                found.append(offer)
+        b.pop()
+    return tuple(found)

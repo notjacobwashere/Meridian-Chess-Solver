@@ -1,0 +1,292 @@
+{
+  "arms": {
+    "physical-8": {
+      "availability": {
+        "limited": [
+          {
+            "cpu_s": 5.099,
+            "full": 206,
+            "ms": 703.622,
+            "n": 240,
+            "points": 2206
+          },
+          {
+            "cpu_s": 3.4553,
+            "full": 209,
+            "ms": 576.943,
+            "n": 240,
+            "points": 2237
+          }
+        ]
+      },
+      "changes": 17,
+      "confidence": {
+        "changing": {
+          "full": 15,
+          "n": 24,
+          "same": 19
+        },
+        "close": {
+          "full": 32,
+          "n": 39,
+          "same": 36
+        },
+        "confirmed": {
+          "full": 28,
+          "n": 28,
+          "same": 28
+        },
+        "developing": {
+          "full": 41,
+          "n": 45,
+          "same": 45
+        },
+        "steady": {
+          "full": 85,
+          "n": 89,
+          "same": 89
+        },
+        "unavailable": {
+          "full": 8,
+          "n": 15,
+          "same": 6
+        }
+      },
+      "cpu_s": {
+        "max": 5.0625,
+        "mean": 3.45534,
+        "median": 3.96875,
+        "p95": 4.9375,
+        "total": 829.28125
+      },
+      "cpu_s_saved_percent": 32.235,
+      "decisions": {
+        "confirmed": 28,
+        "full": 142,
+        "proven": 30,
+        "rechecked": 40
+      },
+      "engine_s": {
+        "max": 5.046875,
+        "mean": 3.43958,
+        "median": 3.94531,
+        "p95": 4.90625,
+        "total": 825.5
+      },
+      "exact": 209,
+      "first_ms": {
+        "max": 181.749,
+        "mean": 34.43373,
+        "median": 29.499,
+        "p95": 39.665,
+        "total": 8264.096
+      },
+      "first_ms_saved_percent": -9.515,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 346.619,
+          "n": 28,
+          "new": 280,
+          "old": 280
+        },
+        "full": {
+          "changes": 16,
+          "mean_ms": 704.227,
+          "n": 142,
+          "new": 1267,
+          "old": 1246
+        },
+        "proven": {
+          "changes": 1,
+          "mean_ms": 21.365,
+          "n": 30,
+          "new": 300,
+          "old": 290
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 702.997,
+          "n": 40,
+          "new": 390,
+          "old": 390
+        }
+      },
+      "key_delta": 31,
+      "key_mean_delta_interval": [
+        -0.05,
+        0.325
+      ],
+      "mean_depth": 15.438,
+      "median_depth": 16.0,
+      "median_nodes": 4998487.0,
+      "ms": {
+        "max": 738.49,
+        "mean": 576.94346,
+        "median": 702.5895,
+        "p95": 706.722,
+        "total": 138466.43
+      },
+      "ms_saved_percent": 18.004,
+      "n": 240,
+      "placed": 240,
+      "points": 2237,
+      "primed": 14,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 17,
+        "full": {
+          "differences": 16,
+          "loss_delta": -155,
+          "worst": 33
+        },
+        "improvements": 8,
+        "interval_cp": [
+          -2.5125,
+          0.5
+        ],
+        "mean_delta_cp": -0.64583,
+        "ms": [
+          3000
+        ],
+        "n": 29,
+        "new_loss": 97,
+        "old_loss": 252,
+        "over_50_better": [
+          43
+        ],
+        "over_50_worse": [],
+        "proven": {
+          "differences": 1,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 6,
+        "severe_better": [
+          43
+        ],
+        "severe_worse": [],
+        "ties": 3
+      },
+      "service_s": {
+        "max": 0.078125,
+        "mean": 0.01576,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 3.78125
+      },
+      "stable_ms": {
+        "max": 732.327,
+        "mean": 146.03715,
+        "median": 32.4845,
+        "p95": 702.481,
+        "total": 35048.917
+      },
+      "stable_ms_saved_percent": -0.133,
+      "suites": {
+        "arasan": {
+          "exact": 21,
+          "n": 24,
+          "points": 210
+        },
+        "puzzle": {
+          "exact": 72,
+          "n": 72,
+          "points": 720
+        },
+        "sts": {
+          "exact": 116,
+          "n": 144,
+          "points": 1307
+        }
+      }
+    },
+    "v2.2": {
+      "cpu_s": {
+        "max": 5.546875,
+        "mean": 5.09902,
+        "median": 5.1875,
+        "p95": 5.421875,
+        "total": 1223.76562
+      },
+      "decisions": {
+        "full": 240
+      },
+      "engine_s": {
+        "max": 5.53125,
+        "mean": 5.08757,
+        "median": 5.1875,
+        "p95": 5.421875,
+        "total": 1221.01562
+      },
+      "exact": 206,
+      "first_ms": {
+        "max": 41.371,
+        "mean": 31.442,
+        "median": 30.4585,
+        "p95": 39.214,
+        "total": 7546.079
+      },
+      "mean_depth": 14.158,
+      "median_depth": 14.0,
+      "median_nodes": 3275357.5,
+      "ms": {
+        "max": 707.835,
+        "mean": 703.62215,
+        "median": 703.449,
+        "p95": 705.895,
+        "total": 168869.315
+      },
+      "n": 240,
+      "placed": 0,
+      "points": 2206,
+      "primed": 0,
+      "service_s": {
+        "max": 0.0625,
+        "mean": 0.01146,
+        "median": 0.01562,
+        "p95": 0.03125,
+        "total": 2.75
+      },
+      "stable_ms": {
+        "max": 706.431,
+        "mean": 145.8437,
+        "median": 34.5305,
+        "p95": 702.422,
+        "total": 35002.488
+      },
+      "suites": {
+        "arasan": {
+          "exact": 21,
+          "n": 24,
+          "points": 210
+        },
+        "puzzle": {
+          "exact": 71,
+          "n": 72,
+          "points": 710
+        },
+        "sts": {
+          "exact": 114,
+          "n": 144,
+          "points": 1286
+        }
+      }
+    }
+  },
+  "duration": 15,
+  "mode": "light",
+  "n": 240,
+  "section": "validate",
+  "start": 0,
+  "stop": 0.0
+}

@@ -1,0 +1,762 @@
+{
+  "arms": {
+    "auto-12": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 10.5781,
+            "full": 60,
+            "ms": 701.923,
+            "n": 65,
+            "points": 616
+          },
+          {
+            "cpu_s": 6.6841,
+            "full": 58,
+            "ms": 583.931,
+            "n": 65,
+            "points": 608
+          }
+        ],
+        "limited": [
+          {
+            "cpu_s": 5.0941,
+            "full": 148,
+            "ms": 704.228,
+            "n": 175,
+            "points": 1593
+          },
+          {
+            "cpu_s": 4.3539,
+            "full": 148,
+            "ms": 596.87,
+            "n": 175,
+            "points": 1577
+          }
+        ]
+      },
+      "changes": 20,
+      "confidence": {
+        "changing": {
+          "full": 24,
+          "n": 30,
+          "same": 22
+        },
+        "close": {
+          "full": 28,
+          "n": 42,
+          "same": 36
+        },
+        "confirmed": {
+          "full": 17,
+          "n": 18,
+          "same": 18
+        },
+        "developing": {
+          "full": 59,
+          "n": 63,
+          "same": 61
+        },
+        "steady": {
+          "full": 72,
+          "n": 74,
+          "same": 74
+        },
+        "unavailable": {
+          "full": 6,
+          "n": 13,
+          "same": 9
+        }
+      },
+      "cpu_s": {
+        "max": 8.359375,
+        "mean": 4.98503,
+        "median": 5.28125,
+        "p95": 8.21875,
+        "total": 1196.40625
+      },
+      "cpu_s_saved_percent": 24.232,
+      "decisions": {
+        "confirmed": 18,
+        "full": 155,
+        "proven": 30,
+        "rechecked": 37
+      },
+      "engine_s": {
+        "max": 8.34375,
+        "mean": 4.9735,
+        "median": 5.26562,
+        "p95": 8.21875,
+        "total": 1193.64062
+      },
+      "exact": 206,
+      "first_ms": {
+        "max": 41.37,
+        "mean": 28.7083,
+        "median": 29.543,
+        "p95": 38.419,
+        "total": 6889.991
+      },
+      "first_ms_saved_percent": 9.341,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 374.672,
+          "n": 18,
+          "new": 170,
+          "old": 170
+        },
+        "full": {
+          "changes": 19,
+          "mean_ms": 704.978,
+          "n": 155,
+          "new": 1355,
+          "old": 1369
+        },
+        "proven": {
+          "changes": 1,
+          "mean_ms": 12.955,
+          "n": 30,
+          "new": 290,
+          "old": 300
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 702.795,
+          "n": 37,
+          "new": 370,
+          "old": 370
+        }
+      },
+      "key_delta": -24,
+      "key_mean_delta_interval": [
+        -0.35,
+        0.1417
+      ],
+      "mean_depth": 14.262,
+      "median_depth": 14.0,
+      "median_nodes": 3400552.0,
+      "ms": {
+        "max": 837.381,
+        "mean": 593.36577,
+        "median": 702.367,
+        "p95": 704.828,
+        "total": 142407.784
+      },
+      "ms_saved_percent": 15.668,
+      "n": 240,
+      "points": 2185,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 20,
+        "full": {
+          "differences": 19,
+          "loss_delta": 651,
+          "worst": 711
+        },
+        "improvements": 9,
+        "interval_cp": [
+          -2.075,
+          9.8833
+        ],
+        "mean_delta_cp": 2.7125,
+        "ms": [
+          3000
+        ],
+        "n": 46,
+        "new_loss": 1028,
+        "old_loss": 377,
+        "over_50_better": [
+          123
+        ],
+        "over_50_worse": [
+          27,
+          99,
+          141
+        ],
+        "proven": {
+          "differences": 1,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 9,
+        "severe_better": [
+          123
+        ],
+        "severe_worse": [
+          27
+        ],
+        "ties": 2
+      },
+      "service_s": {
+        "max": 0.0625,
+        "mean": 0.01152,
+        "median": 0.0,
+        "p95": 0.03125,
+        "total": 2.76562
+      },
+      "stable_ms": {
+        "max": 756.336,
+        "mean": 156.74961,
+        "median": 34.707,
+        "p95": 702.106,
+        "total": 37619.906
+      },
+      "stable_ms_saved_percent": -5.345,
+      "suites": {
+        "arasan": {
+          "exact": 20,
+          "n": 24,
+          "points": 200
+        },
+        "puzzle": {
+          "exact": 71,
+          "n": 72,
+          "points": 710
+        },
+        "sts": {
+          "exact": 115,
+          "n": 144,
+          "points": 1275
+        }
+      }
+    },
+    "auto-16": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 10.5781,
+            "full": 60,
+            "ms": 701.923,
+            "n": 65,
+            "points": 616
+          },
+          {
+            "cpu_s": 8.3671,
+            "full": 59,
+            "ms": 564.148,
+            "n": 65,
+            "points": 605
+          }
+        ],
+        "limited": [
+          {
+            "cpu_s": 5.0941,
+            "full": 148,
+            "ms": 704.228,
+            "n": 175,
+            "points": 1593
+          },
+          {
+            "cpu_s": 4.3734,
+            "full": 151,
+            "ms": 605.245,
+            "n": 175,
+            "points": 1593
+          }
+        ]
+      },
+      "changes": 20,
+      "confidence": {
+        "changing": {
+          "full": 24,
+          "n": 32,
+          "same": 28
+        },
+        "close": {
+          "full": 32,
+          "n": 38,
+          "same": 33
+        },
+        "confirmed": {
+          "full": 20,
+          "n": 20,
+          "same": 20
+        },
+        "developing": {
+          "full": 58,
+          "n": 58,
+          "same": 57
+        },
+        "steady": {
+          "full": 70,
+          "n": 75,
+          "same": 73
+        },
+        "unavailable": {
+          "full": 6,
+          "n": 17,
+          "same": 9
+        }
+      },
+      "cpu_s": {
+        "max": 11.015625,
+        "mean": 5.45501,
+        "median": 5.21875,
+        "p95": 10.828125,
+        "total": 1309.20312
+      },
+      "cpu_s_saved_percent": 17.089,
+      "decisions": {
+        "confirmed": 20,
+        "full": 167,
+        "proven": 30,
+        "rechecked": 23
+      },
+      "engine_s": {
+        "max": 11.0,
+        "mean": 5.44245,
+        "median": 5.21875,
+        "p95": 10.8125,
+        "total": 1306.1875
+      },
+      "exact": 210,
+      "first_ms": {
+        "max": 41.58,
+        "mean": 29.374,
+        "median": 29.981,
+        "p95": 38.397,
+        "total": 7049.761
+      },
+      "first_ms_saved_percent": 7.239,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 374.013,
+          "n": 20,
+          "new": 200,
+          "old": 200
+        },
+        "full": {
+          "changes": 19,
+          "mean_ms": 704.139,
+          "n": 167,
+          "new": 1478,
+          "old": 1479
+        },
+        "proven": {
+          "changes": 1,
+          "mean_ms": 44.241,
+          "n": 30,
+          "new": 290,
+          "old": 300
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 703.864,
+          "n": 23,
+          "new": 230,
+          "old": 230
+        }
+      },
+      "key_delta": -11,
+      "key_mean_delta_interval": [
+        -0.2917,
+        0.1875
+      ],
+      "mean_depth": 13.958,
+      "median_depth": 14.0,
+      "median_nodes": 3403285.5,
+      "ms": {
+        "max": 769.757,
+        "mean": 594.11464,
+        "median": 702.465,
+        "p95": 706.053,
+        "total": 142587.513
+      },
+      "ms_saved_percent": 15.561,
+      "n": 240,
+      "points": 2198,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 20,
+        "full": {
+          "differences": 19,
+          "loss_delta": 920,
+          "worst": 711
+        },
+        "improvements": 9,
+        "interval_cp": [
+          -0.225,
+          10.9458
+        ],
+        "mean_delta_cp": 3.83333,
+        "ms": [
+          3000
+        ],
+        "n": 46,
+        "new_loss": 1074,
+        "old_loss": 154,
+        "over_50_better": [],
+        "over_50_worse": [
+          27,
+          43,
+          180
+        ],
+        "proven": {
+          "differences": 1,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 9,
+        "severe_better": [],
+        "severe_worse": [
+          27,
+          43
+        ],
+        "ties": 2
+      },
+      "service_s": {
+        "max": 0.078125,
+        "mean": 0.01257,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 3.01562
+      },
+      "stable_ms": {
+        "max": 706.472,
+        "mean": 161.938,
+        "median": 33.9765,
+        "p95": 702.758,
+        "total": 38865.119
+      },
+      "stable_ms_saved_percent": -8.832,
+      "suites": {
+        "arasan": {
+          "exact": 18,
+          "n": 24,
+          "points": 180
+        },
+        "puzzle": {
+          "exact": 71,
+          "n": 72,
+          "points": 710
+        },
+        "sts": {
+          "exact": 121,
+          "n": 144,
+          "points": 1308
+        }
+      }
+    },
+    "auto-8": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 10.5781,
+            "full": 60,
+            "ms": 701.923,
+            "n": 65,
+            "points": 616
+          },
+          {
+            "cpu_s": 4.2036,
+            "full": 58,
+            "ms": 538.996,
+            "n": 65,
+            "points": 598
+          }
+        ],
+        "limited": [
+          {
+            "cpu_s": 5.0941,
+            "full": 148,
+            "ms": 704.228,
+            "n": 175,
+            "points": 1593
+          },
+          {
+            "cpu_s": 4.1463,
+            "full": 152,
+            "ms": 570.556,
+            "n": 175,
+            "points": 1596
+          }
+        ]
+      },
+      "changes": 23,
+      "confidence": {
+        "changing": {
+          "full": 23,
+          "n": 30,
+          "same": 22
+        },
+        "close": {
+          "full": 27,
+          "n": 37,
+          "same": 29
+        },
+        "confirmed": {
+          "full": 37,
+          "n": 37,
+          "same": 37
+        },
+        "developing": {
+          "full": 47,
+          "n": 50,
+          "same": 50
+        },
+        "steady": {
+          "full": 71,
+          "n": 74,
+          "same": 73
+        },
+        "unavailable": {
+          "full": 5,
+          "n": 12,
+          "same": 6
+        }
+      },
+      "cpu_s": {
+        "max": 5.578125,
+        "mean": 4.16185,
+        "median": 5.16406,
+        "p95": 5.53125,
+        "total": 998.84375
+      },
+      "cpu_s_saved_percent": 36.744,
+      "decisions": {
+        "confirmed": 37,
+        "full": 145,
+        "proven": 30,
+        "rechecked": 28
+      },
+      "engine_s": {
+        "max": 5.578125,
+        "mean": 4.14857,
+        "median": 5.14062,
+        "p95": 5.53125,
+        "total": 995.65625
+      },
+      "exact": 210,
+      "first_ms": {
+        "max": 40.583,
+        "mean": 28.01201,
+        "median": 29.1355,
+        "p95": 37.652,
+        "total": 6722.882
+      },
+      "first_ms_saved_percent": 11.54,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 353.456,
+          "n": 37,
+          "new": 370,
+          "old": 370
+        },
+        "full": {
+          "changes": 22,
+          "mean_ms": 702.36,
+          "n": 145,
+          "new": 1255,
+          "old": 1260
+        },
+        "proven": {
+          "changes": 1,
+          "mean_ms": 9.923,
+          "n": 30,
+          "new": 290,
+          "old": 300
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 702.296,
+          "n": 28,
+          "new": 279,
+          "old": 279
+        }
+      },
+      "key_delta": -15,
+      "key_mean_delta_interval": [
+        -0.3167,
+        0.1833
+      ],
+      "mean_depth": 14.604,
+      "median_depth": 15.0,
+      "median_nodes": 3181068.0,
+      "ms": {
+        "max": 705.823,
+        "mean": 562.0087,
+        "median": 701.949,
+        "p95": 703.551,
+        "total": 134882.088
+      },
+      "ms_saved_percent": 20.124,
+      "n": 240,
+      "points": 2194,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 23,
+        "full": {
+          "differences": 22,
+          "loss_delta": 835,
+          "worst": 711
+        },
+        "improvements": 7,
+        "interval_cp": [
+          -0.1625,
+          10.1167
+        ],
+        "mean_delta_cp": 3.47917,
+        "ms": [
+          3000
+        ],
+        "n": 46,
+        "new_loss": 987,
+        "old_loss": 152,
+        "over_50_better": [],
+        "over_50_worse": [
+          27,
+          196
+        ],
+        "proven": {
+          "differences": 1,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 11,
+        "severe_better": [],
+        "severe_worse": [
+          27
+        ],
+        "ties": 5
+      },
+      "service_s": {
+        "max": 0.0625,
+        "mean": 0.01328,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 3.1875
+      },
+      "stable_ms": {
+        "max": 704.067,
+        "mean": 134.60067,
+        "median": 31.8675,
+        "p95": 701.521,
+        "total": 32304.162
+      },
+      "stable_ms_saved_percent": 9.541,
+      "suites": {
+        "arasan": {
+          "exact": 20,
+          "n": 24,
+          "points": 200
+        },
+        "puzzle": {
+          "exact": 71,
+          "n": 72,
+          "points": 710
+        },
+        "sts": {
+          "exact": 119,
+          "n": 144,
+          "points": 1284
+        }
+      }
+    },
+    "v2.2": {
+      "cpu_s": {
+        "max": 11.109375,
+        "mean": 6.57936,
+        "median": 5.32812,
+        "p95": 10.859375,
+        "total": 1579.04688
+      },
+      "decisions": {
+        "full": 240
+      },
+      "engine_s": {
+        "max": 11.109375,
+        "mean": 6.56732,
+        "median": 5.3125,
+        "p95": 10.859375,
+        "total": 1576.15625
+      },
+      "exact": 208,
+      "first_ms": {
+        "max": 41.425,
+        "mean": 31.6663,
+        "median": 30.7085,
+        "p95": 39.414,
+        "total": 7599.913
+      },
+      "mean_depth": 14.842,
+      "median_depth": 14.0,
+      "median_nodes": 3490403.5,
+      "ms": {
+        "max": 772.556,
+        "mean": 703.60375,
+        "median": 702.639,
+        "p95": 705.863,
+        "total": 168864.9
+      },
+      "n": 240,
+      "points": 2209,
+      "service_s": {
+        "max": 0.0625,
+        "mean": 0.01204,
+        "median": 0.01562,
+        "p95": 0.03125,
+        "total": 2.89062
+      },
+      "stable_ms": {
+        "max": 709.236,
+        "mean": 148.79673,
+        "median": 35.2055,
+        "p95": 702.232,
+        "total": 35711.214
+      },
+      "suites": {
+        "arasan": {
+          "exact": 20,
+          "n": 24,
+          "points": 200
+        },
+        "puzzle": {
+          "exact": 72,
+          "n": 72,
+          "points": 720
+        },
+        "sts": {
+          "exact": 116,
+          "n": 144,
+          "points": 1289
+        }
+      }
+    }
+  },
+  "duration": 15,
+  "mode": "light",
+  "n": 240,
+  "section": "validate",
+  "start": 0,
+  "stop": 0.0
+}

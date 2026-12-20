@@ -1,0 +1,306 @@
+{
+  "arms": {
+    "physical-8": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 44.4798,
+            "full": 89,
+            "ms": 3004.331,
+            "n": 99,
+            "points": 941
+          },
+          {
+            "cpu_s": 17.6804,
+            "full": 90,
+            "ms": 2517.96,
+            "n": 99,
+            "points": 933
+          }
+        ],
+        "limited": [
+          {
+            "cpu_s": 34.9844,
+            "full": 1,
+            "ms": 3002.295,
+            "n": 1,
+            "points": 10
+          },
+          {
+            "cpu_s": 19.0938,
+            "full": 1,
+            "ms": 3003.908,
+            "n": 1,
+            "points": 10
+          }
+        ]
+      },
+      "changes": 4,
+      "confidence": {
+        "changing": {
+          "full": 12,
+          "n": 16,
+          "same": 12
+        },
+        "close": {
+          "full": 11,
+          "n": 13,
+          "same": 13
+        },
+        "confirmed": {
+          "full": 10,
+          "n": 10,
+          "same": 10
+        },
+        "developing": {
+          "full": 19,
+          "n": 20,
+          "same": 20
+        },
+        "steady": {
+          "full": 37,
+          "n": 38,
+          "same": 38
+        },
+        "unavailable": {
+          "full": 2,
+          "n": 3,
+          "same": 3
+        }
+      },
+      "cpu_s": {
+        "max": 22.375,
+        "mean": 17.69453,
+        "median": 20.89062,
+        "p95": 21.8125,
+        "total": 1769.45312
+      },
+      "cpu_s_saved_percent": 60.134,
+      "decisions": {
+        "confirmed": 10,
+        "full": 53,
+        "proven": 11,
+        "rechecked": 26
+      },
+      "engine_s": {
+        "max": 22.3125,
+        "mean": 17.675,
+        "median": 20.86719,
+        "p95": 21.796875,
+        "total": 1767.5
+      },
+      "exact": 91,
+      "first_ms": {
+        "max": 303.398,
+        "mean": 40.02223,
+        "median": 30.9045,
+        "p95": 40.259,
+        "total": 4002.223
+      },
+      "first_ms_saved_percent": -28.892,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 1495.891,
+          "n": 10,
+          "new": 100,
+          "old": 100
+        },
+        "full": {
+          "changes": 4,
+          "mean_ms": 3002.465,
+          "n": 53,
+          "new": 486,
+          "old": 494
+        },
+        "proven": {
+          "changes": 0,
+          "mean_ms": 12.063,
+          "n": 11,
+          "new": 100,
+          "old": 100
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 3002.298,
+          "n": 26,
+          "new": 257,
+          "old": 257
+        }
+      },
+      "high_qos": true,
+      "key_delta": -8,
+      "key_mean_delta_interval": [
+        -0.29,
+        0.08
+      ],
+      "mean_depth": 19.97,
+      "median_depth": 20.0,
+      "median_nodes": 24818976.5,
+      "ms": {
+        "max": 3008.459,
+        "mean": 2522.81981,
+        "median": 3001.948,
+        "p95": 3003.908,
+        "total": 252281.981
+      },
+      "ms_saved_percent": 16.027,
+      "n": 100,
+      "placed": 100,
+      "points": 943,
+      "primed": 4,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 4,
+        "full": {
+          "differences": 4,
+          "loss_delta": 36,
+          "worst": 40
+        },
+        "improvements": 1,
+        "interval_cp": [
+          -0.12,
+          1.2
+        ],
+        "mean_delta_cp": 0.36,
+        "ms": [
+          7500
+        ],
+        "n": 9,
+        "new_loss": 40,
+        "old_loss": 4,
+        "over_50_better": [],
+        "over_50_worse": [],
+        "proven": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 1,
+        "severe_better": [],
+        "severe_worse": [],
+        "ties": 2
+      },
+      "service_s": {
+        "max": 0.078125,
+        "mean": 0.01953,
+        "median": 0.01562,
+        "p95": 0.0625,
+        "total": 1.95312
+      },
+      "stable_ms": {
+        "max": 3002.482,
+        "mean": 364.89596,
+        "median": 32.521,
+        "p95": 2696.264,
+        "total": 36489.596
+      },
+      "stable_ms_saved_percent": 5.126,
+      "suites": {
+        "arasan": {
+          "exact": 10,
+          "n": 10,
+          "points": 100
+        },
+        "puzzle": {
+          "exact": 29,
+          "n": 30,
+          "points": 290
+        },
+        "sts": {
+          "exact": 52,
+          "n": 60,
+          "points": 553
+        }
+      }
+    },
+    "v2.2": {
+      "cpu_s": {
+        "max": 46.78125,
+        "mean": 44.38484,
+        "median": 44.76562,
+        "p95": 46.5625,
+        "total": 4438.48438
+      },
+      "decisions": {
+        "full": 100
+      },
+      "engine_s": {
+        "max": 46.78125,
+        "mean": 44.36187,
+        "median": 44.73438,
+        "p95": 46.5625,
+        "total": 4436.1875
+      },
+      "exact": 90,
+      "first_ms": {
+        "max": 40.621,
+        "mean": 31.05102,
+        "median": 30.071,
+        "p95": 38.663,
+        "total": 3105.102
+      },
+      "high_qos": true,
+      "mean_depth": 21.69,
+      "median_depth": 21.0,
+      "median_nodes": 36837050.5,
+      "ms": {
+        "max": 3212.821,
+        "mean": 3004.31056,
+        "median": 3002.235,
+        "p95": 3003.45,
+        "total": 300431.056
+      },
+      "n": 100,
+      "placed": 0,
+      "points": 951,
+      "primed": 0,
+      "service_s": {
+        "max": 0.109375,
+        "mean": 0.02297,
+        "median": 0.01562,
+        "p95": 0.0625,
+        "total": 2.29688
+      },
+      "stable_ms": {
+        "max": 3002.122,
+        "mean": 384.60943,
+        "median": 33.2405,
+        "p95": 2655.155,
+        "total": 38460.943
+      },
+      "suites": {
+        "arasan": {
+          "exact": 10,
+          "n": 10,
+          "points": 100
+        },
+        "puzzle": {
+          "exact": 29,
+          "n": 30,
+          "points": 290
+        },
+        "sts": {
+          "exact": 51,
+          "n": 60,
+          "points": 561
+        }
+      }
+    }
+  },
+  "duration": 15,
+  "mode": "balanced",
+  "n": 100,
+  "section": "extra",
+  "start": 200,
+  "stop": 0.0
+}

@@ -12,7 +12,7 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 [assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
 [assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
-[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.5.0.0")]
 
 sealed class Host : Form {
     readonly string root = AppDomain.CurrentDomain.BaseDirectory;
@@ -32,6 +32,8 @@ sealed class Host : Form {
     static Slot running;
     Updates updates;
     Hud hud;
+    readonly PlayEvidence evidence=new PlayEvidence();
+    PracticeLink autoPlay;
     bool closeRequested;
     bool relaunch;
     static string profile;
@@ -46,14 +48,14 @@ sealed class Host : Form {
     void Appearance(bool dark) {
         int flag=dark?1:0;
         DwmSetWindowAttribute(Handle,20,ref flag,sizeof(int));
-        BackColor=dark?Color.FromArgb(21,22,23):Color.FromArgb(248,249,248);
+        BackColor=dark?Color.FromArgb(16,20,20):Color.FromArgb(241,244,242);
         view.DefaultBackgroundColor=BackColor;
     }
 
     Host() {
         Text="Meridian Chess Solver";
         Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        BackColor=Color.FromArgb(21,22,23);
+        BackColor=Color.FromArgb(16,20,20);
         view.DefaultBackgroundColor=BackColor;
         HandleCreated+=(s,e)=>Appearance(true);
         StartPosition=FormStartPosition.CenterScreen;
@@ -98,6 +100,7 @@ sealed class Host : Form {
                         if(e.Data.Contains("\"done\":true")) completeMs=startup.ElapsedMilliseconds;
                     }
                 }
+                evidence.Observe(e.Data);
                 view.CoreWebView2.PostWebMessageAsJson(e.Data);
             })); } catch(InvalidOperationException) {}
         };
@@ -142,7 +145,7 @@ sealed class Host : Form {
             web.SetVirtualHostNameToFolderMapping("meridian.invalid",Path.Combine(root,"ui"),CoreWebView2HostResourceAccessKind.DenyCors);
             web.NavigationStarting+=(s,e)=>{
                 if(e.Uri!=origin+"index.html") e.Cancel=true;
-                else {documentReady=false;hud?.Stop();}
+                else {documentReady=false;autoPlay?.Stop();hud?.Stop();}
             };
             web.NewWindowRequested+=(s,e)=>e.Handled=true;
             web.WebMessageReceived+=Receive;
@@ -165,9 +168,9 @@ sealed class Host : Form {
         for(int i=0;i<200;i++) {
             await Task.Delay(200);
             if(await view.ExecuteScriptAsync("document.querySelectorAll('.line').length===3 && !document.querySelector('#run').classList.contains('busy')")=="true") {
-                var supported = await view.ExecuteScriptAsync("typeof navigator.mediaDevices?.getDisplayMedia==='function' && typeof window.sharingSession?.stop==='function' && document.getElementById('reasoning').type==='range'");
+                var supported = await view.ExecuteScriptAsync("typeof navigator.mediaDevices?.getDisplayMedia==='function' && typeof window.sharingSession?.stop==='function' && typeof window.boardTools?.onSquare==='function' && window.trackedPlay?.active===false && document.getElementById('autoPlay').hidden && document.getElementById('reasoning').type==='range'");
                 if(supported!="true") {
-                    Fail("Sharing or reasoning controls unavailable in this runtime.");
+                    Fail("Board tools, window sharing or reasoning controls unavailable in this runtime.");
                     return;
                 }
                 // Exercise the same request and response used by the tracker.
@@ -184,6 +187,22 @@ sealed class Host : Form {
                 await Task.Delay(200);
                 var engineLabel = await view.ExecuteScriptAsync("window.logicVersion || ''");
                 if(engineLabel!="\""+running.logic+"\"") { Fail("Meridian Logic version did not match the bundled engine."); return; }
+                // Verify that a bridge request with no linked HUD is rejected.
+                // No target, board frame, color data or move is supplied.
+                if(!probe && !timing) {
+                    await view.ExecuteScriptAsync(@"window.chrome.webview.addEventListener('message',({data})=>{
+                        if(data.type==='autoPlay' && data.session===11 && data.state==='changed')
+                            window.playGuardOK=true;
+                    });
+                    window.chrome.webview.postMessage('hud:arm');
+                    window.chrome.webview.postMessage('hud:off');
+                    window.chrome.webview.postMessage('autoplay:'+JSON.stringify({op:'arm',session:11,side:'w'}));");
+                    for(int n=0;n<15;n++) {
+                        await Task.Delay(100);
+                        if(await view.ExecuteScriptAsync("window.playGuardOK===true && !trackedPlay.active")=="true") break;
+                        if(n==14){Fail("AutoPlay requires a linked HUD.");return;}
+                    }
+                }
                 if (verifyBook) {
                     var book = await view.ExecuteScriptAsync(
                         "board?.ply===0 && prefs.resources==='adaptive' && result?.book==='smart' && "+
@@ -240,7 +259,18 @@ sealed class Host : Form {
                 earlyWarning=null;
             }
             string raw=e.TryGetWebMessageAsString();
+            if (raw.StartsWith("autoplay:",StringComparison.Ordinal)) {
+                if(hud!=null) {
+                    if(autoPlay==null) autoPlay=new PracticeLink(hud,evidence,(session,state,key)=>{
+                        if(!closing && documentReady && view.CoreWebView2!=null)
+                            view.CoreWebView2.PostWebMessageAsJson(Installation.Json(new {type="autoPlay",session,state,key}));
+                    });
+                    autoPlay.Receive(raw.Substring(9));
+                }
+                return;
+            }
             if (raw.StartsWith("hud:",StringComparison.Ordinal)) {
+                if(raw=="hud:off" || raw=="hud:arm") autoPlay?.Stop();
                 if(hud==null && raw=="hud:arm") {
                     hud=new Hud(state=>{
                         if(!closing && documentReady && view.CoreWebView2!=null)
@@ -271,6 +301,7 @@ sealed class Host : Form {
                 return;
             }
             if(raw.Contains("\n") || raw.Contains("\r")) return;
+            evidence.Request(raw);
             var bytes=utf8.GetBytes(raw+"\n");
             worker.StandardInput.BaseStream.Write(bytes,0,bytes.Length);
             worker.StandardInput.BaseStream.Flush();
@@ -293,6 +324,7 @@ sealed class Host : Form {
             return;
         }
         closing=true;
+        autoPlay?.Dispose();
         hud?.Dispose();
         if(worker!=null) {
             try { worker.StandardInput.Close(); if(!worker.WaitForExit(1200)) worker.Kill(); }

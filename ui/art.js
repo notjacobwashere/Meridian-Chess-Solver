@@ -32,15 +32,16 @@ const forms = {
     'M24 47Q40 41 56 47M23 52Q40 46 57 52M33 29L40 42L47 29',
   ],
 };
-function piece(symbol) {
+function piece(symbol, style = prefs.pieceStyle, images = prefs.hideCustom ? null : customSet) {
   const kind = symbol.toLowerCase(),
     white = kind !== symbol;
-  const external = customSet?.[symbol];
+  const external = images?.[symbol];
   if (external) return '<img alt="" draggable="false" class="man" src="' + external + '"/>';
   const [shape, plane, trim] = forms[kind];
-  const edge = '#191a1c',
-    face = white ? '#fffefb' : '#343538',
-    shade = white ? '#d3d4d4' : '#232426',
+  const flat = style === 'ink';
+  const edge = flat ? '#172123' : '#191a1c',
+    face = white ? '#fffefb' : flat ? edge : '#343538',
+    shade = flat ? face : white ? '#d3d4d4' : '#232426',
     ink = white ? edge : '#f2f2ed';
   const left = kind === 'p' ? 19 : 13,
     right = 80 - left;
@@ -68,6 +69,11 @@ function piece(symbol) {
  </g></svg>`;
 }
 const paths = {
+  palette: 'M4 4H20V20H4ZM4 12H20M12 4V20M7 7H9V9H7ZM15 15H17V17H15Z',
+  history: 'M3 12A9 9 0 1 1 6 19M3 5V12H10M12 7V12L16 15',
+  tune: 'M4 17H20M4 7H20M8 4V10M16 14V20',
+  display: 'M3 4H21V17H3ZM8 21H16M12 17V21',
+  update: 'M3 12A9 9 0 1 1 6 19M3 5V12H10M12 7V15M9 12L12 15L15 12',
   pen: 'M14 6L18 10M4 20L9 19L21 7L17 3L5 15L4 20Z',
   study: 'M3 20V5M3 20H21M7 15L11 10L15 13L21 5M16 5H21V10',
   share: 'M3 4H21V17H15M9 17H3V4M12 21V9M8 13L12 9L16 13',

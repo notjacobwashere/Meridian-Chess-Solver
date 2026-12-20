@@ -1,0 +1,987 @@
+"""One persistent UCI engine. Only its owner thread starts searches."""
+
+import os
+import asyncio
+import queue
+import time
+import threading
+from typing import NamedTuple
+import subprocess
+import logging
+from dataclasses import dataclass, field
+import chess
+import chess.engine
+from study import ROOT, TABLE_PATHS
+from reporting import ReportingProtocol, header, listen, variation, render_line
+from certify import verify
+from forced import practice_choice, immediate
+from insights import assess, promotion_proof, Trend
+from memory import StudyMemory, position
+from placement import Placement
+from adaptive import Adaptive, Evidence, eligible, frame, checking_offers
+
+EXECUTABLE = ROOT / "engine/stockfish-windows-x86-64-universal.exe"
+CPU = os.cpu_count() or 1
+DEFAULT_THREADS = max(1, min(16, CPU - 2))
+DEFAULT_HASH = 512
+TIMES = {"light": 0.7, "balanced": 3.0, "maximum": 15.0}
+
+
+PREDICTION_LIMIT = 15.0
+
+
+class Reasoning(NamedTuple):
+    """Switches for the algorithms that can change a recommendation or its evidence."""
+
+    verify: bool = True
+    early: bool = True
+    tables: bool = True
+    tactical: bool = True
+    material: bool = True
+    stability: bool = True
+    endings: bool = True
+    transpositions: bool = True
+
+    @classmethod
+    def read(cls, request):
+        if request.get("mode") != "maximum":
+            return cls()
+        data = request.get("advanced", {})
+        if not isinstance(data, dict) or any(
+            k not in cls._fields or type(v) is not bool for k, v in data.items()
+        ):
+            raise ValueError("Invalid Maximum reasoning settings.")
+        return cls(**data)
+
+
+@dataclass
+class Job:
+    key: int
+    board: chess.Board
+    mode: str = "balanced"
+    duration: float = 15
+    threads: int = DEFAULT_THREADS
+    memory: int = DEFAULT_HASH
+    practice: bool = False
+    focus: bool = False
+    stop: threading.Event = field(default_factory=threading.Event)
+    persist: bool = False
+    reuse: bool = False
+    speculative: bool = False
+    notify: bool = False
+    epoch: int = 0
+    adopted: bool = False
+    options: Reasoning = Reasoning()
+    promotion: str = ""
+    book: str = ""
+    resources: str = "efficient"
+    report_trend: bool = False
+    coach: dict | None = None
+    adaptive: Adaptive = Adaptive()
+    offers: tuple = field(default=(), init=False, repr=False)
+    performance_cores: bool = False
+    placed: bool = field(default=False, init=False, repr=False)
+    promotion_result: dict | None = field(init=False, default=None, repr=False)
+    roots: tuple | None = field(init=False, default=None, repr=False)
+    predicted_position: tuple | None = field(init=False, default=None, repr=False)
+
+    cursors: dict = field(default_factory=dict, init=False, repr=False, compare=False)
+
+    def __post_init__(self):
+        if self.mode not in TIMES:
+            raise ValueError("Unknown analysis mode.")
+        if not 1 <= self.threads <= CPU:
+            raise ValueError("Choose a supported CPU thread count.")
+        if self.memory not in (64, 128, 256, 512, 1024, 2048, 4096):
+            raise ValueError("Invalid hash allocation.")
+        if self.mode == "maximum" and self.duration != 0 and not 1 <= self.duration <= 86400:
+            raise ValueError("Choose 1 to 86400 seconds or unlimited.")
+        if self.board.is_game_over():
+            raise ValueError("The position is terminal.")
+        if self.practice and self.mode == "maximum" and not self.duration:
+            raise ValueError("Select a time limit for practice.")
+
+        if self.promotion:
+            if self.practice or self.speculative or self.reuse or self.persist or self.focus:
+                raise ValueError("A promotion comparison must be an independent study search.")
+            if not isinstance(self.promotion, str) or len(self.promotion) != 4:
+                raise ValueError("Expected promotion source and destination.")
+            self.roots = tuple(self.board.parse_uci(self.promotion + p) for p in "qrbn")
+            if {m.promotion for m in self.roots} != {2, 3, 4, 5}:
+                raise ValueError("Invalid promotion comparison.")
+        if self.speculative:
+            # Capture before the engine thread does any temporary SAN pushes.
+            self.predicted_position = position(self.board)
+
+    def matches(self, job):
+        if self.study_checks != job.study_checks or self.roots or job.roots:
+            return False
+        if (
+            self.options != job.options
+            or self.adaptive != job.adaptive
+            or self.performance_cores != job.performance_cores
+            or (self.persist and (not job.persist or self.epoch != job.epoch))
+        ):
+            return False
+        return (self.practice, self.focus, self.seconds, self.threads, self.memory) == (
+            job.practice,
+            job.focus,
+            job.seconds,
+            job.threads,
+            job.memory,
+        ) and self.predicted_position == position(job.board)
+
+    @property
+    def study_checks(self):
+        return self.mode == "maximum" and not self.practice and not self.promotion
+
+    @property
+    def seconds(self):
+        return TIMES[self.mode] if self.mode != "maximum" else (self.duration or None)
+
+
+def line(board, info, cursors=None):
+    score = info["score"].white()
+    first = info["pv"][0]
+    if cursors is None or "variation" not in info:
+        # Full library implementation remains available for fallback and tests.
+        moves, label = variation(board, info)
+        san = board.san(first)
+    else:
+        moves, label, san = render_line(cursors, board, info)
+    return dict(
+        uci=first.uci(),
+        san=san,
+        pv=label,
+        moves=moves,
+        depth=info.get("depth", 0),
+        cp=score.score(),
+        bound=("≥" if board.turn else "≤")
+        if info.get("lowerbound")
+        else ("≤" if board.turn else "≥")
+        if info.get("upperbound")
+        else "",
+        mate=score.mate(),
+    )
+
+
+def snapshot(job, infos, start, best=None, done=False):
+    seen = set()
+    rows = []
+    for info in infos:
+        if not info.get("pv") or "score" not in info:
+            continue
+        move = info["pv"][0]
+        if move in seen or move not in job.board.legal_moves:
+            continue
+        seen.add(move)
+        rows.append(line(job.board, info, job.cursors))
+    if best:
+        rows.sort(key=lambda v: v["uci"] != best.uci())
+    if job.promotion_result:
+        # Keep Stockfish ordering within equally good exact outcomes. Never
+        # prefer a stalemate to a table-proved win in this restricted picker.
+        eligible = job.promotion_result["best"]
+        rows.sort(key=lambda r: r["uci"] not in eligible)
+        if best and rows and rows[0]["uci"] in eligible:
+            best = chess.Move.from_uci(rows[0]["uci"])
+    latest = max(infos, key=lambda d: d.get("nodes", 0), default={})
+    return dict(
+        type="promotion" if job.promotion else "result",
+        **({"promotionProof": job.promotion_result} if job.promotion_result else {}),
+        key=job.key,
+        rows=rows,
+        depth=rows[0]["depth"] if rows else 0,
+        seconds=round(time.monotonic() - start, 3),
+        nps=latest.get("nps", 0),
+        nodes=latest.get("nodes", 0),
+        hits=latest.get("tbhits", 0),
+        hashfull=latest.get("hashfull", 0),
+        threads=job.threads,
+        **({"performanceCores": True} if job.placed else {}),
+        done=done,
+        best=best.uci() if best else None,
+        stopped=job.stop.is_set(),
+        practice=job.practice,
+    )
+
+
+class Rankings:
+    """Store whole UCI records. Merging keys across depths retains stale bounds."""
+
+    def __init__(self, width):
+        self.slots = [None] * width
+        self.exact = {}
+        self.latest = {}
+        self.complete = []
+
+    def add(self, info):
+        rank = info.get("multipv", 1)
+        if not info.get("pv") or "score" not in info or not 1 <= rank <= len(self.slots):
+            return False
+        self.slots[rank - 1] = info
+        self.latest[info["pv"][0]] = info
+        if not info.get("lowerbound") and not info.get("upperbound"):
+            self.exact[info["pv"][0]] = info
+        if rank != len(self.slots) or not all(self.slots):
+            return False
+        if len({row["pv"][0] for row in self.slots}) != len(self.slots):
+            return False
+        self.complete = list(self.slots)
+        return True
+
+    def final(self, best):
+        # Keep the authoritative bestmove. Fill slots from the last whole ranking
+        # when the engine stopped partway through the next iteration.
+        current = [row for row in self.slots if row]
+        order = (
+            self.complete + current
+            if len({r["pv"][0] for r in current}) < len(self.slots)
+            else current + self.complete
+        )
+        moves = [best] if best in self.latest else []
+        moves.extend(row["pv"][0] for row in order)
+        selected = []
+        for move in dict.fromkeys(moves):
+            # Ranking order and the newest score for a move are independent.
+            # A move can temporarily appear in two slots during a rank change.
+            row = self.latest[move]
+            exact = self.exact.get(move)
+            if exact and exact.get("depth", 0) >= row.get("depth", 0) - 1:
+                row = exact
+            selected.append(row)
+            if len(selected) == len(self.slots):
+                break
+        return selected
+
+
+def matching_proof(certified, rows):
+    """A proof cannot migrate from a prior variation to a different one."""
+    if certified and rows:
+        original, proof = certified
+        row = rows[0]
+        if not row["bound"] and all(original[k] == row[k] for k in ("uci", "moves", "mate")):
+            return proof
+    return None
+
+
+class Pass(NamedTuple):
+    """A completed internal UCI command. Its intermediate results remain private."""
+
+    best: chess.Move | None
+    counters: dict
+    evidence: Evidence
+    ranking: list
+    trend: Trend | None
+
+
+def accumulate(message, previous, start):
+    if previous:
+        message["nodes"] += previous["nodes"]
+        message["hits"] += previous["hits"]
+        message["nps"] = round(message["nodes"] / max(0.001, time.monotonic() - start))
+
+
+class Worker:
+    def __init__(self, send, exe=EXECUTABLE, *, defer=False):
+        self.defer = defer
+        self.warm = None
+        self.counters = dict(bookHits=0, savedHits=0, fresh=0, forecasts=0, adopted=0)
+        self.exe = exe
+        self.send = send
+        self.cv = threading.Condition()
+        self.pending = self.current = self.engine = None
+        self.inbox = None
+        self.prepared = None
+        self.memory = StudyMemory(os.environ.get("MERIDIAN_MEMORY"))
+        self.closing = False
+        self.config = None
+        self.placement = Placement()
+        self.probing = True
+        self.thread = threading.Thread(target=self.loop, name="UCI owner", daemon=True)
+        self.thread.start()
+
+    def cancel(self):
+        with self.cv:
+            self.warm = None
+            self.prepared = None
+            if self.current:
+                self.current.stop.set()
+                if self.inbox is not None:
+                    self.inbox.put("stop")
+            if self.pending:
+                self.pending.stop.set()
+
+    def prediction(self):
+        if self.prepared:
+            return self.prepared[0]
+        job = self.pending or self.current
+        if job and job.speculative and not job.stop.is_set():
+            return job
+
+    def changed(self, get_board):
+        """Keep work only across the exact predicted move and its full history."""
+        with self.cv:
+            forecast = self.prediction()
+            if not forecast or forecast.predicted_position != position(get_board()):
+                self.cancel()
+
+    def submit(self, job):
+        # The pipe thread can serve a prepared board even while the owner
+        # initializes Stockfish or waits for the previous search to stop.
+        if job.book in ("smart", "choose") and not job.practice and not job.coach:
+            from openbook import lookup
+
+            prepared = lookup(job)
+            if prepared:
+                # A longer study from an earlier session can also be an
+                # instant answer. Keep the chooser explicit and never replace
+                # a deeper exact score with a shallower prepared ranking.
+                saved = None
+                if job.book == "smart" and job.reuse and job.persist:
+                    job.epoch = self.memory.epoch
+                    saved = self.memory.recall(job)
+                with self.cv:
+                    self.cancel()
+                    if (
+                        saved
+                        and not saved["rows"][0]["bound"]
+                        and saved["rows"][0]["depth"] > prepared["depth"]
+                        and job.epoch == self.memory.epoch
+                    ):
+                        self.counters["savedHits"] += 1
+                        self.send(saved)
+                        return
+                    self.counters["bookHits"] += 1
+                    self.send(prepared)
+                    if (
+                        self.defer
+                        and self.engine is None
+                        and (
+                            job.resources == "performance"
+                            or (job.resources == "adaptive" and prepared["edge"])
+                        )
+                    ):
+                        self.warm = (job.threads, job.memory)
+                        self.cv.notify()
+                return
+        with self.cv:
+            job.epoch = self.memory.epoch
+            prior = self.prediction() if job.reuse and not job.speculative else None
+            if prior and prior.matches(job):
+                self.counters["adopted"] += 1
+                if self.prepared:
+                    _, result = self.prepared
+                    self.prepared = None
+                    prior.speculative = False
+                    job.adopted = True
+                    self.deliver(job, dict(result, key=job.key))
+                else:
+                    # Same UCI command, clock and board. The active search can
+                    # finish its original budget under the foreground key.
+                    prior.key = job.key
+                    prior.persist = job.persist
+                    prior.epoch = job.epoch
+                    prior.speculative = False
+                    prior.adopted = True
+                return
+            self.cancel()
+            # Warmup can take longer than checking a saved line. On first
+            # launch the pipe thread can satisfy a hit while Stockfish starts.
+            if (
+                not self.defer
+                and self.config is None
+                and self.current is None
+                and job.reuse
+                and not job.speculative
+            ):
+                saved = self.memory.recall(job)
+                if saved:
+                    self.counters["savedHits"] += 1
+                    self.send(saved)
+                    return
+            self.pending = job
+            self.cv.notify()
+
+    def deliver(self, job, message):
+        if (
+            job.offers
+            and message.get("done")
+            and not message.get("stopped")
+            and message.get("rows")
+        ):
+            message["forcingChecks"] = len(job.offers)
+        if (
+            job.study_checks
+            and message.get("done")
+            and message.get("rows")
+            and not job.stop.is_set()
+            and "review" not in message
+        ):
+            message["review"] = assess(job.board, message["rows"], job.options, job.stop)
+        with self.cv:
+            if job.speculative:
+                if message.get("done") and not job.stop.is_set() and not message.get("stopped"):
+                    self.prepared = (job, message)
+                return
+            if job.adopted:
+                message = dict(message, key=job.key, predicted=True)
+            # A completed UCI job no longer needs to be canceled when the
+            # UI immediately navigates to the next move. Return the result
+            # before disk I/O. The owner serializes writes with future reads.
+            if message.get("done") and self.current is job:
+                self.current = None
+        self.send(message)
+        if message.get("done"):
+            self.memory.save(job, message)
+
+    def shutdown(self):
+        with self.cv:
+            self.cancel()
+            self.closing = True
+            self.cv.notify()
+        self.thread.join(4)
+        if self.thread.is_alive() and self.engine:
+            self.engine.close()
+
+    def dispose(self):
+        if self.engine:
+            try:
+                self.engine.close()
+            except Exception:
+                pass
+        self.engine = self.config = None
+        self.placement = Placement()
+
+    def configure(self, threads, memory):
+        if self.engine is None:
+            self.probing = True
+            self.engine = chess.engine.SimpleEngine.popen(
+                ReportingProtocol,
+                str(self.exe),
+                cwd=self.exe.parent,
+                creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS,
+                timeout=12,
+            )
+            # python-chess sends ucinewgame before its first search. Stockfish
+            # clears its hash and reopens all tablebases on that command. Do
+            # this once with the engine's small initial allocation and no
+            # tables. Every user search follows configure() and isready.
+            self.engine.analyse(chess.Board(), chess.engine.Limit(depth=1), multipv=3)
+        if self.config != (threads, memory):
+            self.engine.configure(
+                {
+                    "Threads": threads,
+                    "Hash": memory,
+                    "SyzygyPath": os.pathsep.join(str(d) for d in TABLE_PATHS),
+                    "Skill Level": 20,
+                    "UCI_LimitStrength": False,
+                }
+            )
+            self.engine.ping()
+            self.config = (threads, memory)
+
+    def loop(self):
+        if not self.defer:
+            try:
+                self.configure(DEFAULT_THREADS, DEFAULT_HASH)
+                self.send(dict(type="ready", threads=DEFAULT_THREADS, cpu=CPU))
+            except Exception:
+                self.dispose()
+                self.send(
+                    dict(
+                        type="unavailable",
+                        message="Stockfish could not start. Check the engine folder and try again.",
+                    )
+                )
+        while True:
+            with self.cv:
+                self.current = None
+                self.cv.wait_for(
+                    lambda: self.closing or self.pending is not None or self.warm is not None
+                )
+                if self.closing:
+                    break
+                job = self.current = self.pending
+                self.pending = None
+                warm, self.warm = self.warm, None
+            if job is None:
+                try:
+                    self.configure(*warm)
+                except Exception:
+                    # Optional preparation is silent. A real search retries
+                    # initialization with the normal failure reporting path.
+                    self.dispose()
+                continue
+            if job.coach and job.stop.is_set():
+                continue
+            if job.stop.is_set():
+                # A cancelled job must not trigger an expensive hash resize.
+                self.deliver(job, snapshot(job, [], time.monotonic(), done=True))
+                continue
+            saved = self.memory.recall(job)
+            if saved is not None:
+                if not job.stop.is_set():
+                    self.counters["savedHits"] += 1
+                    self.deliver(job, saved)
+                continue
+            if not job.coach:
+                self.counters["forecasts" if job.speculative else "fresh"] += 1
+            # Report activity only when the foreground opted in. Never send
+            # moves or scores for an unconfirmed position.
+            notice = job.key if job.speculative and job.notify and not job.stop.is_set() else None
+            if notice is not None:
+                self.send(dict(type="ahead", key=notice, active=True))
+            for attempt in range(2):
+                try:
+                    # Restore the inherited CPU set before expanding the
+                    # thread pool. Explicit controls and Maximum always win.
+                    use_cores = (
+                        job.performance_cores
+                        and job.threads == 8
+                        and job.mode in ("light", "balanced")
+                        and not job.practice
+                        and not job.coach
+                        and not job.promotion
+                        and not job.focus
+                    )
+                    if self.engine and self.placement.previous and not use_cores:
+                        self.placement.apply(self.engine.transport.get_pid(), False)
+                    self.configure(job.threads, job.memory)
+                    if use_cores:
+                        job.placed = self.placement.apply(self.engine.transport.get_pid(), True)
+                    if self.probing != job.options.tables:
+                        # Clear prior endgame scores when the user changes table
+                        # access. Normal requests retain their warm hash.
+                        self.engine.configure(
+                            {
+                                "SyzygyProbeLimit": 7 if job.options.tables else 0,
+                                "Clear Hash": None,
+                            }
+                        )
+                        self.engine.ping()
+                        self.probing = job.options.tables
+                    if job.coach:
+                        from coach import run
+
+                        run(self.engine, job, self.send)
+                    else:
+                        self.search(job, standard=attempt > 0)
+                    break
+                except Exception as exc:
+                    logging.exception("Search failed")
+                    self.dispose()
+                    if job.stop.is_set() or attempt == 1:
+                        with self.cv:
+                            if job.speculative:
+                                job.stop.set()
+                                break
+                        self.deliver(
+                            job,
+                            dict(
+                                type="failure",
+                                key=job.key,
+                                message="Search interrupted. " + str(exc)[:140],
+                            ),
+                        )
+                        break
+                    self.deliver(job, dict(type="retry", key=job.key))
+            if notice is not None:
+                self.send(dict(type="ahead", key=notice, active=False))
+        self.dispose()
+
+    def search(self, job, standard=False):
+        start = time.monotonic()
+        if job.stop.is_set():
+            self.deliver(job, snapshot(job, [], start, done=True))
+            return
+        if job.roots:
+            job.promotion_result = promotion_proof(
+                job.board, job.roots, job.options.tables, job.stop
+            )
+            if (
+                job.promotion_result
+                and len(job.promotion_result["best"]) == 1
+                and not job.stop.is_set()
+            ):
+                forced = chess.Move.from_uci(job.promotion_result["best"][0])
+                self.deliver(job, snapshot(job, [], start, forced))
+        # Instant only with an independently checkmated board. Three-line
+        # studies and unlimited mode still receive their full search.
+        if (
+            not standard
+            and job.options.verify
+            and job.options.early
+            and job.seconds
+            and (job.focus or job.practice)
+            and not job.promotion
+        ):
+            try:
+                mate = immediate(job.board, job.stop.is_set)
+            except TimeoutError:
+                mate = None
+            if mate and not job.stop.is_set():
+                info = dict(
+                    pv=[mate],
+                    depth=1,
+                    score=chess.engine.PovScore(chess.engine.Mate(1), job.board.turn),
+                )
+                final = snapshot(job, [info], start, mate, True)
+                proof = verify(job.board, final["rows"][0], job.stop)
+                if proof:
+                    final["proof"] = proof
+                    final["decision"] = "checkmate"
+                    self.deliver(job, final)
+                    return
+        if job.practice and job.options.early:
+            # Practice consumes only a move. In study, even a forced reply
+            # deserves a full evaluation and a continuation for the player.
+            legal = job.board.generate_legal_moves()
+            only = next(legal, None)
+            if only and next(legal, None) is None:
+                message = snapshot(job, [], start, only, done=True)
+                message["forced"] = True
+                self.deliver(job, message)
+                return
+            if not standard and (job.board.is_check() or chess.popcount(job.board.occupied) <= 6):
+                proven = practice_choice(
+                    job.board, job.stop, defend=job.options.verify, tables=job.options.tables
+                )
+                if proven:
+                    move, reason = proven
+                    message = snapshot(job, [], start, move, done=True)
+                    message["decision"] = reason
+                    self.deliver(job, message)
+                    return
+        limit = chess.engine.Limit(time=job.seconds) if job.seconds else None
+        width = 1 if job.practice or job.focus else min(3, job.board.legal_moves.count())
+        if job.roots:
+            width = len(job.roots)
+        split = not standard and eligible(job, width)
+        job.offers = checking_offers(job.board, job.stop) if split else ()
+        previous = None
+        if job.offers:
+            # Use a small part of the existing clock. The restricted result
+            # is never displayed, cached, adopted or sent to the HUD.
+            cost = min(0.30, job.seconds * 0.25)
+            primer = self.phase(job, start, chess.engine.Limit(time=cost), 1, False, "probe")
+            if job.stop.is_set():
+                self.deliver(job, snapshot(job, [], start, done=True))
+                return
+            previous = dict(
+                nodes=primer.counters.get("nodes", 0), hits=primer.counters.get("tbhits", 0)
+            )
+            limit = chess.engine.Limit(time=max(0.015, job.seconds - (time.monotonic() - start)))
+        first = self.phase(
+            job, start, limit, width, standard, "compare" if split else "full", previous
+        )
+        if first is None:
+            return
+        # The full-ranking pass ended voluntarily. Waited for bestmove and
+        # released the listener before starting any new UCI command.
+        rows = first.ranking
+        root = rows[0]["pv"][0]
+        extra = dict(nodes=first.counters.get("nodes", 0), hits=first.counters.get("tbhits", 0))
+        if previous:
+            extra["nodes"] += previous["nodes"]
+            extra["hits"] += previous["hits"]
+        checked = None
+        left = job.seconds - (time.monotonic() - start)
+        if first.best == root and not job.stop.is_set() and left >= job.seconds * 0.30:
+            # Keep a complete, exact three-line snapshot visible during the
+            # one-line phase. The verifier's raw output is private.
+            if job.report_trend:
+                live = snapshot(job, rows, start)
+                live.update(
+                    phase="checking",
+                    nodes=extra["nodes"],
+                    hits=extra["hits"],
+                    nps=round(extra["nodes"] / max(0.001, time.monotonic() - start)),
+                    evidence=first.evidence.report(live["rows"]),
+                )
+                if first.trend:
+                    live["trend"] = first.trend.report(live["rows"])
+                self.deliver(job, live)
+            seconds = min(job.seconds * 0.18, left * 0.50)
+            checked = self.phase(job, start, chess.engine.Limit(time=seconds), 1, False, "check")
+            extra["nodes"] += checked.counters.get("nodes", 0)
+            extra["hits"] += checked.counters.get("tbhits", 0)
+        if job.stop.is_set():
+            stopped = snapshot(job, rows, start, root, True)
+            stopped.update(
+                nodes=extra["nodes"],
+                hits=extra["hits"],
+                nps=round(extra["nodes"] / max(0.001, time.monotonic() - start)),
+            )
+            self.deliver(job, stopped)
+            return
+        if checked and first.evidence.confirms(checked.evidence, checked.best):
+            final = snapshot(job, rows, start, root, True)
+            if len(final["rows"]) != width:
+                raise ValueError("Incomplete cross-checked ranking.")
+            final.update(
+                decision="confirmed",
+                early=True,
+                nodes=extra["nodes"],
+                hits=extra["hits"],
+                hashfull=checked.counters.get("hashfull", 0),
+                nps=round(extra["nodes"] / max(0.001, time.monotonic() - start)),
+                evidence=first.evidence.report(final["rows"], checked.evidence),
+            )
+            if job.options.verify and final["rows"][0]["mate"]:
+                proof = verify(job.board, final["rows"][0], job.stop)
+                if proof:
+                    final["proof"] = proof
+            if first.trend:
+                final["trend"] = first.trend.report(final["rows"])
+            self.deliver(job, final)
+            return
+        # A different move, an unstable search or a score collapse cancels
+        # the shortcut. Do not splice a one-line result into a three-line ranking.
+        extra["through"] = rows[0]["depth"]
+        remaining = max(0.015, job.seconds - (time.monotonic() - start))
+        self.phase(job, start, chess.engine.Limit(time=remaining), width, False, "recover", extra)
+
+    def phase(self, job, start, limit, width, standard, stage, previous=None):
+        inbox = queue.SimpleQueue()
+        # The library parser remains a fallback on a fresh engine after a
+        # failed search. In both cases python-chess owns the full UCI lifecycle.
+        roots = job.offers if stage == "probe" else job.roots
+        with listen(self.engine, None if standard else inbox):
+            with self.engine.analysis(
+                job.board,
+                limit,
+                multipv=width,
+                **({"root_moves": roots} if roots else {}),
+                info=chess.engine.INFO_ALL if standard else chess.engine.INFO_NONE,
+            ) as analysis:
+
+                async def finish():
+                    if standard:
+                        async for info in analysis.inner:
+                            if info.get("pv"):
+                                inbox.put(info)
+                    return await analysis.inner.wait()
+
+                future = asyncio.run_coroutine_threadsafe(finish(), self.engine.protocol.loop)
+                future.add_done_callback(lambda _: inbox.put("done"))
+                with self.cv:
+                    self.inbox = inbox
+                    if job.stop.is_set():
+                        inbox.put("stop")
+                try:
+                    return self.collect(
+                        job, analysis, future, inbox, width, start, standard, stage, previous
+                    )
+                finally:
+                    with self.cv:
+                        self.inbox = None
+                    future.cancel()
+
+    def collect(self, job, analysis, future, inbox, width, start, standard, stage, previous):
+        ranks = Rankings(width)
+        evidence = (
+            Evidence(job.board)
+            if job.adaptive.enabled
+            and not job.practice
+            and not job.promotion
+            and job.options.stability
+            else None
+        )
+        checkpoint = None
+        checking = stage in ("probe", "check")
+        comparing = stage == "compare"
+        trend = (
+            Trend() if (job.study_checks or job.report_trend) and job.options.stability else None
+        )
+        next_check = start + 0.35
+        reviewed = None
+        next_update = start + 0.024
+        deadline = start + job.seconds + 2 if job.seconds else None
+        pending = stopping = False
+        can_finish = (job.practice or job.focus) and job.options.early and job.seconds is not None
+        check_live = (
+            job.options.verify
+            and not standard
+            and (can_finish or comparing or job.mode == "maximum")
+        )
+        # For a long Maximum search, adopt the full clock if the prediction
+        # matches before this cut-off. Otherwise discard it, never save or
+        # promote a partial search to a full-duration result.
+        speculative_end = (
+            start + PREDICTION_LIMIT
+            if job.speculative and job.seconds and job.seconds > PREDICTION_LIMIT
+            else None
+        )
+        certified = None
+        ended_by_proof = False
+        attempted = set()
+        counters = {}
+        while True:
+            now = time.monotonic()
+            if speculative_end is not None and now >= speculative_end:
+                with self.cv:
+                    if job.speculative and not stopping:
+                        job.stop.set()
+                        analysis.stop()
+                        stopping = True
+                        deadline = now + 3
+                speculative_end = None
+            # Check the hard deadline even if a faulty engine continues to
+            # produce info records without ever acknowledging stop.
+            if deadline is not None and now >= deadline and not future.done():
+                if stopping:
+                    raise TimeoutError("Stockfish did not acknowledge stop.")
+                analysis.stop()
+                stopping = True
+                deadline = now + 3
+            if pending and not stopping and now >= next_update:
+                # Avoid replacing a deep comparison with a depth-one flash
+                # as the fallback ranking builds back up.
+                publish = (
+                    stage != "recover" or ranks.complete[0].get("depth", 0) >= previous["through"]
+                )
+                if not job.stop.is_set() and publish:
+                    live = snapshot(job, ranks.complete, start)
+                    if stage == "recover":
+                        live["phase"] = "comparing"
+                    accumulate(live, previous, start)
+                    if evidence:
+                        live["evidence"] = evidence.report(live["rows"])
+                    proof = matching_proof(certified, live["rows"])
+                    if proof:
+                        live["proof"] = proof
+                    if trend:
+                        live["trend"] = trend.report(live["rows"])
+                    if job.study_checks and now >= next_check:
+                        next_check = now + 0.75
+                        reviewed = (
+                            live["rows"],
+                            assess(job.board, live["rows"], job.options, job.stop),
+                        )
+                    if reviewed and reviewed[0] == live["rows"]:
+                        live["review"] = reviewed[1]
+                    self.deliver(job, live)
+                next_update = now + 0.10
+                pending = False
+            until = deadline
+            if speculative_end is not None and not stopping:
+                until = min(until, speculative_end)
+            if pending and not stopping:
+                until = min(until, next_update) if until is not None else next_update
+            try:
+                packet = inbox.get(
+                    timeout=max(0, until - time.monotonic()) if until is not None else None
+                )
+            except queue.Empty:
+                continue
+            if packet == "done":
+                best = future.result().move
+                break
+            if packet == "stop":
+                if not stopping:
+                    analysis.stop()
+                    stopping = True
+                    deadline = time.monotonic() + 3
+                continue
+            info = header(packet, job.board.turn) if isinstance(packet, str) else packet
+            if not info:
+                continue
+            if info.get("nodes", 0) >= counters.get("nodes", 0):
+                counters = info
+            if not ranks.add(info):
+                continue
+            if checkpoint is not None:
+                continue
+            update = frame(ranks.complete) if evidence else None
+            observed = evidence and evidence.add(update)
+            if checking:
+                continue
+            pending = True
+            if trend:
+                trend.add(ranks.complete)
+            if (
+                comparing
+                and observed
+                and not stopping
+                and not future.done()
+                and not job.stop.is_set()
+                and evidence.ready(time.monotonic() - start, job.seconds)
+            ):
+                checkpoint = ranks.complete
+                analysis.stop()
+                stopping = True
+                deadline = time.monotonic() + 3
+                continue
+            # A proof need not wait for the display timer. Only exact
+            # positive scores relative to the player moving can qualify.
+            if check_live and not stopping and not future.done() and not job.stop.is_set():
+                info = ranks.complete[0]
+                distance = info["score"].relative.mate()
+                candidate = (info["pv"][0], distance)
+                if (
+                    distance not in (1, 2, 3)
+                    or (comparing and (not observed or update.depth < 10))
+                    or candidate in attempted
+                    or info.get("lowerbound")
+                    or info.get("upperbound")
+                ):
+                    continue
+                row = line(job.board, info)
+                if len(row["moves"]) != distance * 2 - 1:
+                    continue
+                attempted.add(candidate)
+                proof = verify(job.board, row, job.stop, 0.045 if distance == 3 else 0.020)
+                if proof:
+                    certified = (row, proof)
+                    if not can_finish and not (comparing and observed and update.depth >= 10):
+                        continue
+                    ended_by_proof = True
+                    analysis.stop()
+                    stopping = True
+                    deadline = time.monotonic() + 3
+
+        if not job.stop.is_set() and (not best or best not in job.board.legal_moves):
+            raise ValueError("Engine returned no legal move.")
+        if job.roots and not job.stop.is_set() and best not in job.roots:
+            raise ValueError("Engine returned a move outside the promotion comparison.")
+        if stage == "probe" and not job.stop.is_set() and best not in job.offers:
+            raise ValueError("Invalid tactical warm-up.")
+        if checking or checkpoint is not None:
+            return Pass(best, counters, evidence, checkpoint or [], trend)
+        final = snapshot(job, ranks.final(best), start, best, True)
+        if job.roots and not job.stop.is_set():
+            if {r["uci"] for r in final["rows"]} != {m.uci() for m in job.roots}:
+                raise ValueError("Incomplete promotion comparison.")
+            if job.promotion_result and final["best"] not in job.promotion_result["best"]:
+                raise ValueError("No exact promotion result was available.")
+            best = chess.Move.from_uci(final["best"])
+        # Counters include the last (possibly incomplete) MultiPV iteration.
+        final.update(
+            nodes=counters.get("nodes", 0),
+            nps=counters.get("nps", 0),
+            hits=counters.get("tbhits", 0),
+            hashfull=counters.get("hashfull", 0),
+        )
+        accumulate(final, previous, start)
+        if stage == "recover":
+            final["decision"] = "rechecked"
+        if best and not job.stop.is_set():
+            if not final["rows"] or final["rows"][0]["uci"] != best.uci():
+                raise ValueError("No principal variation matching the engine's best move.")
+        proof = matching_proof(certified, final["rows"])
+        if best and not job.stop.is_set() and job.options.verify and not proof:
+            proof = verify(job.board, final["rows"][0], job.stop)
+        if proof:
+            final["proof"] = proof
+        elif ended_by_proof and not job.stop.is_set():
+            # The final move changed after the proof. Retry once with the
+            # full clock and the library parser in a fresh engine.
+            raise ValueError("Final move changed after mate verification.")
+        if evidence and not job.stop.is_set():
+            final["evidence"] = evidence.report(final["rows"])
+        if comparing and ended_by_proof and proof:
+            final.update(early=True, decision="proven")
+        if trend and not job.stop.is_set():
+            final["trend"] = trend.report(final["rows"])
+        self.deliver(job, final)

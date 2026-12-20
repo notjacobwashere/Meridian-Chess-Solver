@@ -1,0 +1,290 @@
+{
+  "arms": {
+    "physical-8": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 11.1409,
+            "full": 86,
+            "ms": 701.639,
+            "n": 100,
+            "points": 920
+          },
+          {
+            "cpu_s": 4.7819,
+            "full": 85,
+            "ms": 611.743,
+            "n": 100,
+            "points": 917
+          }
+        ]
+      },
+      "changes": 5,
+      "confidence": {
+        "changing": {
+          "full": 6,
+          "n": 9,
+          "same": 7
+        },
+        "close": {
+          "full": 8,
+          "n": 16,
+          "same": 14
+        },
+        "confirmed": {
+          "full": 12,
+          "n": 12,
+          "same": 12
+        },
+        "developing": {
+          "full": 28,
+          "n": 29,
+          "same": 29
+        },
+        "steady": {
+          "full": 30,
+          "n": 31,
+          "same": 31
+        },
+        "unavailable": {
+          "full": 1,
+          "n": 3,
+          "same": 2
+        }
+      },
+      "cpu_s": {
+        "max": 5.640625,
+        "mean": 4.78188,
+        "median": 5.46875,
+        "p95": 5.578125,
+        "total": 478.1875
+      },
+      "cpu_s_saved_percent": 57.078,
+      "decisions": {
+        "confirmed": 12,
+        "full": 64,
+        "proven": 7,
+        "rechecked": 17
+      },
+      "engine_s": {
+        "max": 5.625,
+        "mean": 4.7725,
+        "median": 5.44531,
+        "p95": 5.5625,
+        "total": 477.25
+      },
+      "exact": 85,
+      "first_ms": {
+        "max": 177.892,
+        "mean": 35.42876,
+        "median": 28.6815,
+        "p95": 40.443,
+        "total": 3542.876
+      },
+      "first_ms_saved_percent": -14.94,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 359.054,
+          "n": 12,
+          "new": 120,
+          "old": 120
+        },
+        "full": {
+          "changes": 5,
+          "mean_ms": 701.702,
+          "n": 64,
+          "new": 557,
+          "old": 560
+        },
+        "proven": {
+          "changes": 0,
+          "mean_ms": 5.516,
+          "n": 7,
+          "new": 70,
+          "old": 70
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 701.068,
+          "n": 17,
+          "new": 170,
+          "old": 170
+        }
+      },
+      "high_qos": false,
+      "key_delta": -3,
+      "key_mean_delta_interval": [
+        -0.33,
+        0.24
+      ],
+      "mean_depth": 16.59,
+      "median_depth": 17.0,
+      "median_nodes": 7683365.0,
+      "ms": {
+        "max": 704.732,
+        "mean": 611.74345,
+        "median": 701.36,
+        "p95": 702.424,
+        "total": 61174.345
+      },
+      "ms_saved_percent": 12.812,
+      "n": 100,
+      "placed": 100,
+      "points": 917,
+      "primed": 6,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 5,
+        "full": {
+          "differences": 5,
+          "loss_delta": 7,
+          "worst": 48
+        },
+        "improvements": 3,
+        "interval_cp": [
+          -0.88,
+          1.33
+        ],
+        "mean_delta_cp": 0.07,
+        "ms": [
+          3000
+        ],
+        "n": 10,
+        "new_loss": 60,
+        "old_loss": 53,
+        "over_50_better": [],
+        "over_50_worse": [],
+        "proven": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 2,
+        "severe_better": [],
+        "severe_worse": [],
+        "ties": 0
+      },
+      "service_s": {
+        "max": 0.046875,
+        "mean": 0.00937,
+        "median": 0.0,
+        "p95": 0.03125,
+        "total": 0.9375
+      },
+      "stable_ms": {
+        "max": 702.898,
+        "mean": 123.86895,
+        "median": 31.383,
+        "p95": 693.537,
+        "total": 12386.895
+      },
+      "stable_ms_saved_percent": 12.6,
+      "suites": {
+        "arasan": {
+          "exact": 10,
+          "n": 10,
+          "points": 100
+        },
+        "puzzle": {
+          "exact": 30,
+          "n": 30,
+          "points": 300
+        },
+        "sts": {
+          "exact": 45,
+          "n": 60,
+          "points": 517
+        }
+      }
+    },
+    "v2.2": {
+      "cpu_s": {
+        "max": 11.265625,
+        "mean": 11.14094,
+        "median": 11.20312,
+        "p95": 11.265625,
+        "total": 1114.09375
+      },
+      "decisions": {
+        "full": 100
+      },
+      "engine_s": {
+        "max": 11.25,
+        "mean": 11.12766,
+        "median": 11.1875,
+        "p95": 11.234375,
+        "total": 1112.76562
+      },
+      "exact": 86,
+      "first_ms": {
+        "max": 39.875,
+        "mean": 30.82382,
+        "median": 30.6375,
+        "p95": 37.913,
+        "total": 3082.382
+      },
+      "high_qos": false,
+      "mean_depth": 17.07,
+      "median_depth": 17.0,
+      "median_nodes": 11238154.0,
+      "ms": {
+        "max": 718.163,
+        "mean": 701.63869,
+        "median": 701.4555,
+        "p95": 702.176,
+        "total": 70163.869
+      },
+      "n": 100,
+      "placed": 0,
+      "points": 920,
+      "primed": 0,
+      "service_s": {
+        "max": 0.0625,
+        "mean": 0.01328,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 1.32812
+      },
+      "stable_ms": {
+        "max": 702.028,
+        "mean": 141.7263,
+        "median": 33.4735,
+        "p95": 701.261,
+        "total": 14172.63
+      },
+      "suites": {
+        "arasan": {
+          "exact": 10,
+          "n": 10,
+          "points": 100
+        },
+        "puzzle": {
+          "exact": 30,
+          "n": 30,
+          "points": 300
+        },
+        "sts": {
+          "exact": 46,
+          "n": 60,
+          "points": 520
+        }
+      }
+    }
+  },
+  "duration": 15,
+  "mode": "light",
+  "n": 100,
+  "section": "test",
+  "start": 0,
+  "stop": 0.0
+}

@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 
 [assembly:System.Reflection.AssemblyTitle("Meridian Chess Solver")]
 [assembly:System.Reflection.AssemblyProduct("Meridian Chess Solver")]
-[assembly:System.Reflection.AssemblyVersion("1.4.0.0")]
+[assembly:System.Reflection.AssemblyVersion("1.5.0.0")]
 
 namespace Meridian {
     internal sealed class Standalone : Form {

@@ -1,0 +1,391 @@
+{
+  "modes": [
+    {
+      "arm": "physical-8",
+      "description": "After the fix. Both versions received up to 700 milliseconds. Logic 2.2 used 16 threads. Logic 2.3 used eight performance cores with automatic cross-checks.",
+      "file": "light-check",
+      "title": "Light"
+    },
+    {
+      "arm": "physical-8",
+      "description": "After the fix. Both versions received up to three seconds. Logic 2.2 used 16 threads. Logic 2.3 used eight performance cores with automatic cross-checks.",
+      "file": "balanced",
+      "title": "Balanced"
+    },
+    {
+      "arm": "physical-8",
+      "description": "Before the bishop fix. This is the original 1,000-position Light run. Both versions received up to 700 milliseconds. Logic 2.2 used 16 threads. Logic 2.3 used eight performance cores with automatic cross-checks.",
+      "file": "light",
+      "title": "Original trial"
+    }
+  ],
+  "records": {
+    "balanced-audit.csv": "489e55d5710494d20fe6d6844229d7f72491179ea62a147f6a095ca99b7edba7",
+    "balanced.csv": "f0b83e73fe3ec72b4720a750abff3e25745d7f7268781db3fc95149650b69f34",
+    "calibration.csv": "5c20536ac9c991ff14daa4be4762695a63e2e62c4cf7f671ff906fce044f94c9",
+    "candidate-audit.csv": "83560222572e73e10ab83c8e00dcecd26815c0821eebc890ca7f985160acfad3",
+    "candidate.csv": "bf8e2688235775c7c1e0ce91ba2544b20846f9a73cfdca1bc395b94a596957c9",
+    "cpu.csv": "ece789167d336973ac30b7b3a608359633642840e9ff765a45988a75e5d93bf2",
+    "gpu.csv": "3c681542aca569772113a586d9da6d69b90bd14e87557438669a012ad3e09b91",
+    "hash.csv": "c94a7f2945da11ffc17bea1e8e19bb8997de263d13b19141e612aacc84b6b0b1",
+    "kingattack.csv": "97c90233c34a5dfaaea3e1c5c49f30df975d8cd1ff6ca7d68a1d7ac551fbf49b",
+    "kingpilot.csv": "2de07d00442da9d2527df48f61f94327dba07b766f7b4cc55672db415c66506c",
+    "light-audit.csv": "96b37c5798466881dba88eab344e2f0eacc8052d70da7e7c945f1d0e812d2baf",
+    "light-check-audit.csv": "c41095f657cecf13f618a19126e67415f2c3ddad6d443f5768e38927f316d1cb",
+    "light-check.csv": "1a3985673cba804290d19b91a3dd7935e114586ec909cb3c32293741ad1e3017",
+    "light.csv": "a5e942c8a021b4b5f939746a295dc9d1d30e2da32f277f4d7489c1952fe72732",
+    "prediction.csv": "9318ec5c54dc72215bc9678ac598268726f1466c3a95fd7a144742f13aa4d03e",
+    "puzzles.csv": "b3fb20a321f2db3cea07bad2b968d66cb138af98220e7f286e0f910acb686df3",
+    "reuse-castle.csv": "0fb1b14dc7732a78ecc1cef286ffcb1f8e778364a26c912811d71a4b1e7b5a51",
+    "sacpilot.csv": "86b8e69c337a7fdc4e9f75f7bd059f965cc249cf5ec0f165f07f57d5adfe408a",
+    "sacset.csv": "e58bad2c34487bfbce7d16000a9c0e9acdd13467cc0726418d2b4fd23a0e5a4e",
+    "schedule.csv": "f9de8007937eec5b562229639931613c8645819587868cbfada3ef0d03efa215",
+    "stress-balanced-audit.csv": "6808771c066aa272aed3d84e56217468ef91c1aae6e1a36dcace1e3b908a5aee",
+    "stress-balanced.csv": "2a144ebda5c32ff340a61eceebf79e88505d90aa439fa7db2788d5b581435495",
+    "stress-light-audit.csv": "7e67d76c51e3bee9ee5c0e9645ef43bf82b811e899041602af2c605c92ea8049",
+    "stress-light.csv": "e2eb04a424805e1c57668a76a63689c4e281c5cde36aece15e484fc5f66f50ab",
+    "validation-auto-12-audit.csv": "8b407f2cb97eb96c14b6d50a72399b9c2b09c3fa062c227f991ddec6bf49258d",
+    "validation-auto-16-audit.csv": "485d7a131fcc80bcdf35be46cc90912f6992bf983a4ab0d0234b7e5ef40d623c",
+    "validation-auto-8-audit.csv": "e0e47953dc169958bd9f4fb88dc2320e7f6ba37219078a18030ff0d6574276d0",
+    "validation.csv": "f57b14c0aa0f2c5c77c4fbab75fc0ca76fa6d47579f0973d403f1409339a0407"
+  },
+  "support": {
+    "cpu": {
+      "default": {
+        "cpu_s": 10.5969,
+        "ms": 701.718,
+        "n": 30,
+        "nodes": 9431621,
+        "points": 284
+      },
+      "logical": {
+        "cpu_s": 13.1531,
+        "ms": 702.324,
+        "n": 30,
+        "nodes": 10700427,
+        "points": 284
+      },
+      "p4": {
+        "cpu_s": 2.4318,
+        "ms": 701.462,
+        "n": 30,
+        "nodes": 3054647,
+        "points": 287
+      },
+      "p6": {
+        "cpu_s": 3.7188,
+        "ms": 701.596,
+        "n": 30,
+        "nodes": 4745670,
+        "points": 284
+      },
+      "p8": {
+        "cpu_s": 5.062,
+        "ms": 701.553,
+        "n": 30,
+        "nodes": 6518049,
+        "points": 287
+      },
+      "p8e4": {
+        "cpu_s": 7.5719,
+        "ms": 701.839,
+        "n": 30,
+        "nodes": 7960034,
+        "points": 284
+      },
+      "physical": {
+        "cpu_s": 10.0901,
+        "ms": 702.437,
+        "n": 30,
+        "nodes": 9235499,
+        "points": 284
+      }
+    },
+    "gpu": {
+      "cuda": {
+        "cpu_s": 0.9703,
+        "ms": 706.302,
+        "n": 30,
+        "nodes": 59881,
+        "points": 282,
+        "vote_points": 284
+      },
+      "default": {
+        "cpu_s": 10.6562,
+        "ms": 701.891,
+        "n": 30,
+        "nodes": 8906793,
+        "points": 284,
+        "vote_points": 284
+      }
+    },
+    "hash": {
+      "1024": {
+        "cpu_s": 10.6,
+        "ms": 702.156,
+        "n": 30,
+        "nodes": 8577741,
+        "points": 284
+      },
+      "2048": {
+        "cpu_s": 10.5922,
+        "ms": 702.215,
+        "n": 30,
+        "nodes": 8522714,
+        "points": 284
+      },
+      "256": {
+        "cpu_s": 10.4995,
+        "ms": 702.509,
+        "n": 30,
+        "nodes": 8764028,
+        "points": 284
+      },
+      "4096": {
+        "cpu_s": 10.638,
+        "ms": 702.327,
+        "n": 30,
+        "nodes": 8492639,
+        "points": 284
+      },
+      "512": {
+        "cpu_s": 10.5594,
+        "ms": 702.339,
+        "n": 30,
+        "nodes": 8662128,
+        "points": 287
+      }
+    },
+    "kingattack": {
+      "before": {
+        "132": {
+          "cpu_s": 5.49219,
+          "hit": 2,
+          "ms": 701.023,
+          "n": 2
+        },
+        "155": {
+          "cpu_s": 5.51562,
+          "hit": 0,
+          "ms": 701.703,
+          "n": 2
+        },
+        "96": {
+          "cpu_s": 4.76172,
+          "hit": 2,
+          "ms": 600.11,
+          "n": 4
+        },
+        "96-mirror": {
+          "cpu_s": 5.52344,
+          "hit": 1,
+          "ms": 701.403,
+          "n": 4
+        }
+      },
+      "fixed": {
+        "132": {
+          "cpu_s": 5.46094,
+          "hit": 2,
+          "ms": 701.226,
+          "n": 2
+        },
+        "155": {
+          "cpu_s": 5.47656,
+          "hit": 1,
+          "ms": 701.034,
+          "n": 2
+        },
+        "96": {
+          "cpu_s": 5.46875,
+          "hit": 4,
+          "ms": 700.855,
+          "n": 4
+        },
+        "96-mirror": {
+          "cpu_s": 5.48828,
+          "hit": 4,
+          "ms": 700.528,
+          "n": 4
+        }
+      },
+      "v2.2": {
+        "132": {
+          "cpu_s": 11.11719,
+          "hit": 1,
+          "ms": 701.725,
+          "n": 2
+        },
+        "155": {
+          "cpu_s": 11.10156,
+          "hit": 0,
+          "ms": 701.419,
+          "n": 2
+        },
+        "96": {
+          "cpu_s": 11.11328,
+          "hit": 0,
+          "ms": 701.567,
+          "n": 4
+        },
+        "96-mirror": {
+          "cpu_s": 11.13672,
+          "hit": 0,
+          "ms": 701.242,
+          "n": 4
+        }
+      }
+    },
+    "prediction": {
+      "2.2": {
+        "cpu_s": 48.20312,
+        "forecasts": 4,
+        "n": 12
+      },
+      "2.3": {
+        "cpu_s": 48.10937,
+        "forecasts": 4,
+        "n": 12
+      }
+    },
+    "reuse-castle": {
+      "2.2": {
+        "cpu_s": 324.375,
+        "hits": 13,
+        "ms": 21402.64,
+        "n": 42
+      },
+      "2.3": {
+        "cpu_s": 201.765625,
+        "hits": 24,
+        "ms": 13071.5,
+        "n": 42
+      }
+    },
+    "sacpilot": {
+      "-140": {
+        "cpu_s": 5.0065,
+        "ms": 703.409,
+        "n": 12,
+        "nodes": 3093929,
+        "points": 10
+      },
+      "0": {
+        "cpu_s": 5.2539,
+        "ms": 703.247,
+        "n": 12,
+        "nodes": 3143192,
+        "points": 20
+      },
+      "140": {
+        "cpu_s": 5.0234,
+        "ms": 702.746,
+        "n": 12,
+        "nodes": 3564782,
+        "points": 110
+      },
+      "245": {
+        "cpu_s": 5.0547,
+        "ms": 702.972,
+        "n": 12,
+        "nodes": 3584008,
+        "points": 120
+      },
+      "35": {
+        "cpu_s": 5.138,
+        "ms": 703.129,
+        "n": 12,
+        "nodes": 3117087,
+        "points": 10
+      },
+      "70": {
+        "cpu_s": 5.1302,
+        "ms": 702.965,
+        "n": 12,
+        "nodes": 3347602,
+        "points": 50
+      }
+    },
+    "sacset": {
+      "0": {
+        "cpu_s": 4.1314,
+        "ms": 703.576,
+        "n": 54,
+        "nodes": 5468332,
+        "points": 474
+      },
+      "105": {
+        "cpu_s": 4.0434,
+        "ms": 707.603,
+        "n": 54,
+        "nodes": 5378200,
+        "points": 506
+      },
+      "175": {
+        "cpu_s": 4.0463,
+        "ms": 704.097,
+        "n": 54,
+        "nodes": 5381215,
+        "points": 506
+      },
+      "245": {
+        "cpu_s": 4.079,
+        "ms": 703.755,
+        "n": 54,
+        "nodes": 5419745,
+        "points": 474
+      }
+    },
+    "schedule": {
+      "auto8": {
+        "cpu_s": 5.2917,
+        "ms": 702.202,
+        "n": 30,
+        "nodes": 4629818,
+        "points": 284
+      },
+      "default": {
+        "cpu_s": 7.8734,
+        "ms": 703.085,
+        "n": 30,
+        "nodes": 6240472,
+        "points": 284
+      },
+      "p4": {
+        "cpu_s": 2.3594,
+        "ms": 701.93,
+        "n": 30,
+        "nodes": 2877737,
+        "points": 287
+      },
+      "p6": {
+        "cpu_s": 3.5458,
+        "ms": 702.342,
+        "n": 30,
+        "nodes": 4432854,
+        "points": 277
+      },
+      "p8": {
+        "cpu_s": 4.6833,
+        "ms": 702.548,
+        "n": 30,
+        "nodes": 5949883,
+        "points": 284
+      },
+      "qos16": {
+        "cpu_s": 10.5505,
+        "ms": 702.148,
+        "n": 30,
+        "nodes": 9131867,
+        "points": 284
+      },
+      "qos8": {
+        "cpu_s": 5.4698,
+        "ms": 702.1,
+        "n": 30,
+        "nodes": 5967437,
+        "points": 284
+      }
+    }
+  }
+}

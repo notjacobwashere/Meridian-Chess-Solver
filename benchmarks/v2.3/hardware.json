@@ -1,0 +1,30 @@
+{
+  "cpu": "13th Gen Intel(R) Core(TM) i7-13700KF",
+  "cores": 16,
+  "threads": 24,
+  "ramGiB": 32.0,
+  "system": "Microsoft Windows 11 Home",
+  "build": "26300",
+  "gpu": "NVIDIA GeForce RTX 4070 Ti SUPER",
+  "edge": "159.0.4402.55",
+  "gpuDriver": "610.88",
+  "gpuMemoryMiB": 16376,
+  "windows": "10.0.26300",
+  "python": "3.13.12",
+  "engines": {
+    "stockfish19": "45bc8e4969147db9c2eb533810637994619bff0eacc81ccfd9854394901bcbd0",
+    "lc0": "e32164ceb85ab128e6fe5e02d34cf17608d638335ae7d519f82a58c372e9666b",
+    "BT4": "e6ada9d6c4a769bfab3aa0848d82caeb809aa45f83e6c605fc58a31d21bdd618"
+  },
+  "data": {
+    "arasan.epd": "a339ee7bb307ce6591d251e7a04dd7a8d88c0638cd0f42182f2a861eb7940bea",
+    "sts.epd": "31d7eddd26258e98975f02f64f0ca95229027c48d5aa05a6e4ff0591ebb67787",
+    "puzzles.csv": "b3fb20a321f2db3cea07bad2b968d66cb138af98220e7f286e0f910acb686df3"
+  },
+  "control": {
+    "solver": "bec9898b9708e75379b80eb2b1b1b2362699e75c5d191464b39ba42891f7e99c",
+    "logic": "37c35d7740f8092d9438a5a2f507d5ebc26673125ad724dd6c0e4b77b66ec913",
+    "solver_inventory": "2439ff7222cf7d0123f8b44c75ca908c437773d7f7c50555eaccfb8778b7ca91",
+    "logic_inventory": "b44fa54f43d263655582b962ccfbfaef076b38dbfe03cb2beb1e86672afdae0a"
+  }
+}

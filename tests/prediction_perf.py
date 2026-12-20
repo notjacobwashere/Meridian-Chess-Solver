@@ -1,6 +1,6 @@
 """Measure post-analysis CPU for a study where the next position is unrelated.
 
-python tests/prediction_perf.py OUT NEW_LOGIC OLD_LOGIC OLD_SOLVER [pairs]
+python tests/prediction_perf.py OUT NEW_LOGIC OLD_LOGIC OLD_SOLVER [pairs] [--midgame]
 Use absolute paths or paths relative to the working directory. Controlled
 idle samples measure the cost of unused work, not its value on a matching turn.
 """
@@ -38,6 +38,18 @@ for path in OPENINGS:
         board.push_san(word)
     BOARDS.append(board)
 BOARDS.append(chess.Board("7k/8/6K1/8/8/8/8/7R b - - 0 1"))
+if "--midgame" in sys.argv:
+    # Fixed pilot positions and tactical complications. Keep the historical
+    # six-board control unless the extended replay was explicitly requested.
+    BOARDS.extend(chess.Board(fen) for fen in (
+        "r5k1/pp1qrppp/2nb1n2/6N1/3PNp2/2P5/PPQ3PP/R1B2RK1 b - - 5 15",
+        "r3k2r/ppq1bppp/4pn2/2Ppn3/1P4bP/2P2N2/P3BPP1/RNBQ1RK1 w kq - 3 11",
+        "2r2rk1/pp2bppp/3p1n2/8/1q2P3/2N1BN1P/bPQ2PP1/3RR1K1 w - - 0 17",
+        "4rr1k/p1Qn2pp/3p4/8/8/2P5/PP3qPP/RN3RK1 w - - 0 17",
+        "2k4r/QpR2ppp/3r4/8/6n1/4P1Pq/PP1B1P1P/5RK1 b - - 0 20",
+        "r4rk1/p3Bpbp/6p1/8/4n3/4PN2/P4PPP/R4RK1 b - - 0 19",
+    ))
+
 
 
 async def test(root, version, number, save):
@@ -144,6 +156,7 @@ if __name__ == "__main__":
             handle.flush()
 
         for k in range(pairs):
-            order = [(old_solver, "2.1"), (candidate, "2.2")]
+            order = [(old_solver, (old_logic/"VERSION").read_text().strip()),
+                     (candidate, (current/"VERSION").read_text().strip())]
             for root, version in order if k % 2 == 0 else reversed(order):
                 asyncio.run(test(root, version, k, save))

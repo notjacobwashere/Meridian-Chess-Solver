@@ -38,6 +38,11 @@
   font-weight: 400;
   margin-left: 2px;
 }
+#whyMove[data-level='Checked']:after {
+  color: var(--green);
+}
+#whyMove[data-level='Draw risk']:after,
+#whyMove[data-level='Changing']:after,
 #whyMove[data-level='Critical']:after,
 #gradeList .swing summary span:last-child {
   color: var(--danger);

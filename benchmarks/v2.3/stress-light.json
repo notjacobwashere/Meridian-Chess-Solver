@@ -1,0 +1,292 @@
+{
+  "arms": {
+    "physical-8": {
+      "availability": {
+        "higher": [
+          {
+            "cpu_s": 10.5333,
+            "full": 166,
+            "ms": 702.533,
+            "n": 200,
+            "points": 1797
+          },
+          {
+            "cpu_s": 4.0421,
+            "full": 171,
+            "ms": 572.621,
+            "n": 200,
+            "points": 1831
+          }
+        ]
+      },
+      "changes": 17,
+      "confidence": {
+        "changing": {
+          "full": 13,
+          "n": 23,
+          "same": 16
+        },
+        "close": {
+          "full": 23,
+          "n": 33,
+          "same": 27
+        },
+        "confirmed": {
+          "full": 26,
+          "n": 27,
+          "same": 27
+        },
+        "developing": {
+          "full": 38,
+          "n": 42,
+          "same": 41
+        },
+        "steady": {
+          "full": 65,
+          "n": 68,
+          "same": 67
+        },
+        "unavailable": {
+          "full": 6,
+          "n": 7,
+          "same": 5
+        }
+      },
+      "cpu_s": {
+        "max": 5.34375,
+        "mean": 4.04211,
+        "median": 4.88281,
+        "p95": 5.1875,
+        "total": 808.42188
+      },
+      "cpu_s_saved_percent": 61.625,
+      "decisions": {
+        "confirmed": 27,
+        "full": 118,
+        "proven": 24,
+        "rechecked": 31
+      },
+      "engine_s": {
+        "max": 5.328125,
+        "mean": 4.02984,
+        "median": 4.85938,
+        "p95": 5.171875,
+        "total": 805.96875
+      },
+      "exact": 171,
+      "first_ms": {
+        "max": 260.49,
+        "mean": 32.64538,
+        "median": 29.0165,
+        "p95": 38.227,
+        "total": 6529.075
+      },
+      "first_ms_saved_percent": -4.909,
+      "groups": {
+        "confirmed": {
+          "changes": 0,
+          "mean_ms": 340.349,
+          "n": 27,
+          "new": 260,
+          "old": 260
+        },
+        "full": {
+          "changes": 17,
+          "mean_ms": 703.337,
+          "n": 118,
+          "new": 1021,
+          "old": 987
+        },
+        "proven": {
+          "changes": 0,
+          "mean_ms": 24.009,
+          "n": 24,
+          "new": 240,
+          "old": 240
+        },
+        "rechecked": {
+          "changes": 0,
+          "mean_ms": 702.088,
+          "n": 31,
+          "new": 310,
+          "old": 310
+        }
+      },
+      "high_qos": true,
+      "key_delta": 34,
+      "key_mean_delta_interval": [
+        -0.005,
+        0.37
+      ],
+      "mean_depth": 15.58,
+      "median_depth": 16.0,
+      "median_nodes": 6025424.0,
+      "ms": {
+        "max": 804.754,
+        "mean": 572.62077,
+        "median": 701.9745,
+        "p95": 703.722,
+        "total": 114524.153
+      },
+      "ms_saved_percent": 18.492,
+      "n": 200,
+      "placed": 200,
+      "points": 1831,
+      "primed": 6,
+      "reference": {
+        "confirmed": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "disagreements": 17,
+        "full": {
+          "differences": 17,
+          "loss_delta": 80,
+          "worst": 90
+        },
+        "improvements": 9,
+        "interval_cp": [
+          -0.465,
+          1.585
+        ],
+        "mean_delta_cp": 0.4,
+        "ms": [
+          3000
+        ],
+        "n": 27,
+        "new_loss": 162,
+        "old_loss": 82,
+        "over_50_better": [],
+        "over_50_worse": [
+          185
+        ],
+        "proven": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "rechecked": {
+          "differences": 0,
+          "loss_delta": 0,
+          "worst": 0
+        },
+        "regressions": 5,
+        "severe_better": [],
+        "severe_worse": [],
+        "ties": 3
+      },
+      "service_s": {
+        "max": 0.0625,
+        "mean": 0.01227,
+        "median": 0.01562,
+        "p95": 0.03125,
+        "total": 2.45312
+      },
+      "stable_ms": {
+        "max": 703.88,
+        "mean": 133.92723,
+        "median": 33.2785,
+        "p95": 701.417,
+        "total": 26785.446
+      },
+      "stable_ms_saved_percent": 5.303,
+      "suites": {
+        "arasan": {
+          "exact": 17,
+          "n": 20,
+          "points": 170
+        },
+        "puzzle": {
+          "exact": 60,
+          "n": 60,
+          "points": 600
+        },
+        "sts": {
+          "exact": 94,
+          "n": 120,
+          "points": 1061
+        }
+      }
+    },
+    "v2.2": {
+      "cpu_s": {
+        "max": 11.09375,
+        "mean": 10.53328,
+        "median": 10.60156,
+        "p95": 10.96875,
+        "total": 2106.65625
+      },
+      "decisions": {
+        "full": 200
+      },
+      "engine_s": {
+        "max": 11.078125,
+        "mean": 10.51992,
+        "median": 10.59375,
+        "p95": 10.953125,
+        "total": 2103.98438
+      },
+      "exact": 166,
+      "first_ms": {
+        "max": 41.221,
+        "mean": 31.11783,
+        "median": 30.4105,
+        "p95": 38.845,
+        "total": 6223.566
+      },
+      "high_qos": true,
+      "mean_depth": 16.395,
+      "median_depth": 16.0,
+      "median_nodes": 8854049.0,
+      "ms": {
+        "max": 739.508,
+        "mean": 702.53342,
+        "median": 702.2605,
+        "p95": 703.495,
+        "total": 140506.684
+      },
+      "n": 200,
+      "placed": 0,
+      "points": 1797,
+      "primed": 0,
+      "service_s": {
+        "max": 0.09375,
+        "mean": 0.01336,
+        "median": 0.01562,
+        "p95": 0.046875,
+        "total": 2.67188
+      },
+      "stable_ms": {
+        "max": 702.927,
+        "mean": 141.42771,
+        "median": 33.6045,
+        "p95": 702.014,
+        "total": 28285.541
+      },
+      "suites": {
+        "arasan": {
+          "exact": 17,
+          "n": 20,
+          "points": 170
+        },
+        "puzzle": {
+          "exact": 60,
+          "n": 60,
+          "points": 600
+        },
+        "sts": {
+          "exact": 89,
+          "n": 120,
+          "points": 1027
+        }
+      }
+    }
+  },
+  "duration": 15,
+  "mode": "light",
+  "n": 200,
+  "section": "extra",
+  "start": 0,
+  "stop": 0.0
+}

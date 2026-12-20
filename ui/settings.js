@@ -189,6 +189,7 @@ function switchSettings(tab) {
   show('settingsActions', tab !== 'updates');
   show('poweredInfo', tab === 'general');
   $('modal').scrollTop = 0;
+  $(tab + 'Page').scrollTop = 0;
 }
 $('settings').onclick = () => openSettings();
 $('advancedSettings').onclick = () => openSettings('maximum');
@@ -196,6 +197,8 @@ function openSettings(initialTab) {
   if (!board || waiting) return;
   dialog('Settings', $('settingsTemplate').innerHTML);
   $('sidePref').innerHTML = $('analyzeSide').innerHTML;
+  ['settings', 'cpu', 'max', 'update'].forEach((symbol, i) =>
+    $(settingsTabs[i] + 'Tab').insertAdjacentHTML('afterbegin', icon(symbol, 17)));
   const complete = tableCoverage?.complete ?? (tableCount >= 145 ? 5 : 4);
   $('endingSize').textContent =
     complete < 3
@@ -216,6 +219,8 @@ function openSettings(initialTab) {
       const i = {
         ArrowRight: (index + 1) % tabs.length,
         ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowDown: (index + 1) % tabs.length,
+        ArrowUp: (index + tabs.length - 1) % tabs.length,
         Home: 0,
         End: tabs.length - 1,
       }[event.key];
@@ -230,11 +235,13 @@ function openSettings(initialTab) {
   setupUpdateControls();
   let pendingSet = customSet;
   const syncPieces = () => {
-    $('pieceName').textContent = pendingSet ? 'Custom pieces' : 'Meridian';
+    const visibleSet = pendingSet && !(prefs.hideCustom && pendingSet === customSet) ? pendingSet : null;
+    $('pieceName').textContent = visibleSet ? 'Custom pieces' : prefs.pieceStyle === 'ink' ? 'Ink' : 'Meridian';
     $('pieceReset').hidden = !pendingSet;
     const saved = customSet;
     customSet = pendingSet;
-    $('pieceSample').innerHTML = piece('N') + piece('n');
+    $('pieceSample').innerHTML =
+      piece('N', prefs.pieceStyle, visibleSet) + piece('n', prefs.pieceStyle, visibleSet);
     customSet = saved;
   };
   syncPieces();
@@ -281,7 +288,18 @@ function openSettings(initialTab) {
       efficient: 'Load on demand. Skip background predictions.',
       performance: 'Prepare immediately and allow enabled predictions.',
     }[$('resources').value];
-    $('resourceHint').textContent = book + ' ' + profile + ' All profiles keep full search strength.';
+    const optimized =
+      performanceThreads === 8 && $('resources').value !== 'performance' && $('crossCheck').checked;
+    $('threads').options[0].text = optimized
+      ? 'Auto (8 / ' + defaultThreads + ')'
+      : 'Auto (' + defaultThreads + ')';
+    const hardware =
+      optimized && +$('threads').value === 0
+        ? ' Auto uses eight performance cores in three-line Light and Balanced studies. Maximum uses ' +
+          defaultThreads +
+          ' threads.'
+        : '';
+    $('resourceHint').textContent = book + ' ' + profile + hardware;
   }
   $('resources').onchange = $('bookMode').onchange = () => {
     resourceHint();
@@ -298,6 +316,11 @@ function openSettings(initialTab) {
   $('auto').checked = prefs.auto;
   $('rememberAnalysis').checked = prefs.rememberAnalysis;
   $('thinkAhead').checked = prefs.thinkAhead;
+  $('crossCheck').checked = prefs.crossCheck;
+  $('showStrategy').checked = prefs.showStrategy;
+  $('crossCheck').onchange = resourceHint;
+  $('threads').addEventListener('change', resourceHint);
+  resourceHint();
   function checkOptions(open) {
     show('searchOptions', !open);
     show('checkOptions', open);
@@ -370,6 +393,7 @@ function openSettings(initialTab) {
         return;
       }
       customSet = pendingSet;
+      prefs.hideCustom = false;
       redrawPieces();
     }
     const before = prefs.auto;
@@ -377,10 +401,13 @@ function openSettings(initialTab) {
     const couldStore = persistStudies();
     const draft = draftOptions();
     const changeBook = $('bookMode').value !== prefs.bookMode;
-    if ($('resources').value !== prefs.resources) cancelForecast();
+    const resourceChange = $('resources').value !== prefs.resources;
+    if (resourceChange) cancelForecast();
     for (const id of extras) prefs[id] = $(id).value;
     const changed =
       (changeBook && board.ply <= 10 && game === 'study' && prefs.mode !== 'maximum') ||
+      resourceChange ||
+      ($('crossCheck').checked !== prefs.crossCheck && prefs.mode !== 'maximum') ||
       +$('threads').value !== prefs.threads ||
       +$('memory').value !== prefs.memory ||
       (prefs.mode === 'maximum' &&
@@ -388,6 +415,8 @@ function openSettings(initialTab) {
     prefs.maximum = draft;
     describeAdvancedButton();
     prefs.thinkAhead = $('thinkAhead').checked;
+    prefs.crossCheck = $('crossCheck').checked;
+    prefs.showStrategy = $('showStrategy').checked;
     prefs.rememberAnalysis = $('rememberAnalysis').checked;
     if (
       changed ||

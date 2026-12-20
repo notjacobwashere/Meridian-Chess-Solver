@@ -1,5 +1,5 @@
 // MIT. The overlay is a separate local, non-activating, click-through window.
-// No injection, input forwarding, screenshot API or changes to the source window.
+// The separate, optional practice input path is in TrackedPlay.cs.
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -21,6 +21,8 @@ namespace Meridian {
         public double size {get;set;}
         public bool tab {get;set;}
         public bool flip {get;set;}
+        public bool automated {get;set;}
+        public string next {get;set;}
         public string move {get;set;}
         public string label {get;set;}
         public string detail {get;set;}
@@ -32,6 +34,8 @@ namespace Meridian {
         public double[] history {get;set;}
         internal byte Alpha {get{return (byte)(opacity==0?255:(255*opacity+50)/100);}}
         public bool Valid() {
+            if(!String.IsNullOrEmpty(next) && (!automated ||
+               !Regex.IsMatch(next,@"\A[a-h][1-8][a-h][1-8][qrbn]?\z"))) return false;
             if((percent!=0 && (percent<75 || percent>130)) ||
                (opacity!=0 && (opacity<50 || opacity>100)) ||
                (corner!=null && !Regex.IsMatch(corner,@"\A(auto|tl|tr|bl|br)\z")) ||
@@ -152,6 +156,10 @@ namespace Meridian {
                 return;
             }
             if(!refresh.Enabled) return;
+            if(data=="renew") {
+                if(target==IntPtr.Zero) armed=clock.ElapsedMilliseconds;
+                return;
+            }
             if(data=="hide") {last=clock.ElapsedMilliseconds;frame=null;raw=null;Hide();return;}
             if(data.Length>1200) {Stop("error");return;}
             if(data!=raw) {
@@ -192,8 +200,32 @@ namespace Meridian {
             }
             return best;
         }
+        [DllImport("dwmapi.dll")] static extern int DwmFlush();
+        internal bool Listening {get{return refresh.Enabled;}}
+        internal bool Linked(out IntPtr active,out HudFrame current,out Rectangle board) {
+            active=GetForegroundWindow();
+            current=frame;
+            board=Rectangle.Empty;
+            uint pid;
+            if(!Listening || target==IntPtr.Zero || active!=target || current==null ||
+               clock.ElapsedMilliseconds-last>1700 || !IsWindowVisible(target) || IsIconic(target) ||
+               GetWindowThreadProcessId(target,out pid)==0 || pid!=targetProcess || Caption(target)!=title)
+                return false;
+            var source=Source(active,current);
+            if(source.IsEmpty || source!=previous) return false;
+            board=current.Board(source);
+            return true;
+        }
+        internal bool SendingMove {get;set;}
+        internal void ClearForPlay() {
+            if(Visible) Hide();
+            if(arrow.Visible) arrow.Hide();
+            changed=true;
+            DwmFlush();
+        }
         internal void TickOverlay(IntPtr active,long now) {
             try {
+                if(SendingMove) return;
                 if(now-last>10000){Stop("expired");return;}
                 if(target==IntPtr.Zero && now-armed>20000){Stop("expired");return;}
                 if(frame==null||now-last>2300){Hide();return;}
@@ -330,7 +362,8 @@ namespace Meridian {
                     g.FillPath(bg,path);g.DrawPath(border,path);
                     float x=card.Left+13*scale,y=card.Top+8*scale,width=Math.Max(1,card.Width-26*scale);
                     g.FillEllipse(accent,x,y+4*scale,6*scale,6*scale);
-                    g.DrawString("MERIDIAN",brand,accent,x+11*scale,y);
+                    string name=f.automated ? (f.flip?"AUTO  ·  BLACK  ·  Esc":"AUTO  ·  WHITE  ·  Esc") : "MERIDIAN";
+                    g.DrawString(name,brand,accent,x+11*scale,y);
                     float right=f.value.Length==0?0:Math.Min(width/2,g.MeasureString(f.value,score).Width+4*scale);
                     g.DrawString(f.label,main,Brushes.White,new RectangleF(x,y+13*scale,width-right,29*scale),format);
                     if(right>0) g.DrawString(f.value,score,accent,x+width-right+3*scale,y+17*scale);

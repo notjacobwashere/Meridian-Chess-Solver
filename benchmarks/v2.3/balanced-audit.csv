@@ -1,0 +1,6 @@
+number,suite,id,mode,arm,ms,decision,reference,ref_cp,ref_depth,ref_nodes,old,new,old_loss,new_loss,scores
+0,puzzle,00nHy,balanced,physical-8,7500,full,e5f3,774,28,109452308,e5f3,e5f3,0,0,"{""e5f3"":[774,28,109452308]}"
+20,sts,1139,balanced,physical-8,7500,full,f6d4,284,32,132836832,f6d4,f6d4,0,0,"{""f6d4"":[284,32,132836832]}"
+28,sts,1231,balanced,physical-8,7500,full,e2c2,0,52,123013073,e3e4,h2h3,0,0,"{""e2c2"":[0,43,122813708],""e3e4"":[0,57,123287926],""h2h3"":[0,45,123709752]}"
+40,arasan,46,balanced,physical-8,7500,full,f3f7,586,19,120012730,f3f7,f3f7,0,0,"{""f3f7"":[586,19,120012730]}"
+43,sts,303,balanced,physical-8,7500,full,a1a5,24,29,129751400,a1a5,g2g3,0,11,"{""a1a5"":[19,31,134554458],""g2g3"":[8,32,131817702]}"

@@ -7,6 +7,8 @@ window.studyTools = (() => {
     pending = null,
     uiHits = 0,
     avoided = 0,
+    earlyFinishes = 0,
+    fullChecks = 0,
     lastUsage,
     usageTimer;
   let recent = [],
@@ -52,6 +54,12 @@ window.studyTools = (() => {
     if (board.legal.length === 1) return true;
     if (!result?.done || result.book || result.cached || result.stopped || game !== 'study') return false;
     if (result.proof?.mate > 1) return true;
+    if (result.evidence) {
+      const e = result.evidence;
+      if (result.decision === 'rechecked' || e.flags?.length || ['close', 'changing'].includes(e.level))
+        return false;
+      if (e.level === 'confirmed') return e.checkRun >= 3 && e.gap >= 35;
+    }
     return result.trend?.run >= 4 && (gap(result) ?? 0) >= 35;
   }
   function classify(m) {
@@ -80,6 +88,35 @@ window.studyTools = (() => {
     if (!a) return [];
     if (board.tb && maxEnabled('tables'))
       return ['Endgame', 'Table information is available. Check the halfmove clock and draw rules.'];
+    const ev = m.evidence;
+    if (ev?.level === 'confirmed')
+      return [
+        'Checked',
+        'All three lines were compared at depth ' +
+          a.depth +
+          '. A second search considered every legal move and agreed at depth ' +
+          ev.checkDepth +
+          '. Analyze again uses the full clock.',
+      ];
+    if (m.decision === 'rechecked')
+      return [
+        'Reviewed',
+        'The extra check was inconclusive. The engine spent the remaining time comparing all three lines.',
+      ];
+    if (ev?.flags?.includes('draw'))
+      return [
+        'Draw risk',
+        'The current position has occurred before or the halfmove count is near 100. Check the draw rules before continuing.',
+      ];
+    if (ev?.flags?.includes('promotion'))
+      return ['Critical', 'A pawn is one rank away from promotion. Check the available promotion choices.'];
+    if (ev?.flags?.includes('offer'))
+      return [
+        'Critical',
+        'The moved piece can be taken. Look at the reply and the follow-up before accepting a material trade.',
+      ];
+    if (ev?.level === 'changing')
+      return ['Changing', 'The lead changed at the last complete depth. A longer search may help.'];
     if (board.check || a.mate != null || a.uci.length === 5 || gap(m) >= 100 || m.review?.offer || difficulty)
       return [
         'Critical',
@@ -94,7 +131,18 @@ window.studyTools = (() => {
                   ? 'The leading line offers material.'
                   : 'The two highest comparable evaluations are at least one pawn apart.'),
       ];
-    if (m.trend?.run >= 4 && !a.bound)
+    if (ev?.level === 'close')
+      return ['Close', 'The two leaders were within 0.20 at depth ' + ev.through + '.'];
+    if (ev?.level === 'steady')
+      return [
+        'Stable',
+        'One move led for ' +
+          ev.run +
+          ' consecutive depths. The recent score range was ' +
+          (ev.swing / 100).toFixed(2) +
+          ' pawns.',
+      ];
+    if (!ev && m.trend?.run >= 4 && !a.bound)
       return ['Stable', 'The same move led for ' + m.trend.run + ' complete depths.'];
     if (gap(m) != null && gap(m) < 20)
       return ['Close', 'Less than 0.20 separates the two leading lines at the same depth.'];
@@ -117,6 +165,10 @@ window.studyTools = (() => {
   function finished(m) {
     if (m.stopped || !m.rows.length || game !== 'study' || skipTurn()) return;
     if (m.book || m.cached) avoided += budget();
+    else if (m.early) {
+      earlyFinishes++;
+      avoided += Math.max(0, budget() - m.seconds);
+    } else if (m.decision === 'rechecked') fullChecks++;
     const a = m.rows[0];
     if (a.bound) return;
     if (
@@ -141,8 +193,12 @@ window.studyTools = (() => {
     show('lineTools', !!ready);
     show('reviewGame', game === 'study' && (!!board?.moves.length || hasSaved || cards.length > 0));
     if (!ready) return;
-    const [heading, hint] = classify(result);
-    $('whyMove').textContent = 'Why ' + displayedLine(vs).san + '?';
+    const shown = displayedLine(vs);
+    const [heading, hint] =
+      shown.uci !== result.rows[0].uci && !result.book
+        ? ['Alternative', 'This is a candidate from the three-line search.']
+        : classify(result);
+    $('whyMove').textContent = 'Why ' + shown.san + '?';
     $('whyMove').title = heading + ' · ' + hint;
     $('whyMove').dataset.level = heading;
     show('bookMoves', !!result.book);
@@ -166,6 +222,7 @@ window.studyTools = (() => {
     if (extras()) {
       if (!result.rows.some((r) => r.uci === uci))
         return toast('This move has no prepared evaluation. Try it in a separate study.');
+      window.sharingSession?.cancelAuto?.();
       result.pick = uci;
       preview = -1;
       lines();
@@ -268,7 +325,11 @@ window.studyTools = (() => {
   }
   function why() {
     if (!result?.rows.length || skipTurn() || window.sharingSession?.blocked) return;
-    const [heading, note] = classify(result);
+    const first = displayedLine();
+    const [heading, note] =
+      first.uci !== result.rows[0].uci && !result.book
+        ? ['Alternative', 'This is a candidate from the three-line search.']
+        : classify(result);
     dialog(
       'Why ' + displayedLine().san + '?',
       '<div class="evidence"><b>' +
@@ -277,7 +338,6 @@ window.studyTools = (() => {
         esc(note) +
         '</p></div><div id="facts">Checking legal replies…</div>',
     );
-    const first = displayedLine();
     const ordered = [first, ...result.rows.filter((r) => r !== first)];
     request('explain', { lines: ordered.map((r) => r.moves) });
   }
@@ -286,6 +346,17 @@ window.studyTools = (() => {
     const lead = m.lines[0];
     let html =
       '<h3>What changes</h3><ul>' + lead.facts.map((f) => '<li>' + esc(f) + '</li>').join('') + '</ul>';
+    if (result?.forcingChecks)
+      html +=
+        '<p>The engine examined ' +
+        Number(result.forcingChecks) +
+        (result.forcingChecks === 1 ? ' checking sacrifice' : ' checking sacrifices') +
+        ' before comparing all legal moves.</p>';
+    if (lead.ideas?.length)
+      html +=
+        '<h3>Patterns in the line</h3><ul>' +
+        lead.ideas.map((idea) => '<li>' + esc(idea) + '</li>').join('') +
+        '</ul>';
     if (lead.reply) html += '<p>The expected reply is <strong>' + esc(lead.reply) + '</strong>.</p>';
     html +=
       '<h3>' +
@@ -305,7 +376,7 @@ window.studyTools = (() => {
               '<p><b>' +
               esc(v.san) +
               '</b> · ' +
-              esc(v.facts[0]) +
+              esc(v.ideas?.[0] || v.facts[0]) +
               (v.reply ? ' Reply ' + esc(v.reply) + '.' : '') +
               '</p>',
           )
@@ -573,11 +644,13 @@ window.studyTools = (() => {
       'Saved hits',
       'Predictions used',
       'Search budget skipped',
+      'Early finishes',
+      'Full comparisons resumed',
     ];
     node.innerHTML =
       '<h3>Session performance</h3><div class="usageGrid">' +
       items.map((label) => '<span>' + label + '<b>–</b></span>').join('') +
-      '</div><small>CPU share across logical processors for the chess service and engine. Search budget skipped adds the requested time of completed lookups. It is not a power measurement.</small>';
+      '</div><small>CPU share across logical processors for the chess service and engine. Skipped time includes lookups and the unused portion of early searches. CPU time adds up work across threads.</small>';
     $('usageView').parentNode.after(node);
     lastUsage = null;
     send('usage');
@@ -610,6 +683,8 @@ window.studyTools = (() => {
       m.savedHits + uiHits,
       m.adopted + ' / ' + m.forecasts,
       avoided ? elapsed(avoided) : '0 s',
+      earlyFinishes,
+      fullChecks,
     ];
     all('#usagePanel b').forEach((el, i) => (el.textContent = values[i]));
     lastUsage = m;

@@ -43,6 +43,9 @@ async def exercise(page):
         await until("!waiting && !document.querySelector('#modal').open")
 
     await until("board && !busy && document.querySelectorAll('.line').length===3")
+    if "--adaptive" in sys.argv:
+        await adaptive_checks(page,click,until,shot,load_game)
+        return
     if "--book-share" in sys.argv:
         await opening_hud(page,click,until,shot)
         return
@@ -178,13 +181,13 @@ async def exercise(page):
     await click("#backUpdate")
     await click("#checkUpdates")
     assert await page.locator("#installUpdates").is_visible()
-    assert "v1.5" in await page.locator("#solverNew").inner_text()
+    assert "v1.7" in await page.locator("#solverNew").inner_text()
     await click("#installUpdates")
     await until("$('updateMeter').value===55")
     await click("#cancelUpdate")
     await page.evaluate("pushUpdate({phase:'error',note:'Signature check failed.'})")
     assert "Signature" in await page.locator("#updateDetails").inner_text()
-    await page.evaluate("pushUpdate({pending:true,available:false,nextLogic:'v2.2',nextSolver:'v1.5',phase:'installed',restore:true,note:''})")
+    await page.evaluate("pushUpdate({pending:true,available:false,nextLogic:'v2.3',nextSolver:'v1.7',phase:'installed',restore:true,note:''})")
     await click("#restartUpdates")
     await click("#backUpdate")
     assert await page.evaluate("!updateLog.includes('restart')")
@@ -309,6 +312,7 @@ async def exercise(page):
     await drag('[data-piece="K"]', "[data-square=e1]")
     await drag('[data-piece="k"]', "[data-square=e8]")
     await drag('[data-piece="R"]', "[data-square=h1]")
+    await click("#editDetails summary")
     await click("#K")
     await page.select_option("#side", "b")
     await until("!document.querySelector('#apply').disabled")
@@ -788,6 +792,7 @@ async def init_video(page, click, until):
         window.lifted='';
         window.smallShift=0;
         window.chrome.webview.postMessage=m=>{
+          if(m.startsWith('autoplay:')) return original(m);
           if(m.startsWith('hud:')){
             hudLog.push(m.slice(4));
             if(m==='hud:arm')setTimeout(()=>dispatchNative({data:{type:'hud',state:'bound'}}),10);
@@ -1239,6 +1244,116 @@ async def promotion_checks(page, click, until, shot):
     await page.evaluate("clearInterval(repeat)")
 
 
+async def adaptive_checks(page,click,until,shot,load_game):
+    assert await page.evaluate("prefs.crossCheck && prefs.showStrategy && result.book==='smart'")
+    await click('[data-mode=light]')
+    await click('#settings')
+    await click('#engineTab')
+    assert await page.is_checked("#crossCheck") and await page.is_checked("#showStrategy")
+    await shot("adaptive-settings")
+    await click('#saveSettings')
+    # A real short mate whose proof includes a response to every defense.
+    mate="r1b1k1nr/pp2p2p/2q1Npp1/2n1p3/2B5/2N3B1/PPPR1PPP/2K4R w kq - 0 15"
+    await load_game(mate)
+    await until("result?.done && result.proof && !busy && result.best==='d2d8'")
+    assert await page.evaluate("result.rows.length===3 && result.early && result.decision==='proven'")
+    await shot("proven")
+    await click('#run')
+    await until("result?.done && !busy && !result.cached && !result.early && result.seconds>=0.63")
+    assert await page.evaluate("performanceThreads!==8 || (engineThreads()===8 && result.performanceCores)")
+    await load_game("r2q1r2/1b2bpkp/p3p1p1/2ppP1P1/7R/1PN1BQR1/1PP2P1P/4K3 w - - 0 1")
+    await until("result?.done && !busy && result.forcingChecks===1 && result.rows.length===3")
+    await shot("tactics")
+    await click('#whyMove')
+    await until("$('facts')?.innerText.includes('checking sacrifice')")
+    await shot("tactical-insights")
+    await click("#close")
+    # Confirm at least one tactical middlegame using both UCI commands.
+    # The engine is allowed to decline an early finish on any individual trial.
+    cases=[
+        "r5k1/pp1qrppp/2nb1n2/6N1/3PNp2/2P5/PPQ3PP/R1B2RK1 b - - 5 15",
+        "r3k2r/ppq1bppp/4pn2/2Ppn3/1P4bP/2P2N2/P3BPP1/RNBQ1RK1 w kq - 3 11",
+        "2r2rk1/pp2bppp/3p1n2/8/1q2P3/2N1BN1P/bPQ2PP1/3RR1K1 w - - 0 17",
+        "r4rk1/p3Bpbp/6p1/8/4n3/4PN2/P4PPP/R4RK1 b - - 0 19",
+        "5rk1/2p2pp1/p2nbq1p/7r/4N3/2P1B3/PPQ2PPP/R3R1K1 b - - 7 19",
+    ]
+    checked=None
+    for fen in cases:
+        await load_game(fen)
+        await until("result?.done && !busy && result.rows.length===3")
+        if await page.evaluate("result.decision==='confirmed'"):
+            checked=fen
+            break
+    if checked:
+        assert await page.evaluate("""result.early && result.evidence.checkDepth>=result.depth &&
+            $('whyMove').dataset.level==='Checked' && $('depth').title.includes('agreed')""")
+        await shot("cross-check")
+        await click("#whyMove")
+        await until("$('facts')?.innerText.includes('What changes')")
+        assert await page.evaluate("$('modal').innerText.includes('second search')")
+        await shot("explanation")
+        await click("#close")
+        await page.evaluate("results.clear()")
+        await load_game(checked)
+        await until("result?.cached && result.early && result.done && !busy")
+        await click("#run")
+        await until("result?.done && !busy && !result.cached && !result.early && result.seconds>=.63")
+        await page.evaluate("results.clear()")
+        await load_game(checked)
+        await until("result?.cached && !result.early && result.done")
+    else:
+        print("No naturally confirmed early finish in this timed sample")
+    # A drawn-out battle receives its full clock. Explain pawn structure
+    # from a legal imported position and honor the strategy toggle.
+    await load_game("7k/8/8/8/4P3/8/8/7K w - - 0 1")
+    await until("result?.done && !busy && result.rows.length===3 && !result.early")
+    await click("#whyMove")
+    await until("$('facts')?.innerText.includes('What changes')")
+    await click("#close")
+    await click('#settings')
+    await click('#engineTab')
+    await click('#usageView')
+    await until("document.querySelectorAll('#usagePanel b').length===10 && document.querySelectorAll('#usagePanel b')[8].textContent!=='–'")
+    await shot("usage")
+    await click('#crossCheck')
+    await click('#showStrategy')
+    await page.select_option('#threads','2')
+    await click('#saveSettings')
+    assert await page.evaluate("!prefs.crossCheck && !prefs.showStrategy && engineThreads()===2 && !usePerformanceCores()")
+    await page.evaluate("results.clear()")
+    await load_game(cases[-1])
+    await until("result?.done && !busy && !result.early && result.seconds>=.63 && result.threads===2 && !result.performanceCores")
+    await click("#whyMove")
+    await until("$('facts')?.innerText.includes('What changes')")
+    assert not await page.evaluate("$('facts').innerText.includes('Patterns in the line')")
+    await click("#close")
+    await click('#settings')
+    await click('#engineTab')
+    await click('#crossCheck')
+    await click('#showStrategy')
+    await page.select_option('#threads','0')
+    await click('#saveSettings')
+    await page.select_option("#widthChoice","1")
+    await until("!busy && result?.done && result.rows.length===1 && !result.early")
+    await page.select_option("#widthChoice","3")
+    await until("!busy && result?.done && result.rows.length===3")
+    await page.evaluate("prefs.mode='maximum';prefs.infinite=true;prefs.auto=true;modes();change('fen',{text:board.fen})")
+    await until("busy && result?.seconds>.85 && !result.done")
+    await click("#run")
+    await until("!busy && result?.stopped && !result.early")
+    await page.evaluate("prefs.mode='light';prefs.infinite=false;modes()")
+    await load_game("4k3/4q3/8/8/8/8/8/R6K w - - 0 1")
+    await until("result?.done && !busy")
+    for width,height in [(430,850),(780,820),(1300,850)]:
+        await page.set_viewport_size({"width":width,"height":height})
+        await click("#settings")
+        await click("#engineTab")
+        await page.wait_for_timeout(200)
+        assert await page.evaluate("document.body.scrollWidth<=innerWidth && $('modal').scrollWidth<=$('modal').clientWidth+2")
+        await shot("layout-"+str(width))
+        await click("#close")
+    print("Adaptive OK. Early mate, confirmed study",bool(checked),", explicit search, memory, Focus, unlimited stop, controls and layouts.")
+
 async def main(observe=None):
     async with async_playwright() as p:
         browser = await p.chromium.launch(channel="msedge", headless=True)
@@ -1270,12 +1385,12 @@ async def main(observe=None):
                 await page.evaluate("m=>window.dispatchNative?.({data:m})", msg)
 
         await page.expose_function("sendNative", send)
-        if "--companion" in sys.argv or "--book-share" in sys.argv:
+        if any(k in sys.argv for k in ("--companion","--book-share","--adaptive")):
             await page.add_init_script("window.testFreshBook=true;")
         await page.add_init_script("""
         if (!window.testFreshBook && !localStorage.getItem('prefs')) localStorage.setItem('prefs',JSON.stringify({bookMode:'always',resources:'performance'}));
         window.testUpdates = {
-          type:'updates', managed:true, solver:'v1.4', logic:'v2.2', prefs:{
+          type:'updates', managed:true, solver:'v1.5', logic:'v2.3', prefs:{
             automaticSetup:true, checkOnStart:false, automaticInstall:false, checkedAt:'',
             latest:''
           }, phase:'idle', percent:-1, busy:false, restore:false, pending:false, available:false, note:''
@@ -1297,7 +1412,7 @@ async def main(observe=None):
                 testUpdates.prefs.automaticInstall=action[8]==='1'&&testUpdates.prefs.checkOnStart;
               }
               if(action==='check') {
-                testUpdates.prefs.latest='v1.5';
+                testUpdates.prefs.latest='v1.7';
                 pushUpdate({phase:'available',available:true});
               } else if(action==='install') pushUpdate({phase:'installing',busy:true,note:'Downloading Meridian',percent:55});
               else if(action==='cancel') pushUpdate({phase:'idle',busy:false,note:'Cancelled',percent:-1});
